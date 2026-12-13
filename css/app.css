@@ -3082,3 +3082,33 @@ body.has-netlify-badge .guest-bar {
   border: 1px dashed rgba(255, 255, 255, 0.35);
   color: #9db0c2;
 }
+
+/* 树尖装饰：贴在树尖上（底边对齐树顶） */
+.topper {
+  position: absolute;
+  left: 50%;
+  top: 24.6%;
+  width: 15%;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+  cursor: pointer;
+  filter: drop-shadow(0 0 16px rgba(245, 207, 143, 0.6));
+  transition: filter 0.2s;
+}
+
+.topper:hover {
+  filter: drop-shadow(0 0 22px rgba(245, 207, 143, 0.85)) brightness(1.06);
+}
+
+.topper svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.topper-bow {
+  top: 24.8%;
+  width: 19%;
+  transform: translate(-50%, -58%);
+  filter: drop-shadow(0 0 14px rgba(226, 85, 91, 0.35));
+}
