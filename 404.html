@@ -77,11 +77,22 @@
 
   <div class="toast-wrap" id="toastWrap" aria-live="assertive"></div>
 
-  <script src="./js/cloud-config.js?v=20261214h"></script>
-  <script src="./js/qrcode.js?v=20261214h"></script>
-  <script src="./js/qrcode-utf8.js?v=20261214h"></script>
-  <script src="./js/music.js?v=20261214h"></script>
-  <script src="./js/api.js?v=20261214h"></script>
-  <script src="./js/app.js?v=20261214h"></script>
+  <script src="./js/cloud-config.js?v=20261214h" defer></script>
+  <script src="./js/qrcode.js?v=20261214h" defer></script>
+  <script src="./js/qrcode-utf8.js?v=20261214h" defer></script>
+  <script src="./js/music.js?v=20261214h" defer></script>
+  <script src="./js/api.js?v=20261214h" defer></script>
+  <script src="./js/app.js?v=20261214h" defer></script>
+  <script>
+    // 网络慢或脚本没加载出来时，给一个能点的兜底
+    window.setTimeout(function () {
+      var app = document.getElementById('app');
+      var boot = document.querySelector('.boot');
+      if (boot && (!app || app.innerHTML.trim() === '')) {
+        boot.innerHTML = '<b>加载得有点慢</b><br><span style="opacity:.7">网络不好时可以点下面重试</span>' +
+          '<br><br><button onclick="location.reload()" style="padding:10px 22px;border-radius:12px;border:1px solid #f5cf8f;background:rgba(245,207,143,.15);color:#f5cf8f;font-size:15px">重新加载</button>';
+      }
+    }, 12000);
+  </script>
 </body>
 </html>
