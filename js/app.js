@@ -502,6 +502,7 @@
           '</div>'
         : '') +
       bowDecoHtml(hat, opts.hatClick) +
+      '<div class="tree-skirt"></div>' +
       '<div class="tree-mound"></div>' +
       '<div class="ornaments">' + orns + '</div>' +
       '<div class="tree-ground"></div>' +
@@ -1204,7 +1205,7 @@
       '<rect x="246" y="96" width="118" height="152" rx="6" fill="none" stroke="#5a3c26" stroke-width="8"/>' +
       '</g>' +
       // 壁炉
-      '<g>' +
+      '<g transform="translate(0,-50)">' +
       '<rect x="26" y="520" width="152" height="190" rx="8" fill="#3c2118"/>' +
       '<rect x="34" y="528" width="136" height="174" rx="6" fill="#2a1610"/>' +
       '<rect x="60" y="590" width="84" height="104" rx="34" fill="#0d0604"/>' +
@@ -1214,9 +1215,9 @@
       '<rect x="72" y="700" width="60" height="8" rx="4" fill="#4a2a1c"/>' +
       '</g>' +
       // 地板 + 地毯
-      '<rect y="678" width="400" height="122" fill="#25150c"/>' +
-      '<g stroke="#120a06" stroke-opacity="0.6" stroke-width="2"><path d="M0 702H400M0 728H400M0 754H400M0 780H400"/></g>' +
-      '<ellipse cx="240" cy="742" rx="160" ry="36" fill="#6d2727" opacity="0.6"/>' +
+      '<rect y="626" width="400" height="174" fill="#25150c"/>' +
+      '<g stroke="#120a06" stroke-opacity="0.6" stroke-width="2"><path d="M0 652H400M0 682H400M0 712H400M0 742H400M0 772H400"/></g>' +
+      '<ellipse cx="240" cy="700" rx="160" ry="34" fill="#6d2727" opacity="0.55"/>' +
       // 暖光
       '<rect width="400" height="800" fill="url(#cbFire)" opacity="0.18"/>' +
       // 火星
@@ -1744,6 +1745,16 @@
       if (img) {
         ctx.drawImage(img, treeX, treeY, treeW, treeH);
       }
+
+      // ---------- 树裙 ----------
+      var skirtG = ctx.createRadialGradient(cx, treeY + treeH * 0.95, 6, cx, treeY + treeH * 0.95, treeW * 0.34);
+      skirtG.addColorStop(0, '#c04a52');
+      skirtG.addColorStop(0.75, '#8a2f3a');
+      skirtG.addColorStop(1, 'rgba(80, 24, 32, 0)');
+      ctx.fillStyle = skirtG;
+      ctx.beginPath();
+      ctx.ellipse(cx, treeY + treeH * 0.95, treeW * 0.34, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       // ---------- 树根：雪堆 + 接地阴影 ----------
       ctx.save();
