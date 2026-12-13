@@ -15,10 +15,13 @@
   var toastWrap = document.getElementById('toastWrap');
 
   var HATS = {
-    classic: { name: '经典红帽', body: '#d7414b', body2: '#9e2530', pom: '#fffdf8' },
-    mint: { name: '薄荷小帽', body: '#3ecf9c', body2: '#1f9b72', pom: '#f4fffb' },
-    berry: { name: '莓果小帽', body: '#e86a9a', body2: '#b03a6a', pom: '#fff6fa' },
-    gold: { name: '星星王冠', body: '#f0c069', body2: '#c08c35', pom: '#fff8e6' }
+    classic: { name: '经典红帽', body: '#d7414b', body2: '#9e2530', pom: '#fffdf8', shape: 'hat' },
+    mint: { name: '薄荷小帽', body: '#3ecf9c', body2: '#1f9b72', pom: '#f4fffb', shape: 'hat' },
+    berry: { name: '莓果小帽', body: '#e86a9a', body2: '#b03a6a', pom: '#fff6fa', shape: 'hat' },
+    gold: { name: '金色王冠', body: '#f0c069', body2: '#c08c35', pom: '#fff8e6', shape: 'hat' },
+    star: { name: '顶一颗星星', body: '#f7cf7a', body2: '#d99c33', pom: '#fff3c9', shape: 'star' },
+    bow: { name: '蝴蝶结', body: '#e05a6b', body2: '#a32f42', pom: '#ffe9ee', shape: 'bow' },
+    none: { name: '什么都不戴', body: '#9aa7b4', body2: '#66727e', pom: '#ffffff', shape: 'none' }
   };
 
   // 挂饰落点（和树形对应）
@@ -234,52 +237,135 @@
 
   // ------------------------------------------------------------ 圣诞树 SVG
   function starsSvg(uid) {
-    return '' +
+    var cx = 160;
+
+    // 一层「松枝」：顶部尖、两侧下垂、底部带波浪
+    function tier(apexY, halfW, bottomY, sag) {
+      var y1 = apexY + (bottomY - apexY) * 0.42;
+      var y2 = apexY + (bottomY - apexY) * 0.78;
+      return (
+        'M' + cx + ' ' + apexY +
+        ' C' + (cx + halfW * 0.30) + ' ' + y1 + ', ' + (cx + halfW * 0.72) + ' ' + y2 + ', ' + (cx + halfW) + ' ' + bottomY +
+        ' Q' + (cx + halfW * 0.62) + ' ' + (bottomY + sag) + ', ' + (cx + halfW * 0.24) + ' ' + (bottomY + sag * 0.35) +
+        ' Q' + cx + ' ' + (bottomY + sag * 1.05) + ', ' + (cx - halfW * 0.24) + ' ' + (bottomY + sag * 0.35) +
+        ' Q' + (cx - halfW * 0.62) + ' ' + (bottomY + sag) + ', ' + (cx - halfW) + ' ' + bottomY +
+        ' C' + (cx - halfW * 0.72) + ' ' + y2 + ', ' + (cx - halfW * 0.30) + ' ' + y1 + ', ' + cx + ' ' + apexY + ' Z'
+      );
+    }
+
+    // 同一层的积雪：沿底边一条薄薄的亮面
+    function snow(halfW, bottomY, sag) {
+      return (
+        'M' + (cx - halfW * 0.92) + ' ' + (bottomY - 4) +
+        ' Q' + (cx - halfW * 0.5) + ' ' + (bottomY + sag * 0.8) + ', ' + cx + ' ' + (bottomY + sag * 0.2) +
+        ' Q' + (cx + halfW * 0.5) + ' ' + (bottomY + sag * 0.8) + ', ' + (cx + halfW * 0.92) + ' ' + (bottomY - 4) +
+        ' Q' + (cx + halfW * 0.55) + ' ' + (bottomY + sag * 0.15) + ', ' + cx + ' ' + (bottomY - 10) +
+        ' Q' + (cx - halfW * 0.55) + ' ' + (bottomY + sag * 0.15) + ', ' + (cx - halfW * 0.92) + ' ' + (bottomY - 4) + ' Z'
+      );
+    }
+
+    var tiers = [
+      { apex: 56, half: 58, bottom: 138, sag: 10, fill: 't1' },
+      { apex: 96, half: 86, bottom: 196, sag: 12, fill: 't2' },
+      { apex: 142, half: 112, bottom: 252, sag: 13, fill: 't3' },
+      { apex: 190, half: 126, bottom: 310, sag: 14, fill: 't4' },
+      { apex: 240, half: 144, bottom: 364, sag: 15, fill: 't5' }
+    ];
+
+    var back = '';
+    var front = '';
+    var lights = '';
+    tiers.forEach(function (t, idx) {
+      back += '<path d="' + tier(t.apex - 6, t.half + 7, t.bottom + 5, t.sag) + '" fill="#0d3b2d" opacity="0.55"/>';
+      front += '<path d="' + tier(t.apex, t.half, t.bottom, t.sag) + '" fill="url(#' + t.fill + uid + ')"/>';
+      front += '<path d="' + snow(t.half * 0.86, t.bottom, t.sag) + '" fill="#e8f6f0" opacity="0.3"/>';
+      // 枝条纹理
+      for (var k = -1; k <= 1; k++) {
+        var x1 = cx + k * t.half * 0.32;
+        var y1 = t.apex + (t.bottom - t.apex) * 0.55;
+        front += '<path d="M' + x1 + ' ' + y1 + ' q' + (k * 16 + 8) + ' ' + ((t.bottom - y1) * 0.6) + ' ' + (k * 30 + 18) + ' ' + ((t.bottom - y1) * 0.95) + '" stroke="#0f4a37" stroke-width="1.6" fill="none" opacity="0.25"/>';
+      }
+      // 每层挂几颗小灯
+      var lamp = [0.22, 0.5, 0.78];
+      lamp.forEach(function (pos, li) {
+        var lx = cx + (pos - 0.5) * t.half * 1.5;
+        var ly = t.bottom - 14 - (li % 2) * 8;
+        lights += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly + '" r="2.4" fill="#ffe4a8" opacity="0.9"/>';
+        lights += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly + '" r="6" fill="url(#glow' + uid + ')" opacity="0.5"/>';
+      });
+    });
+
+    // 彩带：从上往下绕
+    var garland =
+      'M160 84 C120 112, 202 132, 160 168 C118 202, 204 224, 160 258 C116 292, 206 312, 160 344';
+
+    return (
+      '' +
       '<defs>' +
       '<radialGradient id="star' + uid + '" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#fff8dc"/><stop offset="55%" stop-color="#ffe093"/><stop offset="100%" stop-color="#f0b74f"/>' +
       '</radialGradient>' +
-      '<linearGradient id="back' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#155744"/><stop offset="100%" stop-color="#0b3a2c"/></linearGradient>' +
-      '<linearGradient id="t1' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#37a67c"/><stop offset="100%" stop-color="#1f805e"/></linearGradient>' +
-      '<linearGradient id="t2' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#2f976f"/><stop offset="100%" stop-color="#1a7154"/></linearGradient>' +
-      '<linearGradient id="t3' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#287f5f"/><stop offset="100%" stop-color="#145d47"/></linearGradient>' +
+      '<linearGradient id="t1' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#4cc394"/><stop offset="100%" stop-color="#2a9068"/></linearGradient>' +
+      '<linearGradient id="t2' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#43ba8b"/><stop offset="100%" stop-color="#248261"/></linearGradient>' +
+      '<linearGradient id="t3' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#3aac80"/><stop offset="100%" stop-color="#1f7457"/></linearGradient>' +
+      '<linearGradient id="t4' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#339b74"/><stop offset="100%" stop-color="#1a684e"/></linearGradient>' +
+      '<linearGradient id="t5' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#2c8c69"/><stop offset="100%" stop-color="#145b44"/></linearGradient>' +
       '<linearGradient id="trunk' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0%" stop-color="#8a5a3b"/><stop offset="100%" stop-color="#5b3a26"/></linearGradient>' +
       '<radialGradient id="glow' + uid + '" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#ffd894" stop-opacity="0.9"/><stop offset="100%" stop-color="#ffd894" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
-      '<ellipse cx="160" cy="374" rx="112" ry="17" fill="#02120c" opacity="0.55"/>' +
-      '<ellipse cx="160" cy="370" rx="78" ry="10" fill="url(#glow' + uid + ')" opacity="0.55"/>' +
-      '<g fill="url(#back' + uid + ')">' +
-      '<path d="M160 74 L236 182 L84 182 Z"/><path d="M160 138 L262 266 L58 266 Z"/><path d="M160 204 L286 348 L34 348 Z"/>' +
-      '</g>' +
-      '<path d="M160 86 L232 186 Q234 192 226 192 L94 192 Q86 192 88 186 Z" fill="url(#t1' + uid + ')"/>' +
-      '<path d="M160 150 L258 268 Q260 274 252 274 L68 274 Q60 274 62 268 Z" fill="url(#t2' + uid + ')"/>' +
-      '<path d="M160 216 L284 350 Q286 356 278 356 L42 356 Q34 356 36 350 Z" fill="url(#t3' + uid + ')"/>' +
-      '<g fill="#eaf7ff" opacity="0.5">' +
-      '<path d="M124 104 Q142 96 160 104 Q178 96 196 104 Q190 110 160 112 Q130 110 124 104 Z"/>' +
-      '<path d="M106 186 Q132 178 160 188 Q188 178 214 186 Q208 193 160 194 Q112 193 106 186 Z"/>' +
-      '<path d="M84 268 Q120 258 160 270 Q200 258 236 268 Q228 276 160 277 Q92 276 84 268 Z"/>' +
-      '<path d="M58 350 Q110 340 160 352 Q210 340 262 350 Q252 358 160 359 Q68 358 58 350 Z"/>' +
-      '</g>' +
-      '<path d="M144 348 L176 348 L172 380 L148 380 Z" fill="url(#trunk' + uid + ')"/>' +
-      '<ellipse cx="160" cy="382" rx="62" ry="10" fill="#eaf7ff" opacity="0.16"/>' +
-      '<g fill="#ffd790">' +
-      '<circle cx="112" cy="164" r="2.6"/><circle cx="136" cy="176" r="2"/><circle cx="160" cy="166" r="2.6"/>' +
-      '<circle cx="184" cy="177" r="2"/><circle cx="208" cy="164" r="2.6"/>' +
-      '<circle cx="90" cy="244" r="2.4"/><circle cx="120" cy="256" r="2"/><circle cx="150" cy="244" r="2.6"/>' +
-      '<circle cx="180" cy="257" r="2"/><circle cx="212" cy="245" r="2.4"/><circle cx="238" cy="256" r="2"/>' +
-      '<circle cx="66" cy="326" r="2.4"/><circle cx="100" cy="338" r="2"/><circle cx="134" cy="326" r="2.4"/>' +
-      '<circle cx="168" cy="338" r="2"/><circle cx="202" cy="326" r="2.4"/><circle cx="238" cy="338" r="2"/>' +
-      '</g>';
+      '<ellipse cx="160" cy="382" rx="120" ry="16" fill="#02120c" opacity="0.5"/>' +
+      '<ellipse cx="160" cy="376" rx="86" ry="10" fill="url(#glow' + uid + ')" opacity="0.5"/>' +
+      '<rect x="146" y="342" width="28" height="42" rx="6" fill="url(#trunk' + uid + ')"/>' +
+      back +
+      front +
+      '<path d="' + garland + '" stroke="#f5cf8f" stroke-width="1.8" fill="none" opacity="0.35" stroke-linecap="round"/>' +
+      lights +
+      '<g fill="#eaf7ff" opacity="0.35">' +
+      '<circle cx="118" cy="150" r="1.6"/><circle cx="206" cy="210" r="1.4"/>' +
+      '<circle cx="104" cy="266" r="1.8"/><circle cx="222" cy="300" r="1.4"/>' +
+      '</g>'
+    );
   }
 
   function hatSvg(hat, uid) {
     var h = HATS[hat] || HATS.classic;
+
+    if (h.shape === 'none') return '';
+
+    if (h.shape === 'star') {
+      var pts = [];
+      for (var s = 0; s < 10; s++) {
+        var ang = -Math.PI / 2 + (s * Math.PI) / 5;
+        var rad = s % 2 === 0 ? 58 : 24;
+        pts.push((150 + Math.cos(ang) * rad).toFixed(1) + ',' + (158 + Math.sin(ang) * rad).toFixed(1));
+      }
+      return (
+        '<defs><radialGradient id="ts' + uid + '" cx="45%" cy="40%" r="60%">' +
+        '<stop offset="0%" stop-color="#fffbe8"/><stop offset="55%" stop-color="#ffdf9a"/><stop offset="100%" stop-color="#e8ae46"/>' +
+        '</radialGradient></defs>' +
+        '' +
+        '<polygon points="' + pts.join(' ') + '" fill="url(#ts' + uid + ')" stroke="#f6dca0" stroke-width="2"/>' +
+        '<circle cx="150" cy="158" r="9" fill="#fff7dd" opacity="0.75"/>'
+      );
+    }
+
+    if (h.shape === 'bow') {
+      return (
+        '<path d="M150 158 C118 128, 86 132, 92 158 C96 178, 126 176, 150 160 Z" fill="' + h.body + '"/>' +
+        '<path d="M150 158 C182 128, 214 132, 208 158 C204 178, 174 176, 150 160 Z" fill="' + h.body + '"/>' +
+        '<path d="M150 160 C136 182, 128 202, 120 216 C132 212, 146 196, 150 176 Z" fill="' + h.body2 + '"/>' +
+        '<path d="M150 160 C164 182, 172 202, 180 216 C168 212, 154 196, 150 176 Z" fill="' + h.body2 + '"/>' +
+        '<circle cx="150" cy="158" r="12" fill="' + h.pom + '"/>'
+      );
+    }
+
     return '' +
       '<defs>' +
       '<linearGradient id="hb' + uid + '" x1="0.1" y1="0" x2="0.9" y2="1">' +
@@ -344,7 +430,7 @@
       '</div>' +
       '</div>' +
       // 圣诞帽（盖在树尖上）
-      '<div class="hat' + (opts.hatClick ? ' hat-click' : '') + '" data-act="' + (opts.hatClick ? 'open-hat' : '') + '" title="' + (opts.hatClick ? '换一顶圣诞帽' : HATS[hat].name) + '">' +
+      '<div class="hat hat-' + (HATS[hat] || HATS.classic).shape + (opts.hatClick ? ' hat-click' : '') + '" data-act="' + (opts.hatClick ? 'open-hat' : '') + '" title="' + (opts.hatClick ? '换个树顶装饰' : HATS[hat].name) + '">' +
       '<svg viewBox="30 84 244 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">' +
       hatSvg(hat, uid) +
       '</svg>' +
@@ -456,7 +542,7 @@
       '<span class="hero-tag"><i></i>' + (locked ? '正在收集冬天的悄悄话' : '留言已开启') + '</span>' +
       treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true }) +
       '<div class="hero-actions">' +
-      '<button class="chip" data-act="open-hat" type="button">🎅 换一顶圣诞帽</button>' +
+      '<button class="chip" data-act="open-hat" type="button">🎄 树顶装饰</button>' +
       '<button class="chip" data-act="share" type="button">📤 分享 / 二维码</button>' +
       '</div>' +
       '</section>' +
@@ -946,7 +1032,8 @@
         var h = HATS[key];
         return (
           '<button class="hat-opt' + (key === state.hat ? ' is-on' : '') + '" data-hat="' + key + '" type="button">' +
-          '<span class="hat-dot" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')"></span>' +
+          '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
+          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : '') + '</span>' +
           '<span class="hat-name">' + h.name + '</span></button>'
         );
       })
@@ -1035,9 +1122,9 @@
       })
       .join('');
     openPanel(
-      '<div class="panel-head"><span class="panel-title">给树戴上圣诞帽</span>' +
+      '<div class="panel-head"><span class="panel-title">树顶放什么？</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
-      '<p class="panel-desc">朋友来的时候，会看见你选的这顶帽子。</p>' +
+      '<p class="panel-desc">圣诞帽、星星、蝴蝶结，或者什么都不戴——朋友来的时候都会看见。</p>' +
       '<div class="hat-grid">' + grid + '</div>'
     );
     var panel = document.querySelector('.panel-mask');
@@ -1159,7 +1246,19 @@
         return;
       }
       if (e.target.closest('[data-save-card]')) {
-        saveShareCard(url);
+        var saveBtn = e.target.closest('[data-save-card]');
+        if (saveBtn.disabled) return;
+        var oldLabel = saveBtn.textContent;
+        saveBtn.disabled = true;
+        saveBtn.textContent = '正在生成…';
+        setTimeout(function () {
+          try {
+            saveShareCard(url);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = oldLabel;
+          }
+        }, 60);
       }
     });
     var input = document.getElementById('shareInput');
@@ -1183,8 +1282,8 @@
   }
 
   // 手机上：显示大图 + 长按保存（微信 / Safari / Chrome 都支持）
-  function showSaveSheet(blob) {
-    var url = URL.createObjectURL(blob);
+  function showSaveSheet(dataUrl) {
+    var url = dataUrl;
     var mask = document.createElement('div');
     mask.className = 'save-sheet';
     mask.innerHTML =
@@ -1199,7 +1298,6 @@
       '</div>';
 
     function close() {
-      URL.revokeObjectURL(url);
       mask.remove();
     }
 
@@ -1208,7 +1306,7 @@
       if (e.target.closest('[data-sheet-share]')) {
         var file = null;
         try {
-          file = new File([blob], '圣诞树-扫码入口.png', { type: 'image/png' });
+          file = new File([dataUrlToBlob(dataUrl)], '圣诞树-扫码入口.png', { type: 'image/png' });
         } catch (err) {
           file = null;
         }
@@ -1234,7 +1332,7 @@
 
     var W = 1080;
     var H = 1440;
-    var S = 3; // 3 倍超采样，缩回 1080 更清晰
+    var S = 2; // 2 倍超采样（2160×2880），生成更快
     var canvas = document.createElement('canvas');
     canvas.width = W * S;
     canvas.height = H * S;
@@ -1328,33 +1426,47 @@
     ctx.fillStyle = glow;
     ctx.fillRect(cx - 430, 320, 860, 760);
 
-    function tier(apexY, halfW, bottomY, top, bottom) {
-      var g = ctx.createLinearGradient(0, apexY, 0, bottomY);
+    function tier(apexY, halfW, bottomY, top, bottom, sag) {
+      var g = ctx.createLinearGradient(cx - halfW * 0.4, apexY, cx + halfW * 0.4, bottomY);
       g.addColorStop(0, top);
       g.addColorStop(1, bottom);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(cx, apexY);
-      ctx.quadraticCurveTo(cx + halfW * 0.62, apexY + (bottomY - apexY) * 0.42, cx + halfW, bottomY);
-      ctx.quadraticCurveTo(cx, bottomY - 26, cx - halfW, bottomY);
-      ctx.quadraticCurveTo(cx - halfW * 0.62, apexY + (bottomY - apexY) * 0.42, cx, apexY);
+      ctx.bezierCurveTo(
+        cx + halfW * 0.3, apexY + (bottomY - apexY) * 0.42,
+        cx + halfW * 0.72, apexY + (bottomY - apexY) * 0.78,
+        cx + halfW, bottomY
+      );
+      ctx.quadraticCurveTo(cx + halfW * 0.6, bottomY + sag, cx + halfW * 0.2, bottomY + sag * 0.35);
+      ctx.quadraticCurveTo(cx, bottomY + sag * 1.05, cx - halfW * 0.2, bottomY + sag * 0.35);
+      ctx.quadraticCurveTo(cx - halfW * 0.6, bottomY + sag, cx - halfW, bottomY);
+      ctx.bezierCurveTo(
+        cx - halfW * 0.72, apexY + (bottomY - apexY) * 0.78,
+        cx - halfW * 0.3, apexY + (bottomY - apexY) * 0.42,
+        cx, apexY
+      );
       ctx.closePath();
       ctx.fill();
 
       // 积雪
-      ctx.fillStyle = 'rgba(226, 243, 238, 0.55)';
+      var sw = halfW * 0.84;
+      ctx.fillStyle = 'rgba(232, 246, 240, 0.28)';
       ctx.beginPath();
-      ctx.moveTo(cx - halfW * 0.92, bottomY - 8);
-      ctx.quadraticCurveTo(cx - halfW * 0.4, bottomY + 12, cx, bottomY - 6);
-      ctx.quadraticCurveTo(cx + halfW * 0.4, bottomY + 12, cx + halfW * 0.92, bottomY - 8);
-      ctx.quadraticCurveTo(cx, bottomY - 34, cx - halfW * 0.92, bottomY - 8);
+      ctx.moveTo(cx - sw, bottomY - 6);
+      ctx.quadraticCurveTo(cx - sw * 0.5, bottomY + sag * 0.7, cx, bottomY + sag * 0.2);
+      ctx.quadraticCurveTo(cx + sw * 0.5, bottomY + sag * 0.7, cx + sw, bottomY - 6);
+      ctx.quadraticCurveTo(cx + sw * 0.5, bottomY + sag * 0.1, cx, bottomY - 12);
+      ctx.quadraticCurveTo(cx - sw * 0.5, bottomY + sag * 0.1, cx - sw, bottomY - 6);
       ctx.closePath();
       ctx.fill();
     }
 
-    tier(300, 236, 560, '#3fb489', '#2b8a67');
-    tier(466, 306, 726, '#38a67d', '#25795c');
-    tier(636, 380, 884, '#30956f', '#1f6a51');
+    tier(300, 112, 448, '#4cc394', '#2a9068', 8);
+    tier(378, 152, 566, '#43ba8b', '#248261', 9);
+    tier(468, 192, 690, '#3aac80', '#1f7457', 10);
+    tier(568, 232, 800, '#339b74', '#1a684e', 11);
+    tier(676, 268, 884, '#2c8c69', '#145b44', 12);
 
     // 树干
     ctx.fillStyle = '#7a5236';
@@ -1380,8 +1492,10 @@
 
     // 树上的小灯
     var lights = [
-      [0.36, 0.62], [0.64, 0.60], [0.44, 0.70], [0.58, 0.72],
-      [0.32, 0.80], [0.50, 0.80], [0.68, 0.79], [0.40, 0.87], [0.60, 0.88]
+      [0.40, 0.50], [0.60, 0.50], [0.36, 0.60], [0.64, 0.60],
+      [0.30, 0.70], [0.50, 0.70], [0.70, 0.70],
+      [0.26, 0.80], [0.44, 0.80], [0.62, 0.80], [0.76, 0.80],
+      [0.34, 0.88], [0.54, 0.88], [0.72, 0.88]
     ];
     for (var li = 0; li < lights.length; li++) {
       var lx = cx + (lights[li][0] - 0.5) * 700;
@@ -1489,21 +1603,34 @@
     var label = tree ? tree.ownerName + ' 的圣诞树' : '圣诞树留言';
     ctx.fillText(label, W / 2, H - 34);
 
-    canvas.toBlob(function (blob) {
-      if (!blob) return toast('图片没生成成功，换个浏览器试试');
+    var dataUrl;
+    try {
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (e) {
+      return toast('图片没生成成功，换个浏览器试试');
+    }
+    if (!dataUrl || dataUrl.length < 1000) return toast('图片没生成成功，换个浏览器试试');
 
-      var ua = navigator.userAgent || '';
-      var isMobile =
-        /Mobi|Android|iPhone|iPad|iPod|MicroMessenger|WeChat/i.test(ua) ||
-        (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
+    var ua = navigator.userAgent || '';
+    var isMobile =
+      /Mobi|Android|iPhone|iPad|iPod|MicroMessenger|WeChat/i.test(ua) ||
+      (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
 
-      if (isMobile) {
-        showSaveSheet(blob);
-      } else {
-        downloadBlob(blob);
-        toast('图片已保存到「下载」文件夹');
-      }
-    }, 'image/png');
+    if (isMobile) {
+      showSaveSheet(dataUrl);
+    } else {
+      downloadBlob(dataUrlToBlob(dataUrl));
+      toast('图片已保存到「下载」文件夹');
+    }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
   }
 
   // ------------------------------------------------------------ 数据
@@ -2169,16 +2296,34 @@
         MusicBox.setTrack(id).then(function () {
           return MusicBox.play();
         }).then(function () {
-          if (document.querySelector('.panel-mask')) openMusicPanel();
+          refreshMusicPanel();
         });
         return;
       }
       if (e.target.closest('[data-music-off]')) {
         MusicBox.toggle().then(function () {
-          if (document.querySelector('.panel-mask')) openMusicPanel();
+          refreshMusicPanel();
         });
       }
     });
+  }
+
+  // 只更新面板里的文字和图标，不重新打开面板（避免闪一下、页面跳动）
+  function refreshMusicPanel() {
+    var mask = document.querySelector('.panel-mask');
+    if (!mask) return;
+    var st = MusicBox.state();
+    Array.prototype.forEach.call(mask.querySelectorAll('.track-row'), function (row) {
+      var id = row.getAttribute('data-track');
+      var isCur = st.track.id === id;
+      row.classList.toggle('is-on', isCur);
+      var check = row.querySelector('.track-check');
+      if (check) check.textContent = isCur ? '✓' : '';
+      var play = row.querySelector('.track-play');
+      if (play) play.textContent = isCur && st.playing ? '❚❚' : '▶';
+    });
+    var btn = mask.querySelector('[data-music-off]');
+    if (btn) btn.textContent = st.playing ? '暂停音乐' : '播放音乐';
   }
 
   // 浏览器要求用户先有交互：第一次点击页面任意位置时尝试播放
