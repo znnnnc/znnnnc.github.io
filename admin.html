@@ -119,6 +119,18 @@
   }
   .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 
+  .hint { font-size: 11.5px; color: var(--text3); line-height: 1.7; margin: 0 0 10px; }
+  .notify-row { display: flex; gap: 8px; }
+  .notify-row input {
+    flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.28); color: var(--text); font-size: 12.5px;
+  }
+  .notify-row button {
+    padding: 0 14px; border-radius: 10px; font-size: 12.5px;
+    background: rgba(245,207,143,.16); border: 1px solid rgba(245,207,143,.4); color: var(--gold);
+    white-space: nowrap;
+  }
+
   .snap-list { display: flex; flex-direction: column; gap: 6px; }
   .snap-row {
     display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text2);
@@ -198,6 +210,17 @@
           <span class="feed-note" id="feedNote"></span>
         </div>
         <div class="msgs" id="msgList"></div>
+      </div>
+
+      <div class="panel">
+        <h3>消息通知 · 有人留言时微信提醒你</h3>
+        <p class="hint">用「Server 酱」：微信扫码登录 sct.ftqq.com，复制 SendKey 填到这里。以后朋友一留言，你手机就会收到提醒。</p>
+        <div class="notify-row">
+          <input id="notifyKey" type="text" placeholder="粘贴 SendKey（SCT 开头）" autocomplete="off">
+          <button id="notifySave" type="button">保存</button>
+          <button id="notifyTest" type="button">发一条测试</button>
+        </div>
+        <p class="hint" id="notifyState"></p>
       </div>
 
       <div class="panel">
@@ -333,6 +356,15 @@
 
     $('pub').textContent = data.publicUrl || location.origin;
 
+    callApi('get_settings')
+      .then(function (d) {
+        var n = (d && d.notify) || {};
+        $('notifyState').textContent = n.configured ? '已配置（尾号 ' + n.tail + '）' : '还没配置，配好才会收到提醒';
+      })
+      .catch(function () {
+        $('notifyState').textContent = '通知设置读取失败';
+      });
+
     callApi('snapshots')
       .then(function (d) {
         var list = d.snapshots || [];
@@ -373,11 +405,11 @@
 
     $('msgList').innerHTML = list
       .map(function (m) {
-        var who = m.anonymous ? '匿名朋友' : m.nickname;
+        var who = m.nickname || '匿名朋友';
         var av = m.anonymous ? '🎭' : String(who || '?').slice(0, 1);
         var badges = '';
         if (m.visibility === 'owner') badges += '<span class="tag own">仅主人可见</span>';
-        if (m.anonymous) badges += '<span class="tag">匿名</span>';
+        if (m.anonymous) badges += '<span class="tag">匿名 · 树上不显示</span>';
         var img = m.image
           ? '<a class="msg-image" href="javascript:void(0)" data-img="' + esc(m.image) + '">' +
             '<img src="' + esc(m.image) + '" alt="配图" loading="lazy"></a>'
@@ -486,6 +518,22 @@
   $('keyInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') $('loginBtn').click();
   });
+  $('notifySave').addEventListener('click', function () {
+    var v = $('notifyKey').value.trim();
+    if (!v) return alert('先粘贴 SendKey');
+    callApi('set_notify', { key: v })
+      .then(function () { alert('保存好了，点「发一条测试」看看手机有没有收到'); load(false); })
+      .catch(function (err) { alert('保存失败：' + err.message); });
+  });
+
+  $('notifyTest').addEventListener('click', function () {
+    callApi('test_notify')
+      .then(function (r) {
+        alert(r.status === 200 ? '已发出，去微信看看' : '发送返回 ' + r.status + '，检查 SendKey 是否有效');
+      })
+      .catch(function (err) { alert('发送失败：' + err.message); });
+  });
+
   $('exportBtn').addEventListener('click', function () {
     callApi('export')
       .then(function (data) {
