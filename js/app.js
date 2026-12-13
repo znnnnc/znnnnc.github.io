@@ -29,6 +29,9 @@
     gold: { name: '金色王冠', body: '#f0c069', body2: '#c08c35', pom: '#fff8e6', shape: 'hat' },
     star: { name: '顶一颗星星', body: '#f7cf7a', body2: '#d99c33', pom: '#fff3c9', shape: 'star' },
     bow: { name: '蝴蝶结', body: '#e05a6b', body2: '#a32f42', pom: '#ffe9ee', shape: 'bow' },
+    halo: { name: '天使光环', body: '#ffe9a8', body2: '#e8c059', pom: '#fff6d8', shape: 'halo' },
+    flake: { name: '雪花顶', body: '#dff2ff', body2: '#9fd0e8', pom: '#ffffff', shape: 'flake' },
+    spire: { name: '金色尖顶', body: '#ffe0a0', body2: '#c99733', pom: '#fff6d8', shape: 'spire' },
     none: { name: '什么都不戴', body: '#9aa7b4', body2: '#66727e', pom: '#ffffff', shape: 'none' }
   };
 
@@ -273,6 +276,8 @@
   var GARLANDS = {
     gold: { name: '金色彩带' },
     lights: { name: '暖色彩灯' },
+    candy: { name: '糖果串' },
+    snow: { name: '雪花串' },
     none: { name: '不挂彩带' }
   };
 
@@ -352,6 +357,22 @@
     var gpath = 'M160 84 C120 112, 202 132, 160 168 C118 202, 204 224, 160 258 C116 292, 206 312, 160 344';
     if (garland === 'gold') {
       garlandSvg = '<path d="' + gpath + '" stroke="#f5cf8f" stroke-width="1.8" fill="none" opacity="0.35" stroke-linecap="round"/>';
+    } else if (garland === 'candy') {
+      garlandSvg = '<path d="' + gpath + '" stroke="rgba(255,235,215,0.25)" stroke-width="2" fill="none"/>';
+      [[150, 92], [176, 118], [142, 148], [184, 176], [148, 206], [188, 234], [152, 264], [184, 292], [158, 322]].forEach(function (p, idx) {
+        var col = idx % 2 ? '#e8555f' : '#fff4e6';
+        garlandSvg += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4.2" ry="3.2" fill="' + col + '" transform="rotate(' + (idx * 24) + ' ' + p[0] + ' ' + p[1] + ')"/>';
+      });
+    } else if (garland === 'snow') {
+      garlandSvg = '<path d="' + gpath + '" stroke="rgba(220,240,255,0.22)" stroke-width="2" fill="none"/>';
+      [[150, 92], [176, 120], [140, 150], [186, 178], [146, 208], [190, 236], [150, 268], [186, 296], [156, 326]].forEach(function (p) {
+        garlandSvg += '<g stroke="#eaf8ff" stroke-width="1.2" opacity="0.9">' +
+          '<line x1="' + (p[0] - 4) + '" y1="' + p[1] + '" x2="' + (p[0] + 4) + '" y2="' + p[1] + '"/>' +
+          '<line x1="' + p[0] + '" y1="' + (p[1] - 4) + '" x2="' + p[0] + '" y2="' + (p[1] + 4) + '"/>' +
+          '<line x1="' + (p[0] - 3) + '" y1="' + (p[1] - 3) + '" x2="' + (p[0] + 3) + '" y2="' + (p[1] + 3) + '"/>' +
+          '<line x1="' + (p[0] - 3) + '" y1="' + (p[1] + 3) + '" x2="' + (p[0] + 3) + '" y2="' + (p[1] - 3) + '"/>' +
+          '</g>';
+      });
     } else if (garland === 'lights') {
       garlandSvg = '<path d="' + gpath + '" stroke="rgba(255,225,170,0.22)" stroke-width="2" fill="none"/>';
       var bulbs = [[150, 92], [176, 120], [140, 150], [186, 178], [146, 208], [190, 236], [150, 268], [186, 296], [156, 326]];
@@ -391,6 +412,57 @@
         '</radialGradient></defs>' +
         '<polygon points="' + pts.join(' ') + '" fill="url(#tp' + uid + ')" stroke="#f6dca0" stroke-width="1.5"/>' +
         '<circle cx="50" cy="48" r="7" fill="#fff8dd" opacity="0.8"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
+    if (h.shape === 'halo') {
+      return (
+        '<div class="topper topper-halo"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><linearGradient id="hl' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffd980"/><stop offset="100%" stop-color="#d8a63c"/>' +
+        '</linearGradient></defs>' +
+        '<ellipse cx="50" cy="52" rx="30" ry="10" fill="none" stroke="url(#hl' + uid + ')" stroke-width="8"/>' +
+        '<ellipse cx="50" cy="52" rx="30" ry="10" fill="none" stroke="#fffdf0" stroke-width="2" opacity="0.85"/>' +
+        '<circle cx="50" cy="28" r="3" fill="#fff6d8" opacity="0.9"/>' +
+        '<circle cx="38" cy="34" r="2" fill="#fff6d8" opacity="0.6"/>' +
+        '<circle cx="62" cy="34" r="2" fill="#fff6d8" opacity="0.6"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
+    if (h.shape === 'flake') {
+      var arms = '';
+      for (var a = 0; a < 6; a++) {
+        var deg = a * 60;
+        arms += '<g transform="rotate(' + deg + ' 50 50)">' +
+          '<line x1="50" y1="50" x2="50" y2="12" stroke="#eaf8ff" stroke-width="3.4" stroke-linecap="round"/>' +
+          '<line x1="50" y1="26" x2="42" y2="18" stroke="#cfeaf8" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<line x1="50" y1="26" x2="58" y2="18" stroke="#cfeaf8" stroke-width="2.6" stroke-linecap="round"/>' +
+          '</g>';
+      }
+      return (
+        '<div class="topper topper-flake"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' + arms +
+        '<circle cx="50" cy="50" r="6" fill="#ffffff" opacity="0.9"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
+    if (h.shape === 'spire') {
+      return (
+        '<div class="topper topper-spire"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><linearGradient id="sp' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="#fff2c8"/><stop offset="50%" stop-color="#ffd274"/><stop offset="100%" stop-color="#c99733"/>' +
+        '</linearGradient></defs>' +
+        '<path d="M50 8 L62 52 L38 52 Z" fill="url(#sp' + uid + ')"/>' +
+        '<circle cx="50" cy="58" r="10" fill="url(#sp' + uid + ')"/>' +
+        '<circle cx="46" cy="54" r="3" fill="#fffdf0" opacity="0.8"/>' +
         '</svg>' +
         '</div>'
       );
@@ -1131,7 +1203,7 @@
         return (
           '<button class="hat-opt' + (key === state.hat ? ' is-on' : '') + '" data-hat="' + key + '" type="button">' +
           '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
-          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : '') + '</span>' +
+          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : h.shape === 'halo' ? '◎' : h.shape === 'flake' ? '❄' : h.shape === 'spire' ? '▲' : '') + '</span>' +
           '<span class="hat-name">' + h.name + '</span></button>'
         );
       })
@@ -1253,6 +1325,14 @@
       '<ellipse cx="240" cy="700" rx="160" ry="34" fill="#6d2727" opacity="0.55"/>' +
       // 暖光
       '<rect width="400" height="800" fill="url(#cbFire)" opacity="0.18"/>' +
+      // 挂着的袜子
+      '<g transform="translate(206,300)">' +
+      '<path d="M0 0 h22 v34 q0 12 -14 12 q-10 0 -10 -10 Z" fill="#c94a4a"/><path d="M0 0 h22 v8 h-22 Z" fill="#fff3e2"/>' +
+      '</g>' +
+      '<g transform="translate(244,296)">' +
+      '<path d="M0 0 h22 v34 q0 12 -14 12 q-10 0 -10 -10 Z" fill="#3f8f6e"/><path d="M0 0 h22 v8 h-22 Z" fill="#fff3e2"/>' +
+      '</g>' +
+      '<path d="M196 292 q34 12 84 4" stroke="#f5c46a" stroke-width="2" fill="none" opacity="0.6"/>' +
       // 火星
       '<g fill="#ffb25e">' +
       '<circle cx="92" cy="640" r="2.2"><animate attributeName="cy" values="640;540" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3.4s" repeatCount="indefinite"/></circle>' +
@@ -1282,6 +1362,24 @@
       // 雪丘
       '<path d="M0 660 Q100 600 200 650 T400 640 L400 800 L0 800 Z" fill="url(#swHill2)" opacity="0.95"/>' +
       '<path d="M0 720 Q120 680 240 720 T400 710 L400 800 L0 800 Z" fill="#eaf7ff" opacity="0.9"/>' +
+      // 雪人
+      '<g transform="translate(96,600)">' +
+      '<circle cx="0" cy="26" r="24" fill="#ffffff" opacity="0.95"/>' +
+      '<circle cx="0" cy="-8" r="17" fill="#ffffff" opacity="0.97"/>' +
+      '<circle cx="0" cy="-32" r="12" fill="#ffffff"/>' +
+      '<path d="M-14 -40 h28 l-4 -6 h-20 Z" fill="#22303c"/>' +
+      '<circle cx="-4" cy="-35" r="1.6" fill="#22303c"/><circle cx="4" cy="-35" r="1.6" fill="#22303c"/>' +
+      '<path d="M0 -31 l7 3 l-7 3 Z" fill="#f2994a"/>' +
+      '<circle cx="0" cy="2" r="2" fill="#22303c"/><circle cx="0" cy="14" r="2" fill="#22303c"/>' +
+      '</g>' +
+      // 驯鹿剪影
+      '<g fill="#0b2233" opacity="0.55" transform="translate(300,660) scale(0.9)">' +
+      '<ellipse cx="0" cy="10" rx="22" ry="11"/>' +
+      '<rect x="-18" y="16" width="4" height="16"/><rect x="10" y="16" width="4" height="16"/>' +
+      '<path d="M-20 -2 q-10 -4 -14 -14 q10 2 14 10 Z"/>' +
+      '<circle cx="-24" cy="-4" r="6"/>' +
+      '<path d="M-24 -9 l-6 -10 M-24 -9 l6 -10 M-28 -14 l-8 -2 M-20 -14 l8 -2" stroke="#0b2233" stroke-width="2" fill="none"/>' +
+      '</g>' +
       '</svg>',
 
     aurora:
@@ -1290,7 +1388,7 @@
       '<linearGradient id="auSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#040f1a"/><stop offset="60%" stop-color="#07202c"/><stop offset="100%" stop-color="#0a2a36"/></linearGradient>' +
       '<linearGradient id="auGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3fe0a6" stop-opacity="0.55"/><stop offset="100%" stop-color="#3fe0a6" stop-opacity="0"/></linearGradient>' +
       '<linearGradient id="auPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8f7bff" stop-opacity="0.45"/><stop offset="100%" stop-color="#8f7bff" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="auSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8f1ff"/><stop offset="100%" stop-color="#79aec4"/></linearGradient>' +
+      '<linearGradient id="auStar" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.9"/></linearGradient><linearGradient id="auSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8f1ff"/><stop offset="100%" stop-color="#79aec4"/></linearGradient>' +
       '</defs>' +
       '<rect width="400" height="800" fill="url(#auSky)"/>' +
       '<g fill="#eaf6ff">' +
@@ -1306,6 +1404,9 @@
       '<path d="M60 640 L82 590 L104 640 Z"/><path d="M60 668 L86 612 L112 668 Z"/>' +
       '<path d="M300 630 L322 580 L344 630 Z"/>' +
       '</g>' +
+      // 流星
+      '<g opacity="0.85"><line x1="300" y1="150" x2="356" y2="204" stroke="url(#auStar)" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="356" cy="204" r="3" fill="#ffffff"/></g>' +
       '</svg>',
 
     village:
@@ -1380,17 +1481,37 @@
         closePanel();
         return;
       }
-      Store.setScene(tree.id, key)
-        .then(function () {
-          if (view.payload && view.payload.tree) view.payload.tree.scene = key;
-          applyScene();
-          closePanel();
-          toast('背景换好了');
-        })
-        .catch(function (err) {
-          toast(err.message || '换背景失败');
-        });
+      var prevScene = tree.scene || 'night';
+      if (view.payload && view.payload.tree) view.payload.tree.scene = key;
+      applyScene();
+      closePanel();
+      toast('背景换好了');
+      Store.setScene(tree.id, key).catch(function (err) {
+        if (view.payload && view.payload.tree) view.payload.tree.scene = prevScene;
+        applyScene();
+        toast(err.message || '换背景失败，已还原');
+      });
     });
+  }
+
+  // 只重画树，不重建整页（比 render 快很多）
+  function repaintScene() {
+    var el = document.querySelector('.scene');
+    if (!el || !view.payload || !view.payload.tree) return false;
+    var t = view.payload.tree;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = treeScene({
+      hat: t.hat,
+      ornaments: view.payload.ornaments,
+      uid: 'own',
+      hatClick: true,
+      style: t.treeStyle,
+      color: t.treeColor,
+      garland: t.garland
+    });
+    if (!tmp.firstElementChild) return false;
+    el.replaceWith(tmp.firstElementChild);
+    return true;
   }
 
   function openDiyPanel(tree) {
@@ -1430,18 +1551,17 @@
       var value = btn.getAttribute('data-diy-value');
       var payload = {};
       payload[field] = value;
-      Store.setDiy(tree.id, payload)
-        .then(function () {
-          Object.assign(view.payload.tree, payload);
-          var y = window.scrollY;
-          render();
-          window.scrollTo(0, y);
-          closePanel();
-          toast('换好了');
-        })
-        .catch(function (err) {
-          toast(err.message || '装扮失败');
-        });
+      var prev = {};
+      Object.keys(payload).forEach(function (k) { prev[k] = tree[k]; });
+      Object.assign(view.payload.tree, payload);
+      repaintScene();
+      closePanel();
+      toast('换好了');
+      Store.setDiy(tree.id, payload).catch(function (err) {
+        Object.assign(view.payload.tree, prev);
+        repaintScene();
+        toast(err.message || '装扮失败，已还原');
+      });
     });
   }
 
@@ -1474,15 +1594,16 @@
         toast('已经是这顶啦');
         return;
       }
-      Store.setHat(tree.id, key)
-        .then(function () {
-          closePanel();
-          toast('圣诞帽戴好啦');
-          return refreshTree().then(render);
-        })
-        .catch(function (err) {
-          toast(err.message || '换帽子失败');
-        });
+      var prevHat = tree.hat;
+      view.payload.tree.hat = key;
+      repaintScene();
+      closePanel();
+      toast('换好啦');
+      Store.setHat(tree.id, key).catch(function (err) {
+        view.payload.tree.hat = prevHat;
+        repaintScene();
+        toast(err.message || '换失败，已还原');
+      });
     });
   }
 
