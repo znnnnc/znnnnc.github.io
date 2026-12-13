@@ -1116,7 +1116,8 @@
         var h = HATS[key];
         return (
           '<button class="hat-opt' + (key === tree.hat ? ' is-on' : '') + '" data-hat="' + key + '" type="button">' +
-          '<span class="hat-dot" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')"></span>' +
+          '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
+          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : '') + '</span>' +
           '<span class="hat-name">' + h.name + '</span></button>'
         );
       })
