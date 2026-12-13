@@ -37,7 +37,12 @@
     { key: 'ribbon', name: '蝴蝶结', emoji: '🎀', shape: 'ball' },
     { key: 'bear', name: '小熊', emoji: '🧸', shape: 'ball' },
     { key: 'lolli', name: '棒棒糖', emoji: '🍭', shape: 'ball' },
-    { key: 'wreath', name: '小树', emoji: '🎄', shape: 'ball' }
+    { key: 'wreath', name: '小树', emoji: '🎄', shape: 'ball' },
+    { key: 'snowman', name: '雪人', emoji: '☃️', shape: 'ball' },
+    { key: 'deer', name: '驯鹿', emoji: '🦌', shape: 'ball' },
+    { key: 'santa', name: '圣诞老人', emoji: '🎅', shape: 'ball' },
+    { key: 'ginger', name: '姜饼人', emoji: '🍪', shape: 'ball' },
+    { key: 'holly', name: '冬青', emoji: '🌿', shape: 'ball' }
   ];
   var ORNAMENT_MAP = {};
   ORNAMENT_LIST.forEach(function (o) {
@@ -699,6 +704,13 @@
         return request('hat', { method: 'POST', treeId: treeId, body: { treeId: treeId, hat: hat } });
       }
       return localHat({ treeId: treeId, hat: hat });
+    },
+
+    setDiy: function (treeId, patch) {
+      if (isRemote()) {
+        return request('diy', { method: 'POST', treeId: treeId, body: Object.assign({ treeId: treeId }, patch) });
+      }
+      return Promise.resolve({ ok: true, tree: Object.assign({ id: treeId }, patch) });
     },
 
     setScene: function (treeId, scene) {
