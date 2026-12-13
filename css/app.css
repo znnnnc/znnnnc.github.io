@@ -3061,3 +3061,24 @@ body.has-netlify-badge .footer {
 body.has-netlify-badge .guest-bar {
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
+
+/* 树顶装饰：星星 / 蝴蝶结 / 空 */
+.hat-star { top: 11%; }
+.hat-bow { top: 13.5%; }
+.hat-none { opacity: 0; pointer-events: none; }
+
+.hat-dot-star,
+.hat-dot-bow,
+.hat-dot-none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #2a1a08;
+}
+
+.hat-dot-none {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  color: #9db0c2;
+}
