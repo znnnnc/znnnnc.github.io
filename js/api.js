@@ -711,6 +711,22 @@
       return localHat({ treeId: treeId, hat: hat });
     },
 
+    renameTree: function (treeId, patch) {
+      if (isRemote()) {
+        return request('rename', { method: 'POST', treeId: treeId, body: Object.assign({ treeId: treeId }, patch) });
+      }
+      return Promise.resolve({ ok: true, tree: { id: treeId } });
+    },
+
+    deleteTree: function (treeId, confirm) {
+      if (isRemote()) {
+        return request('delete', { method: 'POST', treeId: treeId, body: { treeId: treeId, confirm: confirm } });
+      }
+      return Promise.resolve({ ok: true });
+    },
+
+    forgetTree: forgetTree,
+
     setDiy: function (treeId, patch) {
       if (isRemote()) {
         return request('diy', { method: 'POST', treeId: treeId, body: Object.assign({ treeId: treeId }, patch) });
