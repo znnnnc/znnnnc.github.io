@@ -701,6 +701,13 @@
       return localHat({ treeId: treeId, hat: hat });
     },
 
+    setScene: function (treeId, scene) {
+      if (isRemote()) {
+        return request('scene', { method: 'POST', treeId: treeId, body: { treeId: treeId, scene: scene } });
+      }
+      return Promise.resolve({ ok: true, tree: { id: treeId, scene: scene } });
+    },
+
     postMessage: function (body) {
       if (isRemote()) return request('messages', { method: 'POST', treeId: body.treeId, body: body });
       return localPost(body);
