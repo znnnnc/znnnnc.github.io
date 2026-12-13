@@ -20,7 +20,7 @@
     maxOrnaments: 14
   };
 
-  var HATS = ['classic', 'mint', 'berry', 'gold'];
+  var HATS = ['classic', 'mint', 'berry', 'gold', 'star', 'bow', 'none'];
 
   // 挂饰目录（和小程序 / 服务端保持同一套 key）
   var ORNAMENT_LIST = [
