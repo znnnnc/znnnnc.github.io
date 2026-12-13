@@ -3119,3 +3119,47 @@ body.has-netlify-badge .guest-bar {
   transform: translate(-50%, -58%);
   filter: drop-shadow(0 0 14px rgba(226, 85, 91, 0.35));
 }
+
+/* 系在树中上部的蝴蝶结，飘带随风摆动 */
+.bow-deco {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 24%;
+  transform: translateX(-50%);
+  z-index: 6;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
+  transition: filter 0.2s;
+}
+
+.bow-deco:hover {
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.45)) brightness(1.06);
+}
+
+.bow-deco svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bow-deco .bow-tail {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: bowSway 3.6s ease-in-out infinite alternate;
+}
+
+.bow-deco .bow-tail-r {
+  animation-duration: 4.4s;
+  animation-delay: -1.1s;
+}
+
+@keyframes bowSway {
+  from { transform: rotate(-4.5deg); }
+  to { transform: rotate(4.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bow-deco .bow-tail { animation: none; }
+}
