@@ -360,20 +360,38 @@
     }
 
     if (h.shape === 'bow') {
-      return (
-        '<div class="topper topper-bow"' + act + ' title="' + title + '">' +
-        '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">' +
-        '<path d="M60 30 C36 8, 8 12, 12 34 C16 54, 42 50, 60 34 Z" fill="' + h.body + '"/>' +
-        '<path d="M60 30 C84 8, 112 12, 108 34 C104 54, 78 50, 60 34 Z" fill="' + h.body + '"/>' +
-        '<path d="M60 34 C50 56, 42 82, 30 104 C46 96, 58 74, 60 50 Z" fill="' + h.body2 + '"/>' +
-        '<path d="M60 34 C70 56, 78 82, 90 104 C74 96, 62 74, 60 50 Z" fill="' + h.body2 + '"/>' +
-        '<circle cx="60" cy="32" r="9" fill="' + h.pom + '"/>' +
-        '</svg>' +
-        '</div>'
-      );
+      // 蝴蝶结不戴在树顶，改成系在树的中上部（见 bowDecoHtml）
+      return '';
     }
 
     return '';
+  }
+
+  // 蝴蝶结的图形（页面和卡片共用）
+  function bowSvgBody() {
+    var h = HATS.bow;
+    return (
+      '<path d="M88 74 C74 120, 62 170, 52 236 C70 214, 82 168, 94 96 Z" fill="' + h.body2 + '"/>' +
+      '<path d="M112 74 C126 120, 138 170, 148 236 C130 214, 118 168, 106 96 Z" fill="' + h.body2 + '"/>' +
+      '<path d="M100 66 C62 26, 14 32, 22 66 C28 96, 70 90, 100 72 Z" fill="' + h.body + '"/>' +
+      '<path d="M100 66 C138 26, 186 32, 178 66 C172 96, 130 90, 100 72 Z" fill="' + h.body + '"/>' +
+      '<circle cx="100" cy="66" r="13" fill="' + h.pom + '"/>'
+    );
+  }
+
+  // 系在树中上部的蝴蝶结，两条飘带会随风摆
+  function bowDecoHtml(hat, clickable) {
+    var h = HATS[hat] || HATS.classic;
+    if (h.shape !== 'bow') return '';
+    var act = clickable ? ' data-act="open-hat"' : '';
+    var title = clickable ? '换个树顶装饰' : '蝴蝶结';
+    return (
+      '<div class="bow-deco"' + act + ' title="' + title + '">' +
+      '<svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">' +
+      bowSvgBody() +
+      '</svg>' +
+      '</div>'
+    );
   }
 
   function hatSvg(hat, uid) {
@@ -475,6 +493,7 @@
           '</svg>' +
           '</div>'
         : '') +
+      bowDecoHtml(hat, opts.hatClick) +
       '<div class="ornaments">' + orns + '</div>' +
       '</div>' +
       '</div>'
@@ -1369,13 +1388,15 @@
       var sHat = 128 / 244; // 与页面一致：帽宽 36% stage
       body += '<g transform="translate(' + (96 - 30 * sHat).toFixed(2) + ',' + (8 - 84 * sHat).toFixed(2) + ') scale(' + sHat.toFixed(5) + ')">' +
         hatSvg(hat, uid) + '</g>';
+    } else if (h.shape === 'bow') {
+      var sBow = (0.24 * (320 / 0.9)) / 200;
+      var btx = 160 - (200 * sBow) / 2;
+      var bty = (0.30 * (400 / 0.74)) - 0.14 * (400 / 0.74);
+      body += '<g transform="translate(' + btx.toFixed(2) + ',' + bty.toFixed(2) + ') scale(' + sBow.toFixed(5) + ')">' +
+        bowSvgBody() + '</g>';
     } else if (h.shape === 'star') {
       var sStar = 53 / 100;
       body += '<g transform="translate(133.5,4.3) scale(' + sStar.toFixed(5) + ')">' + starTopperSvg(uid) + '</g>';
-    } else if (h.shape === 'bow') {
-      var sBow = 67.6 / 120;
-      body += '<g transform="translate(' + (160 - 33.8).toFixed(2) + ',' + (58.3 - 0.58 * 62).toFixed(2) + ') scale(' + sBow.toFixed(5) + ')">' +
-        bowTopperSvg(uid) + '</g>';
     }
 
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="560" height="700">' +
@@ -1533,6 +1554,39 @@
       roundRect(cx + 78, treeY + treeH - 20, 68, 38, 6); ctx.fill();
       ctx.fillStyle = '#ffeec8';
       ctx.fillRect(cx + 108, treeY + treeH - 20, 8, 38);
+
+      // ---------- 树上的蝴蝶结（和页面同一位置）----------
+      if (((tree && tree.hat) || 'classic') === 'bow') {
+        var bx = cx;
+        var by = stageY + 0.30 * stageH;
+        var k = 0.95;
+        ctx.save();
+        ctx.fillStyle = '#a32f42';
+        ctx.beginPath();
+        ctx.moveTo(bx - 12 * k, by);
+        ctx.bezierCurveTo(bx - 40 * k, by + 70 * k, bx - 52 * k, by + 120 * k, bx - 58 * k, by + 170 * k);
+        ctx.bezierCurveTo(bx - 38 * k, by + 140 * k, bx - 20 * k, by + 70 * k, bx - 2 * k, by + 8 * k);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx + 12 * k, by);
+        ctx.bezierCurveTo(bx + 40 * k, by + 70 * k, bx + 52 * k, by + 120 * k, bx + 58 * k, by + 170 * k);
+        ctx.bezierCurveTo(bx + 38 * k, by + 140 * k, bx + 20 * k, by + 70 * k, bx + 2 * k, by + 8 * k);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = HATS.bow.body;
+        ctx.beginPath();
+        ctx.ellipse(bx - 34 * k, by - 4 * k, 34 * k, 20 * k, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(bx + 34 * k, by - 4 * k, 34 * k, 20 * k, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = HATS.bow.pom;
+        ctx.beginPath();
+        ctx.arc(bx, by - 2 * k, 12 * k, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // ---------- 树上真实挂着的礼物 ----------
       var shown = orns.slice(0, 11);
