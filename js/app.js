@@ -383,7 +383,9 @@
       .map(function (f) {
         return (
           '<div class="friend">' +
-          '<span class="friend-avatar">' + esc(initialOf(f.name)) + '</span>' +
+          '<span class="friend-avatar' + (f.anonymous || f.name === '匿名朋友' ? ' is-anon' : '') + '">' +
+          (f.anonymous || f.name === '匿名朋友' ? '🎭' : esc(initialOf(f.name))) +
+          '</span>' +
           '<span class="friend-name">' + esc(f.name) + (f.count > 1 ? ' <em style="font-style:normal;color:#7d93a7">· ' + f.count + ' 条</em>' : '') + '</span>' +
           '<span class="friend-count">' + f.chars + ' 字</span>' +
           '</div>'
