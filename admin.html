@@ -218,13 +218,14 @@
 
       <div class="panel">
         <h3>消息通知 · 有人留言时微信提醒你</h3>
-        <p class="hint">推荐「PushPlus」：微信扫码登录 pushplus.plus，复制 token 填到这里，免费每天 200 条。也可以选 Server 酱。</p>
+        <p class="hint">三种都不需要实名、不需要付费。iPhone 推荐 <b>Bark</b>；安卓用 <b>PushDeer</b>；不想装 App 用 <b>Server 酱</b>（微信收，免费 5 条/天）。</p>
         <div class="notify-row">
           <select id="notifyProvider">
-            <option value="pushplus">PushPlus（200 条/天）</option>
-            <option value="sct">Server 酱（5 条/天）</option>
+            <option value="bark">Bark（iPhone · 免费）</option>
+            <option value="pushdeer">PushDeer（安卓/iPhone · 免费）</option>
+            <option value="sct">Server 酱（微信 · 5 条/天）</option>
           </select>
-          <input id="notifyKey" type="text" placeholder="粘贴 token / SendKey" autocomplete="off">
+          <input id="notifyKey" type="text" placeholder="粘贴设备 key" autocomplete="off">
           <button id="notifySave" type="button">保存</button>
           <button id="notifyTest" type="button">发一条测试</button>
         </div>
@@ -368,6 +369,7 @@
       .then(function (d) {
         var n = (d && d.notify) || {};
         if (n.provider) $('notifyProvider').value = n.provider;
+        syncNotifyHint();
         $('notifyState').textContent = n.configured ? '已配置（尾号 ' + n.tail + '）' : '还没配置，配好才会收到提醒';
       })
       .catch(function () {
@@ -527,6 +529,18 @@
   $('keyInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') $('loginBtn').click();
   });
+  function syncNotifyHint() {
+    var p = $('notifyProvider').value;
+    var map = {
+      bark: '粘贴 Bark App 里的设备 key（一长串字母）',
+      pushdeer: '粘贴 PushDeer App 里的 PushKey',
+      sct: '粘贴 Server 酱的 SendKey（SCT 开头）'
+    };
+    $('notifyKey').placeholder = map[p] || '粘贴 key';
+  }
+
+  $('notifyProvider').addEventListener('change', syncNotifyHint);
+
   $('notifySave').addEventListener('click', function () {
     var v = $('notifyKey').value.trim();
     if (!v) return alert('先粘贴 SendKey');
