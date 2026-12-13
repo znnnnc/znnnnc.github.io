@@ -121,6 +121,10 @@
 
   .hint { font-size: 11.5px; color: var(--text3); line-height: 1.7; margin: 0 0 10px; }
   .notify-row { display: flex; gap: 8px; }
+  .notify-row select {
+    height: 38px; padding: 0 8px; border-radius: 10px; font-size: 12px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.28); color: var(--text);
+  }
   .notify-row input {
     flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px;
     border: 1px solid var(--line); background: rgba(0,0,0,.28); color: var(--text); font-size: 12.5px;
@@ -214,9 +218,13 @@
 
       <div class="panel">
         <h3>消息通知 · 有人留言时微信提醒你</h3>
-        <p class="hint">用「Server 酱」：微信扫码登录 sct.ftqq.com，复制 SendKey 填到这里。以后朋友一留言，你手机就会收到提醒。</p>
+        <p class="hint">推荐「PushPlus」：微信扫码登录 pushplus.plus，复制 token 填到这里，免费每天 200 条。也可以选 Server 酱。</p>
         <div class="notify-row">
-          <input id="notifyKey" type="text" placeholder="粘贴 SendKey（SCT 开头）" autocomplete="off">
+          <select id="notifyProvider">
+            <option value="pushplus">PushPlus（200 条/天）</option>
+            <option value="sct">Server 酱（5 条/天）</option>
+          </select>
+          <input id="notifyKey" type="text" placeholder="粘贴 token / SendKey" autocomplete="off">
           <button id="notifySave" type="button">保存</button>
           <button id="notifyTest" type="button">发一条测试</button>
         </div>
@@ -359,6 +367,7 @@
     callApi('get_settings')
       .then(function (d) {
         var n = (d && d.notify) || {};
+        if (n.provider) $('notifyProvider').value = n.provider;
         $('notifyState').textContent = n.configured ? '已配置（尾号 ' + n.tail + '）' : '还没配置，配好才会收到提醒';
       })
       .catch(function () {
@@ -521,7 +530,7 @@
   $('notifySave').addEventListener('click', function () {
     var v = $('notifyKey').value.trim();
     if (!v) return alert('先粘贴 SendKey');
-    callApi('set_notify', { key: v })
+    callApi('set_notify', { key: v, provider: $('notifyProvider').value })
       .then(function () { alert('保存好了，点「发一条测试」看看手机有没有收到'); load(false); })
       .catch(function (err) { alert('保存失败：' + err.message); });
   });
