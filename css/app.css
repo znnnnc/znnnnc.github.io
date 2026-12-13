@@ -3589,41 +3589,4 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
    2) 大面板保留毛玻璃，模糊半径小一点
    3) 动画层提升到合成层，不再每帧重排
    ============================================================ */
-@media (max-width: 860px) {
-  .chip,
-  .btn,
-  .topbar,
-  .music-btn,
-  .ghost-link,
-  .hero-tag,
-  .dev-panel,
-  .welcome-foot {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
 
-  .panel,
-  .sheet,
-  .card,
-  .letter,
-  .invite,
-  .lock-head {
-    backdrop-filter: blur(8px) saturate(115%) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(115%) !important;
-  }
-
-  .snow i,
-  .bokeh i,
-  .lights i,
-  .orn,
-  .bg-glow,
-  .aurora,
-  .scene-glow {
-    will-change: transform, opacity;
-    transform: translateZ(0);
-  }
-
-  .bokeh i {
-    animation-duration: 34s !important;
-  }
-}
