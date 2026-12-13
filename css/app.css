@@ -3489,3 +3489,39 @@ body[data-scene="cabin"] .tree-mound {
 @media (prefers-reduced-motion: reduce) {
   .scene-bg .au-band { animation: none; }
 }
+
+/* 树裙：把树牢牢"坐"在地上 */
+.tree-skirt {
+  position: absolute;
+  left: 50%;
+  top: 83.2%;
+  width: 54%;
+  height: 7.5%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(52% 50% at 50% 45%, #c45159 0%, #9b333d 62%, rgba(120, 40, 48, 0) 74%);
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.85);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tree-skirt::after {
+  content: '';
+  position: absolute;
+  inset: 18% 12% auto 12%;
+  height: 26%;
+  border-radius: 50%;
+  border-top: 2px solid rgba(255, 226, 170, 0.55);
+  opacity: 0.7;
+}
+
+/* 小屋地板颜色下移一点，别和树裙抢 */
+body[data-scene="cabin"] .tree-mound { opacity: 0; }
+
+/* 图层顺序：阴影 < 树裙 < 树 < 帽子 < 挂饰 */
+.tree-ground { z-index: 0; }
+.tree-skirt { z-index: 1; }
+.tree-mound { z-index: 1; }
+.tree-body { z-index: 2; }
+.hat { z-index: 3; }
+.ornaments { z-index: 4; }
