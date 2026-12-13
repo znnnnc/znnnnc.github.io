@@ -1350,7 +1350,7 @@
       Store.setScene(tree.id, key)
         .then(function () {
           if (view.payload && view.payload.tree) view.payload.tree.scene = key;
-          document.body.setAttribute('data-scene', key);
+          applyScene();
           closePanel();
           toast('背景换好了');
         })
