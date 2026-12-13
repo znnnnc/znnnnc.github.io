@@ -1080,7 +1080,8 @@
       '<div class="field"><label class="field-label" for="plantTree">给树起个名字 <span style="color:#7d93a7">（选填）</span></label>' +
       '<input class="field-input" id="plantTree" maxlength="16" placeholder="比如：二零二六的冬天"></div>' +
       '<div class="field"><span class="field-label">先戴一顶帽子</span><div class="hat-grid">' + hatGrid + '</div></div>' +
-      '<button class="btn btn-gold btn-block" data-plant-submit type="button" style="margin-top:20px">种下它</button>'
+      '<button class="btn btn-gold btn-block" data-plant-submit type="button" style="margin-top:20px">种下它</button>' +
+      '<p class="privacy-note" style="margin-top:14px">⚠️ 这里不会给你发微信或短信通知，<br>记得时不时回来看看有没有新留言。</p>'
     );
 
     var nameInput = document.getElementById('plantName');
@@ -1356,6 +1357,62 @@
     document.body.appendChild(mask);
   }
 
+
+  // 卡片里的树：直接复用页面上的 SVG，保证形状和帽子/星星完全一致
+  function cardTreeSvg(hat) {
+    var uid = 'card';
+    var h = HATS[hat] || HATS.classic;
+    var body = '';
+
+    if (h.shape === 'hat') {
+      var sHat = 128 / 244; // 与页面一致：帽宽 36% stage
+      body += '<g transform="translate(' + (96 - 30 * sHat).toFixed(2) + ',' + (8 - 84 * sHat).toFixed(2) + ') scale(' + sHat.toFixed(5) + ')">' +
+        hatSvg(hat, uid) + '</g>';
+    } else if (h.shape === 'star') {
+      var sStar = 53 / 100;
+      body += '<g transform="translate(133.5,4.3) scale(' + sStar.toFixed(5) + ')">' + starTopperSvg(uid) + '</g>';
+    } else if (h.shape === 'bow') {
+      var sBow = 67.6 / 120;
+      body += '<g transform="translate(' + (160 - 33.8).toFixed(2) + ',' + (58.3 - 0.58 * 62).toFixed(2) + ') scale(' + sBow.toFixed(5) + ')">' +
+        bowTopperSvg(uid) + '</g>';
+    }
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="560" height="700">' +
+      starsSvg(uid) + body + '</svg>';
+  }
+
+  function starTopperSvg(uid) {
+    var pts = [];
+    for (var s = 0; s < 10; s++) {
+      var ang = -Math.PI / 2 + (s * Math.PI) / 5;
+      var rad = s % 2 === 0 ? 46 : 19;
+      pts.push((50 + Math.cos(ang) * rad).toFixed(1) + ',' + (48 + Math.sin(ang) * rad).toFixed(1));
+    }
+    return '<defs><radialGradient id="tp' + uid + '" cx="42%" cy="38%" r="62%">' +
+      '<stop offset="0%" stop-color="#fffdf0"/><stop offset="55%" stop-color="#ffdf9a"/><stop offset="100%" stop-color="#e8ae46"/>' +
+      '</radialGradient></defs>' +
+      '<polygon points="' + pts.join(' ') + '" fill="url(#tp' + uid + ')" stroke="#f6dca0" stroke-width="1.5"/>' +
+      '<circle cx="50" cy="48" r="7" fill="#fff8dd" opacity="0.8"/>';
+  }
+
+  function bowTopperSvg(uid) {
+    var h = HATS.bow;
+    return '<path d="M60 30 C36 8, 8 12, 12 34 C16 54, 42 50, 60 34 Z" fill="' + h.body + '"/>' +
+      '<path d="M60 30 C84 8, 112 12, 108 34 C104 54, 78 50, 60 34 Z" fill="' + h.body + '"/>' +
+      '<path d="M60 34 C50 56, 42 82, 30 104 C46 96, 58 74, 60 50 Z" fill="' + h.body2 + '"/>' +
+      '<path d="M60 34 C70 56, 78 82, 90 104 C74 96, 62 74, 60 50 Z" fill="' + h.body2 + '"/>' +
+      '<circle cx="60" cy="32" r="9" fill="' + h.pom + '"/>';
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
   // 保存一张「扫码入口」卡片：树 + 树上真实挂着的礼物 + 二维码
   function saveShareCard(url) {
     var payload = view.payload;
@@ -1365,28 +1422,15 @@
 
     var W = 1080;
     var H = 1440;
-    var S = 2; // 2 倍超采样（2160×2880），生成更快
+    var S = 2;
     var canvas = document.createElement('canvas');
     canvas.width = W * S;
     canvas.height = H * S;
     var ctx = canvas.getContext('2d');
     ctx.scale(S, S);
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
 
-    function roundRect(x, y, w, h, r) {
-      ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(x, y, w, h, r);
-      } else {
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-      }
-    }
+    var cx = W / 2;
 
     // ---------- 夜空 ----------
     var bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -1396,7 +1440,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // 极光
     var aurora = ctx.createRadialGradient(300, 120, 40, 300, 120, 620);
     aurora.addColorStop(0, 'rgba(64, 199, 148, 0.20)');
     aurora.addColorStop(0.55, 'rgba(80, 140, 220, 0.10)');
@@ -1404,20 +1447,16 @@
     ctx.fillStyle = aurora;
     ctx.fillRect(0, 0, W, 620);
 
-    // 星星（固定随机种子，避免每次不一样）
     var seed = 20261224;
     function rnd() {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
     }
     for (var i = 0; i < 190; i++) {
-      var sx = rnd() * W;
-      var sy = rnd() * H * 0.72;
-      var sr = rnd() * 1.4 + 0.5;
       ctx.globalAlpha = 0.25 + rnd() * 0.7;
       ctx.fillStyle = '#eaf5ff';
       ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.arc(rnd() * W, rnd() * H * 0.72, rnd() * 1.4 + 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -1447,339 +1486,160 @@
     ctx.font = '400 28px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
     ctx.fillText('平安夜八点，一起拆开', W / 2, 178);
 
-    // ---------- 树 ----------
-    var cx = W / 2;
-    var treeTop = 300;
-    var treeBottom = 884;
+    ctx.fillStyle = 'rgba(245, 207, 143, 0.78)';
+    ctx.font = '600 20px Georgia, "Times New Roman", serif';
+    try { ctx.letterSpacing = '5px'; } catch (e) { /* ignore */ }
+    ctx.fillText('MERRY CHRISTMAS', W / 2, 214);
+    try { ctx.letterSpacing = '0px'; } catch (e) { /* ignore */ }
 
-    // 树后的光
-    var glow = ctx.createRadialGradient(cx, 700, 60, cx, 700, 420);
-    glow.addColorStop(0, 'rgba(74, 222, 165, 0.14)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(cx - 430, 320, 860, 760);
+    // ---------- 树的位置（和页面同一套比例）----------
+    var treeW = 512;
+    var treeH = 640; // 320:400
+    var treeX = cx - treeW / 2;
+    var treeY = 272;
+    var stageW = treeW / 0.9;
+    var stageH = treeH / 0.74;
+    var stageX = cx - stageW / 2;
+    var stageY = treeY - 0.14 * stageH;
 
-    function tier(apexY, halfW, bottomY, top, bottom, sag) {
-      var g = ctx.createLinearGradient(cx - halfW * 0.4, apexY, cx + halfW * 0.4, bottomY);
-      g.addColorStop(0, top);
-      g.addColorStop(1, bottom);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(cx, apexY);
-      ctx.bezierCurveTo(
-        cx + halfW * 0.3, apexY + (bottomY - apexY) * 0.42,
-        cx + halfW * 0.72, apexY + (bottomY - apexY) * 0.78,
-        cx + halfW, bottomY
-      );
-      ctx.quadraticCurveTo(cx + halfW * 0.6, bottomY + sag, cx + halfW * 0.2, bottomY + sag * 0.35);
-      ctx.quadraticCurveTo(cx, bottomY + sag * 1.05, cx - halfW * 0.2, bottomY + sag * 0.35);
-      ctx.quadraticCurveTo(cx - halfW * 0.6, bottomY + sag, cx - halfW, bottomY);
-      ctx.bezierCurveTo(
-        cx - halfW * 0.72, apexY + (bottomY - apexY) * 0.78,
-        cx - halfW * 0.3, apexY + (bottomY - apexY) * 0.42,
-        cx, apexY
-      );
-      ctx.closePath();
-      ctx.fill();
-
-      // 积雪
-      var sw = halfW * 0.84;
-      ctx.fillStyle = 'rgba(232, 246, 240, 0.28)';
-      ctx.beginPath();
-      ctx.moveTo(cx - sw, bottomY - 6);
-      ctx.quadraticCurveTo(cx - sw * 0.5, bottomY + sag * 0.7, cx, bottomY + sag * 0.2);
-      ctx.quadraticCurveTo(cx + sw * 0.5, bottomY + sag * 0.7, cx + sw, bottomY - 6);
-      ctx.quadraticCurveTo(cx + sw * 0.5, bottomY + sag * 0.1, cx, bottomY - 12);
-      ctx.quadraticCurveTo(cx - sw * 0.5, bottomY + sag * 0.1, cx - sw, bottomY - 6);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    tier(300, 112, 448, '#4cc394', '#2a9068', 8);
-    tier(378, 152, 566, '#43ba8b', '#248261', 9);
-    tier(468, 192, 690, '#3aac80', '#1f7457', 10);
-    tier(568, 232, 800, '#339b74', '#1a684e', 11);
-    tier(676, 268, 884, '#2c8c69', '#145b44', 12);
-
-    // 树干
-    ctx.fillStyle = '#7a5236';
-    ctx.fillRect(cx - 30, 878, 60, 60);
-
-    // ---------- 树尖装饰（和页面上的选择一致）----------
-    var hatKey = (tree && tree.hat) || 'classic';
-    function starShape(stcx, stcy, outer) {
-      ctx.beginPath();
-      for (var k = 0; k < 10; k++) {
-        var ang = -Math.PI / 2 + (k * Math.PI) / 5;
-        var rad = k % 2 === 0 ? outer : outer * 0.42;
-        var px = stcx + Math.cos(ang) * rad;
-        var py = stcy + Math.sin(ang) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-    }
-
-    if (hatKey === 'star') {
-      ctx.save();
-      ctx.shadowColor = 'rgba(245, 207, 143, 0.9)';
-      ctx.shadowBlur = 30;
-      ctx.fillStyle = '#f7d79b';
-      starShape(cx, treeTop - 26, 40);
-      ctx.fill();
-      ctx.restore();
-    } else if (hatKey === 'bow') {
-      ctx.save();
-      ctx.fillStyle = '#e05a6b';
-      // 两个环
-      ctx.beginPath();
-      ctx.ellipse(cx - 34, treeTop - 18, 32, 22, -0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx + 34, treeTop - 18, 32, 22, 0.25, 0, Math.PI * 2);
-      ctx.fill();
-      // 飘带
-      ctx.fillStyle = '#a32f42';
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, treeTop - 8);
-      ctx.quadraticCurveTo(cx - 26, treeTop + 60, cx - 46, treeTop + 96);
-      ctx.quadraticCurveTo(cx - 22, treeTop + 74, cx - 2, treeTop + 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(cx + 6, treeTop - 8);
-      ctx.quadraticCurveTo(cx + 26, treeTop + 60, cx + 46, treeTop + 96);
-      ctx.quadraticCurveTo(cx + 22, treeTop + 74, cx + 2, treeTop + 10);
-      ctx.closePath();
-      ctx.fill();
-      // 结
-      ctx.fillStyle = '#ffe9ee';
-      ctx.beginPath();
-      ctx.arc(cx, treeTop - 12, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    } else if (hatKey !== 'none') {
-      // 圣诞帽
-      ctx.save();
-      var hatGrad = ctx.createLinearGradient(cx - 60, 0, cx + 60, 0);
-      hatGrad.addColorStop(0, '#d7414b');
-      hatGrad.addColorStop(1, '#9e2530');
-      ctx.fillStyle = hatGrad;
-      ctx.beginPath();
-      ctx.moveTo(cx - 58, treeTop - 6);
-      ctx.quadraticCurveTo(cx - 50, treeTop - 86, cx + 10, treeTop - 96);
-      ctx.quadraticCurveTo(cx + 62, treeTop - 104, cx + 74, treeTop - 66);
-      ctx.quadraticCurveTo(cx + 20, treeTop - 52, cx + 6, treeTop - 8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fffdf8';
-      ctx.beginPath();
-      ctx.ellipse(cx + 78, treeTop - 62, 15, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(cx - 64, treeTop - 16, 74, 24, 12);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 树上的小灯
-    var lights = [
-      [0.40, 0.50], [0.60, 0.50], [0.36, 0.60], [0.64, 0.60],
-      [0.30, 0.70], [0.50, 0.70], [0.70, 0.70],
-      [0.26, 0.80], [0.44, 0.80], [0.62, 0.80], [0.76, 0.80],
-      [0.34, 0.88], [0.54, 0.88], [0.72, 0.88]
-    ];
-    for (var li = 0; li < lights.length; li++) {
-      var lx = cx + (lights[li][0] - 0.5) * 700;
-      var ly = treeTop + lights[li][1] * (treeBottom - treeTop);
-      ctx.save();
-      ctx.shadowColor = 'rgba(245, 207, 143, 0.95)';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#f7d79b';
-      ctx.beginPath();
-      ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 金色彩带
-    ctx.save();
-    ctx.strokeStyle = 'rgba(245, 207, 143, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, treeTop + 30);
-    ctx.bezierCurveTo(cx - 60, treeTop + 120, cx + 70, treeTop + 180, cx + 10, treeTop + 250);
-    ctx.bezierCurveTo(cx - 50, treeTop + 320, cx + 60, treeTop + 380, cx, treeTop + 470);
-    ctx.stroke();
-    ctx.restore();
-
-    // ---------- 树上真实挂着的礼物 ----------
     var SLOT_MAP = [
       [50, 45], [40, 49], [61, 51], [31, 57], [50, 58], [70, 60],
       [38, 67], [57, 69], [67, 74], [28, 74], [48, 75]
     ];
-    var shown = orns.slice(0, 11);
-    for (var oi = 0; oi < shown.length; oi++) {
-      var slot = SLOT_MAP[oi] || [50, 60];
-      var ox = cx + ((slot[0] - 50) / 50) * 250;
-      var oy = 430 + ((slot[1] - 45) / 30) * 400;
-      var info = Store.ornamentOf(shown[oi].key) || { emoji: '🎁' };
 
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    }
+
+    function finish(img) {
+      // ---------- 树（直接画页面上的 SVG）----------
+      if (img) {
+        ctx.drawImage(img, treeX, treeY, treeW, treeH);
+      }
+
+      // ---------- 树下礼物 ----------
+      ctx.fillStyle = '#b8494f';
+      roundRect(cx - 150, treeY + treeH - 24, 74, 42, 6); ctx.fill();
+      ctx.fillStyle = '#ffeec8';
+      ctx.fillRect(cx - 118, treeY + treeH - 24, 9, 42);
+      ctx.fillStyle = '#2f7f6a';
+      roundRect(cx - 40, treeY + treeH - 18, 62, 36, 6); ctx.fill();
+      ctx.fillStyle = '#ffeec8';
+      ctx.fillRect(cx - 13, treeY + treeH - 18, 8, 36);
+      ctx.fillStyle = '#c8a16a';
+      roundRect(cx + 78, treeY + treeH - 20, 68, 38, 6); ctx.fill();
+      ctx.fillStyle = '#ffeec8';
+      ctx.fillRect(cx + 108, treeY + treeH - 20, 8, 38);
+
+      // ---------- 树上真实挂着的礼物 ----------
+      var shown = orns.slice(0, 11);
+      for (var oi = 0; oi < shown.length; oi++) {
+        var slot = SLOT_MAP[oi] || [50, 60];
+        var ox = stageX + (slot[0] / 100) * stageW;
+        var oy = stageY + (slot[1] / 100) * stageH;
+        var info = Store.ornamentOf(shown[oi].key) || { emoji: '🎁' };
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        ctx.font = '40px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.emoji, ox, oy);
+        ctx.restore();
+      }
+      ctx.textBaseline = 'alphabetic';
+
+      // ---------- 统计 ----------
+      var count = (stats && stats.count) || 0;
+      ctx.fillStyle = count ? '#cfe9dd' : 'rgba(200, 220, 235, 0.6)';
+      ctx.font = '400 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(count ? '已经有 ' + count + ' 份礼物挂在树上' : '还没有人留言，做第一个吧', cx, 962);
+
+      // ---------- 飘雪 ----------
+      for (var sn = 0; sn < 110; sn++) {
+        ctx.globalAlpha = 0.15 + rnd() * 0.5;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(rnd() * W, rnd() * H, rnd() * 2.2 + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // ---------- 金色内边框 ----------
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 4;
-      ctx.font = '42px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(info.emoji, ox, oy);
+      ctx.strokeStyle = 'rgba(245, 207, 143, 0.22)';
+      ctx.lineWidth = 2;
+      roundRect(26, 26, W - 52, H - 52, 26);
+      ctx.stroke();
       ctx.restore();
 
-      // 挂绳
-      ctx.strokeStyle = 'rgba(255, 240, 210, 0.22)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy - 26);
-      ctx.lineTo(ox, oy - 40);
-      ctx.stroke();
-    }
+      // ---------- 二维码卡片 ----------
+      var qrBoxW = 404;
+      var qrBoxH = 408;
+      var boxX = (W - qrBoxW) / 2;
+      var boxY = 985;
 
-    // 没有礼物时，画一条提示
-    if (!shown.length) {
-      ctx.fillStyle = 'rgba(230, 242, 250, 0.62)';
-      ctx.font = '400 26px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('第一份礼物，等你来挂', cx, 640);
-    }
-
-    // ---------- 统计 ----------
-    var count = (stats && stats.count) || 0;
-    ctx.fillStyle = count ? '#cfe9dd' : 'rgba(200, 220, 235, 0.6)';
-    ctx.font = '400 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText(
-      count ? '已经有 ' + count + ' 份礼物挂在树上' : '还没有人留言，做第一个吧',
-      cx,
-      count ? 930 : 930
-    );
-
-    // ---------- 氛围：飘雪 ----------
-    for (var sn = 0; sn < 110; sn++) {
-      var sx2 = rnd() * W;
-      var sy2 = rnd() * H;
-      var sr2 = rnd() * 2.2 + 0.6;
-      ctx.globalAlpha = 0.15 + rnd() * 0.55;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 40;
+      ctx.shadowOffsetY = 16;
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(sx2, sy2, sr2, 0, Math.PI * 2);
+      roundRect(boxX, boxY, qrBoxW, qrBoxH, 34);
       ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+      ctx.restore();
 
-    // ---------- 氛围：暖色光斑 ----------
-    var bokeh = [
-      [120, 980, 60, 'rgba(245,207,143,0.10)'],
-      [900, 720, 74, 'rgba(111,227,180,0.09)'],
-      [980, 1180, 52, 'rgba(245,207,143,0.10)'],
-      [180, 620, 48, 'rgba(169,212,255,0.08)']
-    ];
-    bokeh.forEach(function (b) {
-      var g2 = ctx.createRadialGradient(b[0], b[1], 2, b[0], b[1], b[2]);
-      g2.addColorStop(0, b[3]);
-      g2.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g2;
-      ctx.beginPath();
-      ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2);
-      ctx.fill();
-    });
+      var qr = makeQr(url);
+      var n = qr.getModuleCount();
+      var quiet = 14;
+      var areaH = qrBoxH - 92;
+      var avail = Math.min(qrBoxW - quiet * 2, areaH - quiet * 2);
+      var cell = Math.max(3, Math.floor(avail / n));
+      var qrSize = cell * n;
+      var qrX = boxX + Math.round((qrBoxW - qrSize) / 2);
+      var qrY = boxY + quiet + Math.round((areaH - quiet * 2 - qrSize) / 2);
 
-    // ---------- 氛围：金色内边框 ----------
-    ctx.save();
-    ctx.strokeStyle = 'rgba(245, 207, 143, 0.22)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(26, 26, W - 52, H - 52, 26);
-    ctx.stroke();
-    ctx.restore();
-
-    // ---------- 氛围：Merry Christmas ----------
-    ctx.fillStyle = 'rgba(245, 207, 143, 0.75)';
-    ctx.font = '600 20px Georgia, "Times New Roman", serif';
-    ctx.letterSpacing = '5px';
-    ctx.fillText('MERRY CHRISTMAS', W / 2, 214);
-    ctx.letterSpacing = '0px';
-
-    // ---------- 二维码卡片 ----------
-    var qrBoxW = 404;
-    var qrBoxH = 412;
-    var boxX = (W - qrBoxW) / 2;
-    var boxY = 960;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.shadowBlur = 40;
-    ctx.shadowOffsetY = 16;
-    ctx.fillStyle = '#ffffff';
-    roundRect(boxX, boxY, qrBoxW, qrBoxH, 34);
-    ctx.fill();
-    ctx.restore();
-
-    // 二维码：按整数模块画，保证锐利
-    var qr = makeQr(url);
-    var n = qr.getModuleCount();
-    var quiet = 14;
-    var areaH = qrBoxH - 92;              // 给底部文字留 92
-    var avail = Math.min(qrBoxW - quiet * 2, areaH - quiet * 2);
-    var cell = Math.max(3, Math.floor(avail / n));
-    var qrSize = cell * n;
-    var qrX = boxX + Math.round((qrBoxW - qrSize) / 2);
-    var qrY = boxY + quiet + Math.round((areaH - quiet * 2 - qrSize) / 2);
-
-    ctx.fillStyle = '#0a1520';
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        if (qr.isDark(r, c)) {
-          ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
+      ctx.fillStyle = '#0a1520';
+      for (var r = 0; r < n; r++) {
+        for (var c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
         }
+      }
+
+      ctx.fillStyle = '#3c4a56';
+      ctx.font = '500 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText('微信扫一扫 · 长按识别', W / 2, boxY + qrBoxH - 26);
+
+      ctx.fillStyle = 'rgba(170, 192, 208, 0.85)';
+      ctx.font = '400 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(tree ? tree.ownerName + ' 的圣诞树' : '圣诞树留言', W / 2, H - 26);
+
+      var dataUrl;
+      try {
+        dataUrl = canvas.toDataURL('image/png');
+      } catch (e) {
+        return toast('图片没生成成功，换个浏览器试试');
+      }
+      if (!dataUrl || dataUrl.length < 1000) return toast('图片没生成成功，换个浏览器试试');
+
+      var ua = navigator.userAgent || '';
+      var isMobile =
+        /Mobi|Android|iPhone|iPad|iPod|MicroMessenger|WeChat/i.test(ua) ||
+        (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
+
+      if (isMobile) showSaveSheet(dataUrl);
+      else {
+        downloadBlob(dataUrlToBlob(dataUrl));
+        toast('图片已保存到「下载」文件夹');
       }
     }
 
-    ctx.fillStyle = '#3c4a56';
-    ctx.font = '500 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('微信扫一扫 · 长按识别', W / 2, boxY + qrBoxH - 26);
-
-    // ---------- 底部 ----------
-    ctx.fillStyle = 'rgba(170, 192, 208, 0.85)';
-    ctx.font = '400 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-    var label = tree ? tree.ownerName + ' 的圣诞树' : '圣诞树留言';
-    ctx.fillText(label, W / 2, H - 34);
-
-    var dataUrl;
-    try {
-      dataUrl = canvas.toDataURL('image/png');
-    } catch (e) {
-      return toast('图片没生成成功，换个浏览器试试');
-    }
-    if (!dataUrl || dataUrl.length < 1000) return toast('图片没生成成功，换个浏览器试试');
-
-    var ua = navigator.userAgent || '';
-    var isMobile =
-      /Mobi|Android|iPhone|iPad|iPod|MicroMessenger|WeChat/i.test(ua) ||
-      (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
-
-    if (isMobile) {
-      showSaveSheet(dataUrl);
-    } else {
-      downloadBlob(dataUrlToBlob(dataUrl));
-      toast('图片已保存到「下载」文件夹');
-    }
-  }
-
-  function dataUrlToBlob(dataUrl) {
-    var parts = dataUrl.split(',');
-    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
-    var bin = atob(parts[1]);
-    var arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new Blob([arr], { type: mime });
+    var img = new Image();
+    img.onload = function () { finish(img); };
+    img.onerror = function () { finish(null); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardTreeSvg((tree && tree.hat) || 'classic'));
   }
 
   // ------------------------------------------------------------ 数据
