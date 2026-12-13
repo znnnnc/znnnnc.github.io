@@ -136,6 +136,8 @@
   }
   .notify-help .muted { color: var(--text3); }
 
+  .notify-row #notifyTo { max-width: 240px; }
+
   .notify-row button {
     padding: 0 14px; border-radius: 10px; font-size: 12.5px;
     background: rgba(245,207,143,.16); border: 1px solid rgba(245,207,143,.4); color: var(--gold);
@@ -231,8 +233,10 @@
             <option value="pushdeer">PushDeer（安卓/iPhone · 免费）</option>
             <option value="bark">Bark（iPhone · 免费）</option>
             <option value="sct">Server 酱（微信 · 5 条/天）</option>
+            <option value="email">邮件（Resend · 免费注册）</option>
           </select>
           <input id="notifyKey" type="text" placeholder="粘贴设备 key" autocomplete="off">
+          <input id="notifyTo" type="text" placeholder="收件邮箱，例如 xxx@qq.com" autocomplete="off" style="display:none">
           <button id="notifySave" type="button">保存</button>
           <button id="notifyTest" type="button">发一条测试</button>
         </div>
