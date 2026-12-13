@@ -303,7 +303,7 @@
     feedData = data.lastMessages || [];
     renderFeed();
 
-    $('pub').textContent = data.publicUrl || '（还没设置公网地址）';
+    $('pub').textContent = data.publicUrl || location.origin;
   }
 
   function renderFeed() {
