@@ -858,7 +858,7 @@
       '<label class="vis-row" for="anonCheck">' +
       '<input type="checkbox" id="anonCheck"' + (f.anonymous ? ' checked' : '') + '>' +
       '<span class="vis-icon">🎭</span>' +
-      '<span class="vis-text"><b>匿名留言</b><small>树上只显示「匿名朋友」；真名只有树主人本人在后台能查到</small></span>' +
+      '<span class="vis-text"><b>匿名留言</b><small>树上只显示「匿名朋友」，不会显示是谁写的</small></span>' +
       '</label>' +
       '<button class="btn btn-gold send-btn" data-act="send" type="button">把这句话挂上树</button>' +
       '<p class="privacy-note">留言只有 ' + esc(tree.ownerName) + ' 本人在平安夜八点后能看到<br>不需要付费，也不会公开</p>' +
@@ -2967,7 +2967,7 @@
       if (document.visibilityState === 'visible') gentleSync();
     });
     Store.init().then(function () {
-      // 简单的访问统计（后台看用量）
+      // 简单的访问统计
       try {
         var m = /#\/t\/([a-z0-9]+)/i.exec(location.hash || '');
         Store.track({ path: (location.hash || '/').slice(0, 60), treeId: m ? m[1] : '' });
