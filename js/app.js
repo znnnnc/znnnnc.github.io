@@ -40,7 +40,8 @@
       nickname: '',
       ornament: 'bauble',
       image: '',
-      visibility: 'public'
+      visibility: 'public',
+      anonymous: false
     },
     lastSent: null,
     letterSeen: false
@@ -498,10 +499,11 @@
     var letters = items
       .map(function (m, i) {
         var santa = /圣诞老人/.test(m.nickname);
+        var anonLetter = m.anonymous || m.nickname === '匿名朋友';
         return (
           '<article class="letter glass" style="animation-delay:' + (i * 0.08).toFixed(2) + 's">' +
           '<div class="letter-top">' +
-          '<span class="letter-avatar">' + esc(initialOf(m.nickname)) + '</span>' +
+          '<span class="letter-avatar' + (anonLetter ? ' is-anon' : '') + '">' + (anonLetter ? '🎭' : esc(initialOf(m.nickname))) + '</span>' +
           '<div class="letter-meta"><span class="letter-name">' + esc(m.nickname) +
           (santa ? '<span class="letter-badge">圣诞老人</span>' : '') + '</span>' +
           '<span class="letter-time">' + fromNow(m.createdAt) + '</span></div>' +
@@ -586,6 +588,11 @@
       '<input type="checkbox" id="visOwner"' + (f.visibility === 'owner' ? ' checked' : '') + '>' +
       '<span class="vis-icon">🔒</span>' +
       '<span class="vis-text"><b>只给树主人看</b><small>勾上之后，别人点开这份礼物只看得到「私密留言」</small></span>' +
+      '</label>' +
+      '<label class="vis-row" for="anonCheck">' +
+      '<input type="checkbox" id="anonCheck"' + (f.anonymous ? ' checked' : '') + '>' +
+      '<span class="vis-icon">🎭</span>' +
+      '<span class="vis-text"><b>匿名留言</b><small>勾上之后，树主人只会看到「匿名朋友」，不知道是谁写的</small></span>' +
       '</label>' +
       '<button class="btn btn-gold send-btn" data-act="send" type="button">把这句话挂上树</button>' +
       '<p class="privacy-note">留言只有 ' + esc(tree.ownerName) + ' 本人在平安夜八点后能看到<br>不需要付费，也不会公开</p>' +
@@ -821,6 +828,28 @@
         view.form.visibility = vis.checked ? 'owner' : 'public';
       });
     }
+
+    var anon = document.getElementById('anonCheck');
+    var nickInput = document.getElementById('nickInput');
+    function syncAnon() {
+      if (!nickInput) return;
+      if (view.form.anonymous) {
+        nickInput.disabled = true;
+        nickInput.value = '';
+        nickInput.placeholder = '匿名的朋友';
+      } else {
+        nickInput.disabled = false;
+        nickInput.value = view.form.nickname || '';
+        nickInput.placeholder = '让 ta 知道是谁留的';
+      }
+    }
+    if (anon) {
+      anon.addEventListener('change', function () {
+        view.form.anonymous = anon.checked;
+        syncAnon();
+      });
+      syncAnon();
+    }
   }
 
   function submitMessage(btn) {
@@ -828,13 +857,14 @@
     if (!payload) return;
     var content = (view.form.content || '').trim();
     var nickname = (view.form.nickname || '').trim();
+    if (view.form.anonymous) nickname = '匿名朋友';
     if (content.length < Store.LIMITS.minContent) {
       toast('再多写两个字吧');
       var input = document.getElementById('msgInput');
       if (input) input.focus();
       return;
     }
-    if (!nickname) {
+    if (!nickname && !view.form.anonymous) {
       toast('留个名字，让 ta 知道是你');
       var nick = document.getElementById('nickInput');
       if (nick) nick.focus();
@@ -859,7 +889,8 @@
           nickname: nickname,
           ornament: view.form.ornament,
           image: img.url,
-          visibility: view.form.visibility
+          visibility: view.form.visibility,
+          anonymous: !!view.form.anonymous
         });
       })
       .then(function (res) {
@@ -1720,7 +1751,7 @@
         box.innerHTML =
           '<div class="msg-orn orn-shape-' + orn.shape + '"><b class="orn-ball"><span>' + orn.emoji + '</span></b></div>' +
           '<div class="msg-head">' +
-          '<span class="msg-avatar">' + esc(String(m.nickname).slice(0, 1)) + '</span>' +
+          '<span class="msg-avatar' + (m.anonymous || m.nickname === '匿名朋友' ? ' is-anon' : '') + '">' + (m.anonymous || m.nickname === '匿名朋友' ? '🎭' : esc(String(m.nickname).slice(0, 1))) + '</span>' +
           '<div class="msg-who"><b>' + esc(m.nickname) + '</b>' + badge +
           '<small>' + fromNow(m.createdAt) + '</small></div>' +
           '</div>' +
