@@ -244,10 +244,44 @@
   }
 
   // ------------------------------------------------------------ 圣诞树 SVG
-  function starsSvg(uid) {
-    var cx = 160;
+  // 树的可调参数：树形 / 树色 / 彩带
+  var TREE_STYLES = {
+    normal: { name: '标准', w: 1, h: 1 },
+    slim: { name: '苗条', w: 0.84, h: 1.07 },
+    full: { name: '丰满', w: 1.16, h: 0.95 }
+  };
 
-    // 一层「松枝」：顶部尖、两侧下垂、底部带波浪
+  var TREE_COLORS = {
+    pine: {
+      name: '松绿',
+      stops: [['#4cc394', '#2a9068'], ['#43ba8b', '#248261'], ['#3aac80', '#1f7457'], ['#339b74', '#1a684e'], ['#2c8c69', '#145b44']]
+    },
+    forest: {
+      name: '墨绿',
+      stops: [['#2f8f6a', '#155a43'], ['#2a8261', '#12503c'], ['#257a5a', '#104635'], ['#20714f', '#0d3d2e'], ['#1b6846', '#0a3427']]
+    },
+    ice: {
+      name: '冰蓝',
+      stops: [['#7ad8d6', '#2f8f9c'], ['#6ccdcb', '#2a8291'], ['#5fc2c0', '#257686'], ['#53b7b5', '#20697a'], ['#48acaa', '#1b5d6d']]
+    },
+    silver: {
+      name: '雪松',
+      stops: [['#cfe6e2', '#8fb3ae'], ['#c3ded9', '#84a8a4'], ['#b7d6d1', '#7a9d99'], ['#abcec8', '#70928f'], ['#9fc6c0', '#668885']]
+    }
+  };
+
+  var GARLANDS = {
+    gold: { name: '金色彩带' },
+    lights: { name: '暖色彩灯' },
+    none: { name: '不挂彩带' }
+  };
+
+  function starsSvg(uid, styleKey, colorKey, garlandKey) {
+    var cx = 160;
+    var style = TREE_STYLES[styleKey] || TREE_STYLES.normal;
+    var palette = TREE_COLORS[colorKey] || TREE_COLORS.pine;
+    var garland = GARLANDS[garlandKey] ? garlandKey : 'gold';
+
     function tier(apexY, halfW, bottomY, sag) {
       var y1 = apexY + (bottomY - apexY) * 0.42;
       var y2 = apexY + (bottomY - apexY) * 0.78;
@@ -261,7 +295,6 @@
       );
     }
 
-    // 同一层的积雪：沿底边一条薄薄的亮面
     function snow(halfW, bottomY, sag) {
       return (
         'M' + (cx - halfW * 0.92) + ' ' + (bottomY - 4) +
@@ -273,72 +306,68 @@
     }
 
     var tiers = [
-      { apex: 56, half: 58, bottom: 138, sag: 10, fill: 't1' },
-      { apex: 96, half: 86, bottom: 196, sag: 12, fill: 't2' },
-      { apex: 142, half: 112, bottom: 252, sag: 13, fill: 't3' },
-      { apex: 190, half: 126, bottom: 310, sag: 14, fill: 't4' },
-      { apex: 240, half: 144, bottom: 364, sag: 15, fill: 't5' }
+      { apex: 56, half: 58, bottom: 138, sag: 10 },
+      { apex: 96, half: 86, bottom: 196, sag: 12 },
+      { apex: 142, half: 112, bottom: 252, sag: 13 },
+      { apex: 190, half: 136, bottom: 310, sag: 14 },
+      { apex: 240, half: 144, bottom: 364, sag: 15 }
     ];
+
+    var defs = '<defs>';
+    tiers.forEach(function (t, idx) {
+      var c = palette.stops[idx] || palette.stops[0];
+      defs += '<linearGradient id="t' + (idx + 1) + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
+        '<stop offset="0%" stop-color="' + c[0] + '"/><stop offset="100%" stop-color="' + c[1] + '"/></linearGradient>';
+    });
+    defs += '<radialGradient id="glow' + uid + '" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#ffd894" stop-opacity="0.9"/><stop offset="100%" stop-color="#ffd894" stop-opacity="0"/></radialGradient>';
+    defs += '<radialGradient id="star' + uid + '" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#fff8dc"/><stop offset="55%" stop-color="#ffe093"/><stop offset="100%" stop-color="#f0b74f"/></radialGradient>';
+    defs += '</defs>';
 
     var back = '';
     var front = '';
     var lights = '';
     tiers.forEach(function (t, idx) {
-      back += '<path d="' + tier(t.apex - 6, t.half + 7, t.bottom + 5, t.sag) + '" fill="#0d3b2d" opacity="0.55"/>';
-      front += '<path d="' + tier(t.apex, t.half, t.bottom, t.sag) + '" fill="url(#' + t.fill + uid + ')"/>';
-      front += '<path d="' + snow(t.half * 0.86, t.bottom, t.sag) + '" fill="#e8f6f0" opacity="0.3"/>';
-      // 枝条纹理
+      var apex = 400 - (400 - t.apex) * style.h;
+      var bottom = 400 - (400 - t.bottom) * style.h;
+      var half = t.half * style.w;
+      back += '<path d="' + tier(apex - 6, half + 7, bottom + 5, t.sag) + '" fill="#0d3b2d" opacity="0.5"/>';
+      front += '<path d="' + tier(apex, half, bottom, t.sag) + '" fill="url(#t' + (idx + 1) + uid + ')"/>';
+      front += '<path d="' + snow(half * 0.86, bottom, t.sag) + '" fill="#e8f6f0" opacity="0.28"/>';
       for (var k = -1; k <= 1; k++) {
-        var x1 = cx + k * t.half * 0.32;
-        var y1 = t.apex + (t.bottom - t.apex) * 0.55;
-        front += '<path d="M' + x1 + ' ' + y1 + ' q' + (k * 16 + 8) + ' ' + ((t.bottom - y1) * 0.6) + ' ' + (k * 30 + 18) + ' ' + ((t.bottom - y1) * 0.95) + '" stroke="#0f4a37" stroke-width="1.6" fill="none" opacity="0.25"/>';
+        var x1 = cx + k * half * 0.32;
+        var y1b = apex + (bottom - apex) * 0.55;
+        front += '<path d="M' + x1 + ' ' + y1b + ' q' + (k * 16 + 8) + ' ' + ((bottom - y1b) * 0.6) + ' ' + (k * 30 + 18) + ' ' + ((bottom - y1b) * 0.95) + '" stroke="#0f4a37" stroke-width="1.6" fill="none" opacity="0.22"/>';
       }
-      // 每层挂几颗小灯
-      var lamp = [0.22, 0.5, 0.78];
-      lamp.forEach(function (pos, li) {
-        var lx = cx + (pos - 0.5) * t.half * 1.5;
-        var ly = t.bottom - 14 - (li % 2) * 8;
+      [0.22, 0.5, 0.78].forEach(function (pos, li) {
+        var lx = cx + (pos - 0.5) * half * 1.5;
+        var ly = bottom - 14 - (li % 2) * 8;
         lights += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly + '" r="2.4" fill="#ffe4a8" opacity="0.9"/>';
-        lights += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly + '" r="6" fill="url(#glow' + uid + ')" opacity="0.5"/>';
+        lights += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly + '" r="6" fill="url(#glow' + uid + ')" opacity="0.45"/>';
       });
     });
 
-    // 彩带：从上往下绕
-    var garland =
-      'M160 84 C120 112, 202 132, 160 168 C118 202, 204 224, 160 258 C116 292, 206 312, 160 344';
+    var garlandSvg = '';
+    var gpath = 'M160 84 C120 112, 202 132, 160 168 C118 202, 204 224, 160 258 C116 292, 206 312, 160 344';
+    if (garland === 'gold') {
+      garlandSvg = '<path d="' + gpath + '" stroke="#f5cf8f" stroke-width="1.8" fill="none" opacity="0.35" stroke-linecap="round"/>';
+    } else if (garland === 'lights') {
+      garlandSvg = '<path d="' + gpath + '" stroke="rgba(255,225,170,0.22)" stroke-width="2" fill="none"/>';
+      var bulbs = [[150, 92], [176, 120], [140, 150], [186, 178], [146, 208], [190, 236], [150, 268], [186, 296], [156, 326]];
+      bulbs.forEach(function (b, bi) {
+        var col = ['#ffe3a3', '#ffb3b8', '#9fe8c8', '#a9d4ff'][bi % 4];
+        garlandSvg += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="3.4" fill="' + col + '"/>';
+        garlandSvg += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="8" fill="' + col + '" opacity="0.28"/>';
+      });
+    }
 
     return (
-      '' +
-      '<defs>' +
-      '<radialGradient id="star' + uid + '" cx="50%" cy="50%" r="50%">' +
-      '<stop offset="0%" stop-color="#fff8dc"/><stop offset="55%" stop-color="#ffe093"/><stop offset="100%" stop-color="#f0b74f"/>' +
-      '</radialGradient>' +
-      '<linearGradient id="t1' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0%" stop-color="#4cc394"/><stop offset="100%" stop-color="#2a9068"/></linearGradient>' +
-      '<linearGradient id="t2' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0%" stop-color="#43ba8b"/><stop offset="100%" stop-color="#248261"/></linearGradient>' +
-      '<linearGradient id="t3' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0%" stop-color="#3aac80"/><stop offset="100%" stop-color="#1f7457"/></linearGradient>' +
-      '<linearGradient id="t4' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0%" stop-color="#339b74"/><stop offset="100%" stop-color="#1a684e"/></linearGradient>' +
-      '<linearGradient id="t5' + uid + '" x1="0" y1="0" x2="0.3" y2="1">' +
-      '<stop offset="0%" stop-color="#2c8c69"/><stop offset="100%" stop-color="#145b44"/></linearGradient>' +
-      '<linearGradient id="trunk' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#8a5a3b"/><stop offset="100%" stop-color="#5b3a26"/></linearGradient>' +
-      '<radialGradient id="glow' + uid + '" cx="50%" cy="50%" r="50%">' +
-      '<stop offset="0%" stop-color="#ffd894" stop-opacity="0.9"/><stop offset="100%" stop-color="#ffd894" stop-opacity="0"/></radialGradient>' +
-      '</defs>' +
+      '' + defs +
       '<ellipse cx="160" cy="382" rx="120" ry="16" fill="#02120c" opacity="0.5"/>' +
       '<ellipse cx="160" cy="376" rx="86" ry="10" fill="url(#glow' + uid + ')" opacity="0.5"/>' +
-      '<rect x="146" y="342" width="28" height="42" rx="6" fill="url(#trunk' + uid + ')"/>' +
-      back +
-      front +
-      '<path d="' + garland + '" stroke="#f5cf8f" stroke-width="1.8" fill="none" opacity="0.35" stroke-linecap="round"/>' +
-      lights +
-      '<g fill="#eaf7ff" opacity="0.35">' +
-      '<circle cx="118" cy="150" r="1.6"/><circle cx="206" cy="210" r="1.4"/>' +
-      '<circle cx="104" cy="266" r="1.8"/><circle cx="222" cy="300" r="1.4"/>' +
-      '</g>'
+      '<rect x="146" y="342" width="28" height="42" rx="6" fill="#6b4630"/>' +
+      back + front + garlandSvg + lights
     );
   }
 
@@ -462,6 +491,9 @@
   function treeScene(opts) {
     var uid = opts.uid || 'a';
     var hat = opts.hat || 'classic';
+    var style = opts.style || 'normal';
+    var color = opts.color || 'pine';
+    var garland = opts.garland || 'gold';
     var list = (opts.ornaments || []).slice(0, SLOTS.length);
     var orns = list
       .map(function (o, i) {
@@ -487,7 +519,7 @@
       // 圣诞树
       '<div class="tree-body">' +
       '<svg class="tree-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="圣诞树">' +
-      starsSvg(uid) +
+      starsSvg(uid, style, color, garland) +
       '</svg>' +
       '<div class="gifts">' +
       '<span class="gift gift-a"></span><span class="gift gift-b"></span><span class="gift gift-c"></span>' +
@@ -587,7 +619,7 @@
       '<div class="welcome">' +
       '<div class="welcome-tree">' +
       '<svg class="welcome-tree-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="圣诞树">' +
-      starsSvg('welcome') +
+      starsSvg('welcome', 'normal', 'pine', 'gold') +
       '<g transform="translate(133.5,4.3) scale(0.53)">' + starTopperSvg('welcome') + '</g>' +
       '</svg>' +
       '</div>' +
@@ -611,9 +643,10 @@
       '<p class="hero-hello">' + (locked ? '还在等平安夜' : '平安夜到了') + '</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
       '<span class="hero-tag"><i></i>' + (locked ? '正在收集冬天的悄悄话' : '留言已开启') + '</span>' +
-      treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true }) +
+      treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true, style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
       '<div class="hero-actions">' +
       '<button class="chip" data-act="open-hat" type="button">🎄 树顶装饰</button>' +
+      '<button class="chip" data-act="open-diy" type="button">🎨 装扮</button>' +
       '<button class="chip" data-act="open-scene" type="button">🖼 背景</button>' +
       '<button class="chip" data-act="share" type="button">📤 分享 / 二维码</button>' +
       '</div>' +
@@ -690,7 +723,7 @@
         '<p class="hero-hello">平安夜到了</p>' +
         '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
         '<span class="hero-tag"><i></i>留言已经打开</span>' +
-        treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'guest' }) +
+        treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
         '</section>' +
         statsHtml(payload.stats, 'guest') +
         '<div class="about-back"><a class="btn btn-ghost btn-block" href="#/">也去种一棵自己的树</a></div>' +
@@ -715,7 +748,7 @@
       '<p class="hero-hello">有人邀请你来挂一份礼物</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
       '<span class="hero-tag"><i></i>' + esc(tree.treeName) + '</span>' +
-      treeScene({ hat: tree.hat, ornaments: payload.ornaments.concat([{ key: f.ornament }]), uid: 'guest' }) +
+      treeScene({ hat: tree.hat, ornaments: payload.ornaments.concat([{ key: f.ornament }]), uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
       '<div class="hero-actions"><button class="chip is-on" data-act="focus-form" type="button">✍️ 写下你的那句话</button></div>' +
       '</section>' +
       '</div>' +
@@ -767,7 +800,7 @@
     return (
       '<div class="layout"><div class="main">' +
       '<div class="done">' +
-      treeScene({ hat: payload.tree.hat, ornaments: payload.ornaments, uid: 'done' }) +
+      treeScene({ hat: payload.tree.hat, ornaments: payload.ornaments, uid: 'done', style: payload.tree.treeStyle, color: payload.tree.treeColor, garland: payload.tree.garland }) +
       '<div class="done-badge">✓</div>' +
       '<h1 class="done-title">挂上去了</h1>' +
       '<p class="done-desc">你的' + sentInfo.emoji + ' 已经挂在' + esc(payload.tree.ownerName) + '的树上了。\n平安夜八点，ta 会亲手拆开。</p>' +
@@ -1360,6 +1393,58 @@
     });
   }
 
+  function openDiyPanel(tree) {
+    function row(title, items, current, field) {
+      return '<div class="diy-group"><span class="diy-title">' + title + '</span><div class="diy-row">' +
+        items.map(function (it) {
+          return '<button class="diy-opt' + (it.key === current ? ' is-on' : '') + '" data-diy-field="' + field + '" data-diy-value="' + it.key + '" type="button">' +
+            (it.dot ? '<i class="diy-dot" style="background:' + it.dot + '"></i>' : '') +
+            '<span>' + it.name + '</span></button>';
+        }).join('') +
+        '</div></div>';
+    }
+
+    var styleItems = Object.keys(TREE_STYLES).map(function (k) { return { key: k, name: TREE_STYLES[k].name }; });
+    var colorItems = Object.keys(TREE_COLORS).map(function (k) {
+      var c = TREE_COLORS[k].stops[0];
+      return { key: k, name: TREE_COLORS[k].name, dot: 'linear-gradient(140deg,' + c[0] + ',' + c[1] + ')' };
+    });
+    var garlandItems = Object.keys(GARLANDS).map(function (k) { return { key: k, name: GARLANDS[k].name }; });
+
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">装扮这棵树</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">改完立刻生效，朋友那边也一样。</p>' +
+      row('树形', styleItems, tree.treeStyle || 'normal', 'treeStyle') +
+      row('树色', colorItems, tree.treeColor || 'pine', 'treeColor') +
+      row('彩带', garlandItems, tree.garland || 'gold', 'garland') +
+      '<p class="msg-hint">想要更多样式？挂饰在朋友留言时自己挑，树顶装饰点树上那颗星星换。</p>'
+    );
+
+    var panel = document.querySelector('.panel-mask');
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+      var btn = e.target.closest('[data-diy-field]');
+      if (!btn) return;
+      var field = btn.getAttribute('data-diy-field');
+      var value = btn.getAttribute('data-diy-value');
+      var payload = {};
+      payload[field] = value;
+      Store.setDiy(tree.id, payload)
+        .then(function () {
+          Object.assign(view.payload.tree, payload);
+          var y = window.scrollY;
+          render();
+          window.scrollTo(0, y);
+          closePanel();
+          toast('换好了');
+        })
+        .catch(function (err) {
+          toast(err.message || '装扮失败');
+        });
+    });
+  }
+
   function openHatPanel(tree) {
     var grid = Object.keys(HATS)
       .map(function (key) {
@@ -1576,7 +1661,7 @@
 
 
   // 卡片里的树：直接复用页面上的 SVG，保证形状和帽子/星星完全一致
-  function cardTreeSvg(hat) {
+  function cardTreeSvg(hat, style, color, garland) {
     var uid = 'card';
     var h = HATS[hat] || HATS.classic;
     var body = '';
@@ -1597,7 +1682,7 @@
     }
 
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="560" height="700">' +
-      starsSvg(uid) + body + '</svg>';
+      starsSvg(uid, style || 'normal', color || 'pine', garland || 'gold') + body + '</svg>';
   }
 
   function starTopperSvg(uid) {
@@ -1925,7 +2010,9 @@
     var img = new Image();
     img.onload = function () { finish(img); };
     img.onerror = function () { finish(null); };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardTreeSvg((tree && tree.hat) || 'classic'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      cardTreeSvg((tree && tree.hat) || 'classic', tree && tree.treeStyle, tree && tree.treeColor, tree && tree.garland)
+    );
   }
 
   // ------------------------------------------------------------ 数据
@@ -2366,6 +2453,10 @@
     }
     if (act === 'open-scene') {
       if (view.payload && view.payload.isOwner) openScenePanel(view.payload.tree);
+      return;
+    }
+    if (act === 'open-diy') {
+      if (view.payload && view.payload.isOwner) openDiyPanel(view.payload.tree);
       return;
     }
     if (act === 'share') return openSharePanel();
