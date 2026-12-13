@@ -502,7 +502,9 @@
           '</div>'
         : '') +
       bowDecoHtml(hat, opts.hatClick) +
+      '<div class="tree-mound"></div>' +
       '<div class="ornaments">' + orns + '</div>' +
+      '<div class="tree-ground"></div>' +
       '</div>' +
       '</div>'
     );
@@ -1212,11 +1214,17 @@
       '<rect x="72" y="700" width="60" height="8" rx="4" fill="#4a2a1c"/>' +
       '</g>' +
       // 地板 + 地毯
-      '<rect y="712" width="400" height="88" fill="#25150c"/>' +
-      '<g stroke="#120a06" stroke-opacity="0.6" stroke-width="2"><path d="M0 736H400M0 762H400M0 786H400"/></g>' +
-      '<ellipse cx="240" cy="760" rx="150" ry="34" fill="#6d2727" opacity="0.55"/>' +
+      '<rect y="678" width="400" height="122" fill="#25150c"/>' +
+      '<g stroke="#120a06" stroke-opacity="0.6" stroke-width="2"><path d="M0 702H400M0 728H400M0 754H400M0 780H400"/></g>' +
+      '<ellipse cx="240" cy="742" rx="160" ry="36" fill="#6d2727" opacity="0.6"/>' +
       // 暖光
       '<rect width="400" height="800" fill="url(#cbFire)" opacity="0.18"/>' +
+      // 火星
+      '<g fill="#ffb25e">' +
+      '<circle cx="92" cy="640" r="2.2"><animate attributeName="cy" values="640;540" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3.4s" repeatCount="indefinite"/></circle>' +
+      '<circle cx="108" cy="650" r="1.8"><animate attributeName="cy" values="650;570" dur="2.6s" begin="0.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.8;0" dur="2.6s" begin="0.6s" repeatCount="indefinite"/></circle>' +
+      '<circle cx="84" cy="660" r="1.5"><animate attributeName="cy" values="660;590" dur="3s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0" dur="3s" begin="1.2s" repeatCount="indefinite"/></circle>' +
+      '</g>' +
       '</svg>',
 
     snow:
@@ -1255,7 +1263,7 @@
       '<circle cx="50" cy="80" r="1.2"/><circle cx="140" cy="50" r="1"/><circle cx="220" cy="110" r="1.3"/><circle cx="330" cy="70" r="1"/><circle cx="370" cy="150" r="1.2"/><circle cx="90" cy="180" r="1"/>' +
       '</g>' +
       '<g filter="blur(18px)" opacity="0.9">' +
-      '<path d="M-20 300 C60 120, 150 90, 220 240 C280 360, 340 200, 420 300 L420 40 L-20 40 Z" fill="url(#auGreen)"/>' +
+      '<path class="au-band" d="M-20 300 C60 120, 150 90, 220 240 C280 360, 340 200, 420 300 L420 40 L-20 40 Z" fill="url(#auGreen)"/>' +
       '<path d="M120 60 C200 10, 260 90, 340 40 L420 10 L420 260 C330 210, 250 250, 120 60 Z" fill="url(#auPurple)"/>' +
       '</g>' +
       '<path d="M0 620 Q90 560 190 610 T400 600 L400 800 L0 800 Z" fill="#0c2b34" opacity="0.9"/>' +
@@ -1736,6 +1744,22 @@
       if (img) {
         ctx.drawImage(img, treeX, treeY, treeW, treeH);
       }
+
+      // ---------- 树根：雪堆 + 接地阴影 ----------
+      ctx.save();
+      var gY = treeY + treeH * 0.96;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx, gY + 10, treeW * 0.42, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      var snowG = ctx.createRadialGradient(cx, gY, 10, cx, gY, treeW * 0.46);
+      snowG.addColorStop(0, 'rgba(232, 246, 255, 0.85)');
+      snowG.addColorStop(1, 'rgba(232, 246, 255, 0)');
+      ctx.fillStyle = snowG;
+      ctx.beginPath();
+      ctx.ellipse(cx, gY + 4, treeW * 0.46, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       // ---------- 树下礼物 ----------
       ctx.fillStyle = '#b8494f';
