@@ -118,6 +118,20 @@
     display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
   }
   .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+  .snap-list { display: flex; flex-direction: column; gap: 6px; }
+  .snap-row {
+    display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text2);
+    padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+  }
+  .snap-id { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .snap-when { white-space: nowrap; }
+  .snap-count { color: var(--text3); }
+  .snap-reason { color: var(--text3); margin-left: auto; }
+  .snap-row button {
+    padding: 4px 10px; border-radius: 8px; font-size: 11px;
+    background: rgba(245,207,143,.14); border: 1px solid rgba(245,207,143,.35); color: var(--gold);
+  }
   .lightbox button {
     position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%;
     background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 16px;
@@ -184,6 +198,11 @@
           <span class="feed-note" id="feedNote"></span>
         </div>
         <div class="msgs" id="msgList"></div>
+      </div>
+
+      <div class="panel">
+        <h3>数据库快照 · 每天自动备份，最多留 60 份</h3>
+        <div id="snapList" class="snap-list"><p class="empty">加载中…</p></div>
       </div>
 
       <div class="panel">
@@ -313,6 +332,29 @@
     renderFeed();
 
     $('pub').textContent = data.publicUrl || location.origin;
+
+    callApi('snapshots')
+      .then(function (d) {
+        var list = d.snapshots || [];
+        if (!list.length) {
+          $('snapList').innerHTML = '<p class="empty">还没有快照</p>';
+          return;
+        }
+        $('snapList').innerHTML = list.map(function (s) {
+          var t = new Date(Number(s.created_at));
+          var when = t.toLocaleString('zh-CN');
+          return '<div class="snap-row">' +
+            '<span class="snap-id">#' + s.id + '</span>' +
+            '<span class="snap-when">' + when + '</span>' +
+            '<span class="snap-count">' + s.tree_count + ' 树 / ' + s.message_count + ' 留言</span>' +
+            '<span class="snap-reason">' + esc(s.reason || '') + '</span>' +
+            '<button type="button" data-restore="' + s.id + '">恢复</button>' +
+            '</div>';
+        }).join('');
+      })
+      .catch(function () {
+        $('snapList').innerHTML = '<p class="empty">快照列表加载失败</p>';
+      });
   }
 
   function renderFeed() {
@@ -410,6 +452,18 @@
   });
 
   document.addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-restore]');
+    if (rb) {
+      var id = rb.getAttribute('data-restore');
+      if (!confirm('恢复到快照 #' + id + '？会把快照里的树和留言补回来/覆盖同 ID 的记录，现有数据不会被删。')) return;
+      callApi('restore_snap', { id: Number(id) })
+        .then(function (r) {
+          alert('恢复完成：树 ' + r.trees + ' 条，留言 ' + r.messages + ' 条');
+          load(false);
+        })
+        .catch(function (err) { alert('恢复失败：' + err.message); });
+      return;
+    }
     var link = e.target.closest('[data-img]');
     if (!link) return;
     var url = link.getAttribute('data-img');
