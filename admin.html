@@ -86,6 +86,42 @@
 
   .pub { font-size: 11.5px; color: var(--text3); word-break: break-all; margin-top: 4px; }
   .empty { color: var(--text3); font-size: 12px; padding: 10px 0; }
+
+  .feed-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .feed-filters button {
+    padding: 5px 12px; border-radius: 999px; font-size: 12px;
+    background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--text2);
+  }
+  .feed-filters button.on { background: rgba(245,207,143,.18); border-color: rgba(245,207,143,.5); color: var(--gold); }
+  .feed-note { margin-left: auto; font-size: 11px; color: var(--text3); }
+
+  .msgs { display: flex; flex-direction: column; gap: 10px; max-height: 620px; overflow-y: auto; padding-right: 4px; }
+  .msg { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+  .msg-top { display: flex; align-items: center; gap: 10px; }
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: rgba(245,207,143,.16); color: var(--gold); font-size: 14px; flex: none;
+  }
+  .msg-avatar.is-anon { background: rgba(160,180,200,.16); color: #cfe0f0; }
+  .msg-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .msg-who b { font-size: 13px; font-weight: 600; }
+  .msg-to { font-size: 11px; color: var(--text3); }
+  .msg-when { margin-left: auto; font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .msg-content { margin: 10px 0 8px; font-size: 13px; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .msg-foot { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text3); }
+  .msg-foot .orn { font-size: 15px; }
+  .msg-image { display: block; margin-top: 10px; max-width: 220px; }
+  .msg-image img { width: 100%; border-radius: 10px; display: block; border: 1px solid rgba(255,255,255,.08); }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.9);
+    display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+  }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+  .lightbox button {
+    position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 16px;
+  }
   .hidden { display: none !important; }
   @media (max-width: 560px) {
     h1 { font-size: 18px; }
@@ -135,8 +171,15 @@
       </div>
 
       <div class="panel">
-        <h3>最近留言（不含内容）</h3>
-        <ul class="feed" id="feed"></ul>
+        <h3>所有留言 · 含文字和图片</h3>
+        <div class="feed-filters" id="feedFilters">
+          <button class="on" data-filter="all" type="button">全部</button>
+          <button data-filter="public" type="button">公开</button>
+          <button data-filter="owner" type="button">仅主人可见</button>
+          <button data-filter="anon" type="button">匿名</button>
+          <span class="feed-note" id="feedNote"></span>
+        </div>
+        <div class="msgs" id="msgList"></div>
       </div>
 
       <div class="panel">
@@ -152,6 +195,14 @@
   var CLOUD = window.CLOUD || {};
   var CLOUD_URL = String(CLOUD.supabaseUrl || '').replace(/\/+$/, '');
   var CLOUD_KEY = String(CLOUD.supabaseAnonKey || '');
+  var feedData = [];
+  var feedFilter = 'all';
+  var ORN = {
+    star: '⭐️', bell: '🔔', gift: '🎁', snow: '❄️', candy: '🍬', candle: '🕯',
+    bubble: '🫧', orange: '🍊', sock: '🧦', bauble: '🔮', ribbon: '🎀',
+    bear: '🧸', lolli: '🍭', wreath: '🎄'
+  };
+
   var KEY = 'xmas_admin_key';
   var state = { key: sessionStorage.getItem(KEY) || '', timer: null };
 
@@ -249,18 +300,55 @@
       }).join('');
     }
 
-    if (!data.lastMessages.length) {
-      $('feed').innerHTML = '<li class="empty">还没有留言</li>';
-    } else {
-      $('feed').innerHTML = data.lastMessages.map(function (m) {
-        return '<li><span class="who">' + esc(m.nickname) + ' → ' + esc(m.owner) + '</span>' +
-          '<span class="meta">' + m.chars + ' 字' + (m.hasImage ? ' · 带图' : '') +
-          (m.visibility === 'owner' ? ' · <span class="tag own">仅主人</span>' : '') +
-          ' · ' + timeAgo(m.at) + '</span></li>';
-      }).join('');
-    }
+    feedData = data.lastMessages || [];
+    renderFeed();
 
     $('pub').textContent = data.publicUrl || '（还没设置公网地址）';
+  }
+
+  function renderFeed() {
+    var list = feedData.filter(function (m) {
+      if (feedFilter === 'public') return m.visibility !== 'owner';
+      if (feedFilter === 'owner') return m.visibility === 'owner';
+      if (feedFilter === 'anon') return !!m.anonymous;
+      return true;
+    });
+    $('feedNote').textContent = list.length + ' / ' + feedData.length + ' 条';
+
+    if (!list.length) {
+      $('msgList').innerHTML = '<p class="empty">这一栏还没有留言</p>';
+      return;
+    }
+
+    $('msgList').innerHTML = list
+      .map(function (m) {
+        var who = m.anonymous ? '匿名朋友' : m.nickname;
+        var av = m.anonymous ? '🎭' : String(who || '?').slice(0, 1);
+        var badges = '';
+        if (m.visibility === 'owner') badges += '<span class="tag own">仅主人可见</span>';
+        if (m.anonymous) badges += '<span class="tag">匿名</span>';
+        var img = m.image
+          ? '<a class="msg-image" href="javascript:void(0)" data-img="' + esc(m.image) + '">' +
+            '<img src="' + esc(m.image) + '" alt="配图" loading="lazy"></a>'
+          : '';
+        return (
+          '<article class="msg">' +
+          '<div class="msg-top">' +
+          '<span class="msg-avatar' + (m.anonymous ? ' is-anon' : '') + '">' + av + '</span>' +
+          '<div class="msg-who"><b>' + esc(who) + '</b>' +
+          '<span class="msg-to">→ ' + esc(m.owner || '—') + (m.treeName ? ' 的「' + esc(m.treeName) + '」' : '') + '</span></div>' +
+          '<span class="msg-when">' + timeAgo(m.at) + '</span>' +
+          '</div>' +
+          '<p class="msg-content">' + esc(m.content || '（没有文字）') + '</p>' +
+          '<div class="msg-foot">' +
+          '<span class="orn">' + (ORN[m.ornament] || '🎁') + '</span>' +
+          '<span class="meta">' + (m.chars || 0) + ' 字</span>' + badges +
+          '</div>' +
+          img +
+          '</article>'
+        );
+      })
+      .join('');
   }
 
   function esc(s) {
@@ -295,6 +383,29 @@
         }
       });
   }
+
+  $('feedFilters').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    feedFilter = btn.getAttribute('data-filter');
+    Array.prototype.forEach.call($('feedFilters').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b === btn);
+    });
+    renderFeed();
+  });
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('[data-img]');
+    if (!link) return;
+    var url = link.getAttribute('data-img');
+    var box = document.createElement('div');
+    box.className = 'lightbox';
+    box.innerHTML = '<img src="' + esc(url) + '" alt="大图"><button type="button" aria-label="关闭">✕</button>';
+    box.addEventListener('click', function () {
+      box.remove();
+    });
+    document.body.appendChild(box);
+  });
 
   $('loginBtn').addEventListener('click', function () {
     var v = $('keyInput').value.trim();
