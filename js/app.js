@@ -680,7 +680,7 @@
       '<label class="vis-row" for="anonCheck">' +
       '<input type="checkbox" id="anonCheck"' + (f.anonymous ? ' checked' : '') + '>' +
       '<span class="vis-icon">🎭</span>' +
-      '<span class="vis-text"><b>匿名留言</b><small>勾上之后，树主人只会看到「匿名朋友」，不知道是谁写的</small></span>' +
+      '<span class="vis-text"><b>匿名留言</b><small>树上只显示「匿名朋友」；真名只有树主人本人在后台能查到</small></span>' +
       '</label>' +
       '<button class="btn btn-gold send-btn" data-act="send" type="button">把这句话挂上树</button>' +
       '<p class="privacy-note">留言只有 ' + esc(tree.ownerName) + ' 本人在平安夜八点后能看到<br>不需要付费，也不会公开</p>' +
@@ -921,15 +921,8 @@
     var nickInput = document.getElementById('nickInput');
     function syncAnon() {
       if (!nickInput) return;
-      if (view.form.anonymous) {
-        nickInput.disabled = true;
-        nickInput.value = '';
-        nickInput.placeholder = '匿名的朋友';
-      } else {
-        nickInput.disabled = false;
-        nickInput.value = view.form.nickname || '';
-        nickInput.placeholder = '让 ta 知道是谁留的';
-      }
+      nickInput.disabled = false;
+      nickInput.placeholder = view.form.anonymous ? '你的名字（不会显示在树上）' : '让 ta 知道是谁留的';
     }
     if (anon) {
       anon.addEventListener('change', function () {
@@ -945,15 +938,14 @@
     if (!payload) return;
     var content = (view.form.content || '').trim();
     var nickname = (view.form.nickname || '').trim();
-    if (view.form.anonymous) nickname = '匿名朋友';
     if (content.length < Store.LIMITS.minContent) {
       toast('再多写两个字吧');
       var input = document.getElementById('msgInput');
       if (input) input.focus();
       return;
     }
-    if (!nickname && !view.form.anonymous) {
-      toast('留个名字，让 ta 知道是你');
+    if (!nickname) {
+      toast('留个名字吧（匿名只是不显示在树上）');
       var nick = document.getElementById('nickInput');
       if (nick) nick.focus();
       return;
