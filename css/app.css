@@ -1577,9 +1577,16 @@ textarea.msg-input::placeholder {
 
 .welcome-tree {
   position: relative;
-  width: 190px;
-  height: 210px;
-  margin: 8px auto 4px;
+  width: 240px;
+  max-width: 62vw;
+  margin: 6px auto 2px;
+}
+
+.welcome-tree-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.45));
 }
 
 .welcome-star {
