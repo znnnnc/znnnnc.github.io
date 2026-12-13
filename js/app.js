@@ -556,9 +556,10 @@
     return (
       '<div class="welcome">' +
       '<div class="welcome-tree">' +
-      '<span class="welcome-star">✦</span>' +
-      '<span class="welcome-tier t1"></span><span class="welcome-tier t2"></span><span class="welcome-tier t3"></span>' +
-      '<span class="welcome-trunk"></span>' +
+      '<svg class="welcome-tree-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="圣诞树">' +
+      starsSvg('welcome') +
+      '<g transform="translate(133.5,4.3) scale(0.53)">' + starTopperSvg('welcome') + '</g>' +
+      '</svg>' +
       '</div>' +
       '<h1>种一棵只属于你的圣诞树</h1>' +
       '<p>邀请朋友来挂礼物、留句话\n平安夜八点，一起拆开</p>' +
