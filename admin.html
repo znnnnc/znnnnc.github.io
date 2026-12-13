@@ -60,6 +60,43 @@
   .kpi .sub { font-size: 10.5px; color: var(--text3); margin-top: 2px; }
 
   .panel { padding: 16px 16px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); margin-bottom: 16px; }
+  .ta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ta-grid input,
+  .ta-grid select {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #f3f7fa;
+    font-size: 13px;
+  }
+  .ta-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .ta-actions .danger {
+    background: rgba(200, 60, 70, 0.18);
+    border: 1px solid rgba(255, 120, 130, 0.45);
+    color: #ffb3b8;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+  .ta-actions .primary {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+  }
+  .muted { color: #7d93a7; font-size: 12px; }
+
   .panel h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: 1px; color: var(--text2); font-weight: 600; }
   .chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 6px; }
   .col { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
@@ -212,6 +249,26 @@
           <thead><tr><th>树</th><th>主人</th><th>留言</th><th>状态</th></tr></thead>
           <tbody id="treesBody"></tbody>
         </table>
+      </div>
+
+      <div class="panel">
+        <h3>树管理 · 改任何一棵树的装修，或删掉它</h3>
+        <p class="hint">改完对所有人生效；删除会连这棵树的留言和图片一起删。</p>
+        <select id="taTree" style="width:100%;height:40px;margin-bottom:10px"></select>
+        <div class="ta-grid">
+          <input id="taOwner" placeholder="主人名字" maxlength="12">
+          <input id="taName" placeholder="树的名字" maxlength="16">
+          <select id="taHat"></select>
+          <select id="taScene"></select>
+          <select id="taStyle"></select>
+          <select id="taColor"></select>
+          <select id="taGarland"></select>
+        </div>
+        <div class="ta-actions">
+          <button class="primary" id="taSave" type="button">保存修改</button>
+          <button class="danger" id="taDelete" type="button">删除这棵树</button>
+          <span id="taMsg" class="muted"></span>
+        </div>
       </div>
 
       <div class="panel">
@@ -465,7 +522,109 @@
     });
   }
 
-  function load(showGate) {
+  var HAT_LIST = [
+    ['classic', '经典红帽'], ['mint', '薄荷小帽'], ['berry', '莓果小帽'], ['gold', '金色王冠'],
+    ['star', '顶一颗星星'], ['halo', '天使光环'], ['flake', '雪花顶'], ['spire', '金色尖顶'],
+    ['bow', '蝴蝶结'], ['none', '什么都不戴']
+  ];
+  var SCENE_LIST = [
+    ['night', '星夜雪松'], ['cabin', '温馨小屋'], ['snow', '雪原'],
+    ['aurora', '极光雪原'], ['village', '圣诞小镇']
+  ];
+  var STYLE_LIST = [['normal', '标准'], ['slim', '苗条'], ['full', '丰满']];
+  var COLOR_LIST = [['pine', '松绿'], ['forest', '墨绿'], ['ice', '冰蓝'], ['silver', '雪松']];
+  var GARLAND_LIST = [['gold', '金色彩带'], ['lights', '暖色彩灯'], ['candy', '糖果串'], ['snow', '雪花串'], ['none', '不挂彩带']];
+
+  var taTrees = [];
+
+  function fillSelect(id, list) {
+    var el = $(id);
+    if (!el) return;
+    el.innerHTML = list.map(function (it) {
+      return '<option value="' + it[0] + '">' + it[1] + '</option>';
+    }).join('');
+  }
+
+  function fillTreeAdminForm() {
+    var sel = $('taTree');
+    if (!sel) return;
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    $('taOwner').value = t.owner_name || '';
+    $('taName').value = t.tree_name || '';
+    $('taHat').value = t.hat || 'classic';
+    $('taScene').value = t.scene || 'night';
+    $('taStyle').value = t.tree_style || 'normal';
+    $('taColor').value = t.tree_color || 'pine';
+    $('taGarland').value = t.garland || 'gold';
+  }
+
+  function loadTreeAdmin() {
+    return callApi('admin_trees').then(function (res) {
+      taTrees = res.trees || [];
+      var sel = $('taTree');
+      sel.innerHTML = taTrees.map(function (t, i) {
+        return '<option value="' + i + '">' + esc(t.owner_name || '—') + ' · ' + esc(t.tree_name || '') +
+          ' · ' + (t.message_count || 0) + ' 条</option>';
+      }).join('') || '<option value="">还没有树</option>';
+      fillTreeAdminForm();
+    }).catch(function () {
+      $('taMsg').textContent = '树列表加载失败';
+    });
+  }
+
+  function saveTreeAdmin() {
+    var sel = $('taTree');
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    var payload = {
+      treeId: t.id,
+      ownerName: $('taOwner').value,
+      treeName: $('taName').value,
+      hat: $('taHat').value,
+      scene: $('taScene').value,
+      treeStyle: $('taStyle').value,
+      treeColor: $('taColor').value,
+      garland: $('taGarland').value
+    };
+    $('taMsg').textContent = '保存中…';
+    callApi('admin_update_tree', payload).then(function () {
+      $('taMsg').textContent = '改好了';
+      loadTreeAdmin();
+      load();
+    }).catch(function (e) {
+      $('taMsg').textContent = '失败：' + (e.message || '');
+    });
+  }
+
+  function deleteTreeAdmin() {
+    var sel = $('taTree');
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    var typed = window.prompt('确定删掉「' + (t.tree_name || '这棵树') + '」？\n会连留言和图片一起删，输「删除」确认');
+    if (typed !== '删除') return;
+    $('taMsg').textContent = '删除中…';
+    callApi('admin_delete_tree', { treeId: t.id, confirm: '删除' }).then(function (res) {
+      $('taMsg').textContent = '已删除（含 ' + ((res && res.images) || 0) + ' 张图）';
+      loadTreeAdmin();
+      load();
+    }).catch(function (e) {
+      $('taMsg').textContent = '失败：' + (e.message || '');
+    });
+  }
+
+  function initTreeAdmin() {
+    fillSelect('taHat', HAT_LIST);
+    fillSelect('taScene', SCENE_LIST);
+    fillSelect('taStyle', STYLE_LIST);
+    fillSelect('taColor', COLOR_LIST);
+    fillSelect('taGarland', GARLAND_LIST);
+    $('taTree').addEventListener('change', fillTreeAdminForm);
+    $('taSave').addEventListener('click', saveTreeAdmin);
+    $('taDelete').addEventListener('click', deleteTreeAdmin);
+  }
+
+  function load() {
     return api()
       .then(function (data) {
         sessionStorage.setItem(KEY, state.key);
@@ -477,6 +636,11 @@
         $('importBtn').classList.remove('hidden');
         $('snapshotBtn').classList.remove('hidden');
         render(data);
+      if (!loadTreeAdmin._inited) {
+        loadTreeAdmin._inited = true;
+        initTreeAdmin();
+        loadTreeAdmin();
+      }
         if (!state.timer) state.timer = setInterval(function () { load(false); }, 30000);
       })
       .catch(function (err) {
