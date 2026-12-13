@@ -42,7 +42,12 @@
     { key: 'deer', name: '驯鹿', emoji: '🦌', shape: 'ball' },
     { key: 'santa', name: '圣诞老人', emoji: '🎅', shape: 'ball' },
     { key: 'ginger', name: '姜饼人', emoji: '🍪', shape: 'ball' },
-    { key: 'holly', name: '冬青', emoji: '🌿', shape: 'ball' }
+    { key: 'holly', name: '冬青', emoji: '🌿', shape: 'ball' },
+    { key: 'apple', name: '苹果', emoji: '🍎', shape: 'ball' },
+    { key: 'dove', name: '和平鸽', emoji: '🕊️', shape: 'ball' },
+    { key: 'cupcake', name: '纸杯蛋糕', emoji: '🧁', shape: 'ball' },
+    { key: 'chestnut', name: '栗子', emoji: '🌰', shape: 'ball' },
+    { key: 'chime', name: '风铃', emoji: '🎐', shape: 'ball' }
   ];
   var ORNAMENT_MAP = {};
   ORNAMENT_LIST.forEach(function (o) {
