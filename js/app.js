@@ -334,6 +334,48 @@
     );
   }
 
+  function topperHtml(hat, uid, clickable) {
+    var h = HATS[hat] || HATS.classic;
+    var act = clickable ? ' data-act="open-hat"' : '';
+    var title = clickable ? '换个树顶装饰' : h.name;
+
+    if (h.shape === 'star') {
+      var pts = [];
+      for (var s = 0; s < 10; s++) {
+        var ang = -Math.PI / 2 + (s * Math.PI) / 5;
+        var rad = s % 2 === 0 ? 46 : 19;
+        pts.push((50 + Math.cos(ang) * rad).toFixed(1) + ',' + (48 + Math.sin(ang) * rad).toFixed(1));
+      }
+      return (
+        '<div class="topper topper-star"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><radialGradient id="tp' + uid + '" cx="42%" cy="38%" r="62%">' +
+        '<stop offset="0%" stop-color="#fffdf0"/><stop offset="55%" stop-color="#ffdf9a"/><stop offset="100%" stop-color="#e8ae46"/>' +
+        '</radialGradient></defs>' +
+        '<polygon points="' + pts.join(' ') + '" fill="url(#tp' + uid + ')" stroke="#f6dca0" stroke-width="1.5"/>' +
+        '<circle cx="50" cy="48" r="7" fill="#fff8dd" opacity="0.8"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
+    if (h.shape === 'bow') {
+      return (
+        '<div class="topper topper-bow"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M60 30 C36 8, 8 12, 12 34 C16 54, 42 50, 60 34 Z" fill="' + h.body + '"/>' +
+        '<path d="M60 30 C84 8, 112 12, 108 34 C104 54, 78 50, 60 34 Z" fill="' + h.body + '"/>' +
+        '<path d="M60 34 C50 56, 42 82, 30 104 C46 96, 58 74, 60 50 Z" fill="' + h.body2 + '"/>' +
+        '<path d="M60 34 C70 56, 78 82, 90 104 C74 96, 62 74, 60 50 Z" fill="' + h.body2 + '"/>' +
+        '<circle cx="60" cy="32" r="9" fill="' + h.pom + '"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
+    return '';
+  }
+
   function hatSvg(hat, uid) {
     var h = HATS[hat] || HATS.classic;
 
@@ -414,12 +456,8 @@
       '<div class="scene">' +
       '<div class="scene-glow"></div>' +
       '<div class="tree-stage">' +
-      // 顶星
-      '<div class="star' + (opts.hatClick ? ' hat-click' : '') + '" data-act="' + (opts.hatClick ? 'open-hat' : '') + '">' +
-      '<svg viewBox="0 0 300 96" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
-      '<path class="star-shape" d="M150 8 Q155 24 162 23 Q178 22 170 36 Q168 40 172 45 Q184 56 168 59 Q162 60 160 66 Q156 80 150 70 Q144 80 140 66 Q138 60 132 59 Q116 56 128 45 Q132 40 130 36 Q122 22 138 23 Q145 24 150 8 Z" fill="url(#star' + uid + ')"/>' +
-      '</svg>' +
-      '</div>' +
+      // 树尖装饰：星星 / 蝴蝶结（贴在树尖），圣诞帽在下面单独画
+      topperHtml(hat, uid, opts.hatClick) +
       // 圣诞树
       '<div class="tree-body">' +
       '<svg class="tree-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="圣诞树">' +
@@ -430,11 +468,13 @@
       '</div>' +
       '</div>' +
       // 圣诞帽（盖在树尖上）
-      '<div class="hat hat-' + (HATS[hat] || HATS.classic).shape + (opts.hatClick ? ' hat-click' : '') + '" data-act="' + (opts.hatClick ? 'open-hat' : '') + '" title="' + (opts.hatClick ? '换个树顶装饰' : HATS[hat].name) + '">' +
-      '<svg viewBox="30 84 244 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">' +
-      hatSvg(hat, uid) +
-      '</svg>' +
-      '</div>' +
+      ((HATS[hat] || HATS.classic).shape === 'hat'
+        ? '<div class="hat hat-click" data-act="' + (opts.hatClick ? 'open-hat' : '') + '" title="' + (opts.hatClick ? '换个树顶装饰' : HATS[hat].name) + '">' +
+          '<svg viewBox="30 84 244 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">' +
+          hatSvg(hat, uid) +
+          '</svg>' +
+          '</div>'
+        : '') +
       '<div class="ornaments">' + orns + '</div>' +
       '</div>' +
       '</div>'
@@ -1465,23 +1505,82 @@
     ctx.fillStyle = '#7a5236';
     ctx.fillRect(cx - 30, 878, 60, 60);
 
-    // 顶星
-    ctx.save();
-    ctx.shadowColor = 'rgba(245, 207, 143, 0.85)';
-    ctx.shadowBlur = 26;
-    ctx.fillStyle = '#f7d79b';
-    ctx.beginPath();
-    for (var k = 0; k < 10; k++) {
-      var ang = -Math.PI / 2 + (k * Math.PI) / 5;
-      var rad = k % 2 === 0 ? 40 : 17;
-      var px = cx + Math.cos(ang) * rad;
-      var py = 292 + Math.sin(ang) * rad;
-      if (k === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    // ---------- 树尖装饰（和页面上的选择一致）----------
+    var hatKey = (tree && tree.hat) || 'classic';
+    function starShape(stcx, stcy, outer) {
+      ctx.beginPath();
+      for (var k = 0; k < 10; k++) {
+        var ang = -Math.PI / 2 + (k * Math.PI) / 5;
+        var rad = k % 2 === 0 ? outer : outer * 0.42;
+        var px = stcx + Math.cos(ang) * rad;
+        var py = stcy + Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
     }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+
+    if (hatKey === 'star') {
+      ctx.save();
+      ctx.shadowColor = 'rgba(245, 207, 143, 0.9)';
+      ctx.shadowBlur = 30;
+      ctx.fillStyle = '#f7d79b';
+      starShape(cx, treeTop - 26, 40);
+      ctx.fill();
+      ctx.restore();
+    } else if (hatKey === 'bow') {
+      ctx.save();
+      ctx.fillStyle = '#e05a6b';
+      // 两个环
+      ctx.beginPath();
+      ctx.ellipse(cx - 34, treeTop - 18, 32, 22, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx + 34, treeTop - 18, 32, 22, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      // 飘带
+      ctx.fillStyle = '#a32f42';
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, treeTop - 8);
+      ctx.quadraticCurveTo(cx - 26, treeTop + 60, cx - 46, treeTop + 96);
+      ctx.quadraticCurveTo(cx - 22, treeTop + 74, cx - 2, treeTop + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 6, treeTop - 8);
+      ctx.quadraticCurveTo(cx + 26, treeTop + 60, cx + 46, treeTop + 96);
+      ctx.quadraticCurveTo(cx + 22, treeTop + 74, cx + 2, treeTop + 10);
+      ctx.closePath();
+      ctx.fill();
+      // 结
+      ctx.fillStyle = '#ffe9ee';
+      ctx.beginPath();
+      ctx.arc(cx, treeTop - 12, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (hatKey !== 'none') {
+      // 圣诞帽
+      ctx.save();
+      var hatGrad = ctx.createLinearGradient(cx - 60, 0, cx + 60, 0);
+      hatGrad.addColorStop(0, '#d7414b');
+      hatGrad.addColorStop(1, '#9e2530');
+      ctx.fillStyle = hatGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 58, treeTop - 6);
+      ctx.quadraticCurveTo(cx - 50, treeTop - 86, cx + 10, treeTop - 96);
+      ctx.quadraticCurveTo(cx + 62, treeTop - 104, cx + 74, treeTop - 66);
+      ctx.quadraticCurveTo(cx + 20, treeTop - 52, cx + 6, treeTop - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fffdf8';
+      ctx.beginPath();
+      ctx.ellipse(cx + 78, treeTop - 62, 15, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, treeTop - 16, 74, 24, 12);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // 树上的小灯
     var lights = [
@@ -1502,6 +1601,17 @@
       ctx.fill();
       ctx.restore();
     }
+
+    // 金色彩带
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 207, 143, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, treeTop + 30);
+    ctx.bezierCurveTo(cx - 60, treeTop + 120, cx + 70, treeTop + 180, cx + 10, treeTop + 250);
+    ctx.bezierCurveTo(cx - 50, treeTop + 320, cx + 60, treeTop + 380, cx, treeTop + 470);
+    ctx.stroke();
+    ctx.restore();
 
     // ---------- 树上真实挂着的礼物 ----------
     var SLOT_MAP = [
@@ -1550,6 +1660,52 @@
       cx,
       count ? 930 : 930
     );
+
+    // ---------- 氛围：飘雪 ----------
+    for (var sn = 0; sn < 110; sn++) {
+      var sx2 = rnd() * W;
+      var sy2 = rnd() * H;
+      var sr2 = rnd() * 2.2 + 0.6;
+      ctx.globalAlpha = 0.15 + rnd() * 0.55;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx2, sy2, sr2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ---------- 氛围：暖色光斑 ----------
+    var bokeh = [
+      [120, 980, 60, 'rgba(245,207,143,0.10)'],
+      [900, 720, 74, 'rgba(111,227,180,0.09)'],
+      [980, 1180, 52, 'rgba(245,207,143,0.10)'],
+      [180, 620, 48, 'rgba(169,212,255,0.08)']
+    ];
+    bokeh.forEach(function (b) {
+      var g2 = ctx.createRadialGradient(b[0], b[1], 2, b[0], b[1], b[2]);
+      g2.addColorStop(0, b[3]);
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // ---------- 氛围：金色内边框 ----------
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 207, 143, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(26, 26, W - 52, H - 52, 26);
+    ctx.stroke();
+    ctx.restore();
+
+    // ---------- 氛围：Merry Christmas ----------
+    ctx.fillStyle = 'rgba(245, 207, 143, 0.75)';
+    ctx.font = '600 20px Georgia, "Times New Roman", serif';
+    ctx.letterSpacing = '5px';
+    ctx.fillText('MERRY CHRISTMAS', W / 2, 214);
+    ctx.letterSpacing = '0px';
 
     // ---------- 二维码卡片 ----------
     var qrBoxW = 404;
