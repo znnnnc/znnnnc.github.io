@@ -3431,3 +3431,61 @@ body[data-scene="aurora"] .moon,
 body[data-scene="village"] .moon {
   opacity: 0 !important;
 }
+
+/* 树根：雪堆 + 接地阴影 */
+.tree-mound {
+  position: absolute;
+  left: 50%;
+  top: 82.5%;
+  width: 68%;
+  height: 10%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(233, 246, 255, 0.85), rgba(233, 246, 255, 0) 72%);
+  filter: blur(2px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tree-ground {
+  position: absolute;
+  left: 50%;
+  top: 84.8%;
+  width: 74%;
+  height: 7%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 72%);
+  filter: blur(5px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 小屋里没有雪堆，只有地板阴影 */
+body[data-scene="cabin"] .tree-mound {
+  opacity: 0;
+}
+
+/* 暗角，让画面更有电影感 */
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 42%, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* 极光带缓慢流动 */
+.scene-bg .au-band {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: auBreathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes auBreathe {
+  from { transform: translateX(-18px) scaleY(1); opacity: 0.75; }
+  to { transform: translateX(18px) scaleY(1.08); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-bg .au-band { animation: none; }
+}
