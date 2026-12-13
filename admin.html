@@ -377,6 +377,7 @@
       .then(function (d) {
         var n = (d && d.notify) || {};
         if (n.provider) $('notifyProvider').value = n.provider;
+        if (n.to) $('notifyTo').value = n.to;
         syncNotifyHint();
         $('notifyState').textContent = n.configured ? '已配置（尾号 ' + n.tail + '）' : '还没配置，配好才会收到提醒';
       })
@@ -554,7 +555,14 @@
       '<b>Server 酱怎么拿 key</b><br>' +
       '1. 打开 sct.ftqq.com，微信扫码登录<br>' +
       '2. 复制 SendKey（SCT 开头）<br>' +
-      '3. 粘贴 → 保存 → 发测试（免费 5 条/天）'
+      '3. 粘贴 → 保存 → 发测试（免费 5 条/天）',
+    email:
+      '<b>邮件怎么配（不用实名）</b><br>' +
+      '1. 打开 <b>resend.com</b>，用邮箱注册（免费）<br>' +
+      '2. 左侧 <b>API Keys</b> → Create API Key → 复制 <b>re_</b> 开头的 key<br>' +
+      '3. 上面粘贴 key，收件邮箱填你的 QQ / 163 邮箱<br>' +
+      '4. 保存 → 发测试 → 去邮箱收信<br>' +
+      '<span class="muted">想微信提醒：QQ 邮箱里打开「微信提醒」，邮件到就会推微信。</span>'
   };
 
   function syncNotifyHint() {
@@ -565,6 +573,7 @@
       sct: '粘贴 Server 酱的 SendKey（SCT 开头）'
     };
     $('notifyKey').placeholder = map[p] || '粘贴 key';
+    $('notifyTo').style.display = p === 'email' ? '' : 'none';
     $('notifyHelp').innerHTML = NOTIFY_HELP[p] || '';
   }
 
@@ -573,7 +582,7 @@
   $('notifySave').addEventListener('click', function () {
     var v = $('notifyKey').value.trim();
     if (!v) return alert('先粘贴 SendKey');
-    callApi('set_notify', { key: v, provider: $('notifyProvider').value })
+    callApi('set_notify', { key: v, provider: $('notifyProvider').value, to: $('notifyTo').value })
       .then(function () { alert('保存好了，点「发一条测试」看看手机有没有收到'); load(false); })
       .catch(function (err) { alert('保存失败：' + err.message); });
   });
