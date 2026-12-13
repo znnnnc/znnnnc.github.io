@@ -718,6 +718,7 @@
       treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true, style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
       '<div class="hero-actions">' +
       '<button class="chip" data-act="open-hat" type="button">🎄 树顶装饰</button>' +
+      '<button class="chip" data-act="open-settings" type="button">⚙️ 设置</button>' +
       '<button class="chip" data-act="open-diy" type="button">🎨 装扮</button>' +
       '<button class="chip" data-act="open-scene" type="button">🖼 背景</button>' +
       '<button class="chip" data-act="share" type="button">📤 分享 / 二维码</button>' +
@@ -1512,6 +1513,70 @@
     if (!tmp.firstElementChild) return false;
     el.replaceWith(tmp.firstElementChild);
     return true;
+  }
+
+  function openSettingsPanel(tree) {
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">设置</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">改名字、或者把这棵树删掉。</p>' +
+      '<div class="field"><label class="field-label" for="setOwner">你的名字</label>' +
+      '<input class="field-input" id="setOwner" maxlength="12" value="' + esc(tree.ownerName) + '"></div>' +
+      '<div class="field"><label class="field-label" for="setTree">树的名字 <span style="color:#7d93a7">（选填）</span></label>' +
+      '<input class="field-input" id="setTree" maxlength="16" value="' + esc(tree.treeName || '') + '"></div>' +
+      '<button class="btn btn-gold btn-block" data-save-names type="button" style="margin-top:8px">保存名字</button>' +
+      '<div class="danger-zone">' +
+      '<b>删除这棵树</b>' +
+      '<p>树和所有留言、图片都会一起删掉，删了找不回来。</p>' +
+      '<div class="danger-row"><input class="field-input" id="delConfirm" placeholder="输入「删除」两个字">' +
+      '<button class="btn btn-danger" data-delete-tree type="button">删除</button></div>' +
+      '</div>'
+    );
+
+    var panel = document.querySelector('.panel-mask');
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+
+      if (e.target.closest('[data-save-names]')) {
+        var ownerName = (document.getElementById('setOwner').value || '').trim();
+        var treeName = (document.getElementById('setTree').value || '').trim();
+        if (!ownerName) return toast('名字不能空着');
+        Store.renameTree(tree.id, { ownerName: ownerName, treeName: treeName })
+          .then(function (res) {
+            var t = view.payload.tree;
+            t.ownerName = ownerName;
+            t.treeName = (res && res.tree && res.tree.treeName) || treeName || ownerName + '的圣诞树';
+            closePanel();
+            render();
+            toast('改好了');
+          })
+          .catch(function (err) {
+            toast(err.message || '改名失败');
+          });
+        return;
+      }
+
+      if (e.target.closest('[data-delete-tree]')) {
+        var word = (document.getElementById('delConfirm').value || '').trim();
+        if (word !== '删除') return toast('要输入「删除」两个字');
+        var btn = e.target.closest('[data-delete-tree]');
+        btn.disabled = true;
+        btn.textContent = '删除中…';
+        Store.deleteTree(tree.id, '删除')
+          .then(function () {
+            try { Store.forgetTree(tree.id); } catch (err) { /* ignore */ }
+            closePanel();
+            location.hash = '#/';
+            toast('树已经删掉了');
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            btn.textContent = '删除';
+            toast(err.message || '删除失败');
+          });
+        return;
+      }
+    });
   }
 
   function openDiyPanel(tree) {
@@ -2578,6 +2643,10 @@
     }
     if (act === 'open-diy') {
       if (view.payload && view.payload.isOwner) openDiyPanel(view.payload.tree);
+      return;
+    }
+    if (act === 'open-settings') {
+      if (view.payload && view.payload.isOwner) openSettingsPanel(view.payload.tree);
       return;
     }
     if (act === 'share') return openSharePanel();
