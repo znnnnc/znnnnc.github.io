@@ -727,6 +727,11 @@
 
     forgetTree: forgetTree,
 
+    state: function (treeId) {
+      if (isRemote()) return request('state', { method: 'POST', treeId: treeId, body: { treeId: treeId } });
+      return Promise.resolve({ ok: true, tree: null });
+    },
+
     setDiy: function (treeId, patch) {
       if (isRemote()) {
         return request('diy', { method: 'POST', treeId: treeId, body: Object.assign({ treeId: treeId }, patch) });
