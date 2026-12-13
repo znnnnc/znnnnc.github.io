@@ -3539,3 +3539,14 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
 }
 .diy-opt.is-on { border-color: rgba(245,207,143,.72); box-shadow: inset 0 0 0 1px rgba(245,207,143,.35); }
 .diy-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset; }
+
+/* 新树顶装饰的位置 */
+.topper-halo { top: 22%; width: 19%; filter: drop-shadow(0 0 20px rgba(255, 220, 140, 0.75)); }
+.topper-flake { top: 24.4%; width: 18%; filter: drop-shadow(0 0 14px rgba(190, 230, 255, 0.65)); }
+.topper-spire { top: 24.4%; width: 13%; filter: drop-shadow(0 0 16px rgba(255, 210, 120, 0.7)); }
+
+/* 点下去立刻有反馈 */
+.chip:active, .btn:active, .diy-opt:active, .scene-opt:active, .hat-opt:active, .orn-opt:active {
+  transform: scale(0.95);
+  transition: transform 0.06s ease;
+}
