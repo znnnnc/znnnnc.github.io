@@ -3575,17 +3575,7 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
 
 
 
-@media (prefers-reduced-motion: reduce) {
-  .bokeh i,
-  .lights i,
-  .orn,
-  .bow-tail,
-  .au-band,
-  .snow i,
-  .moon {
-    animation: none !important;
-  }
-}
+
 
 
 

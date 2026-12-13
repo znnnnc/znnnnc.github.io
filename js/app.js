@@ -231,7 +231,7 @@
     var holder = document.getElementById('snow');
     if (!holder || holder.childElementCount) return;
     var frag = document.createDocumentFragment();
-    var snowCount = window.innerWidth < 860 ? 34 : 52;
+    var snowCount = window.innerWidth < 860 ? 40 : 52;
     for (var i = 0; i < snowCount; i++) {
       var flake = document.createElement('i');
       var size = (Math.random() * 3 + 1.5).toFixed(1);
