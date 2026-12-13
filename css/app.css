@@ -3573,68 +3573,7 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
 .btn-danger:disabled { opacity: 0.6; }
 
 
-/* ============================================================
-   手机性能：关掉毛玻璃、模糊、部分动画（滚动会顺很多）
-   ============================================================ */
-@media (max-width: 860px) {
-  .glass,
-  .card,
-  .panel,
-  .sheet,
-  .chip,
-  .btn,
-  .hero-tag,
-  .lock-head,
-  .invite,
-  .letter,
-  .toast {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
 
-  .glass,
-  .card,
-  .invite,
-  .letter {
-    background: rgba(11, 21, 33, 0.88) !important;
-  }
-
-  .chip,
-  .btn {
-    background: rgba(255, 255, 255, 0.09) !important;
-  }
-
-  .bg-glow,
-  .aurora,
-  .sleigh,
-  .scene-bg svg,
-  .scene-bg svg * {
-    filter: none !important;
-  }
-
-  .bokeh i {
-    animation: none !important;
-    opacity: 0.32 !important;
-  }
-
-  .sleigh,
-  .stars-b {
-    display: none !important;
-  }
-
-  .lights i {
-    animation-duration: 7s !important;
-  }
-
-  .orn {
-    animation-duration: 7s !important;
-  }
-
-  .tree-svg,
-  .tree-svg * {
-    shape-rendering: geometricPrecision;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .bokeh i,
@@ -3648,65 +3587,53 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
   }
 }
 
-/* 手机上进一步减负：只留落雪，其它循环动画停掉 */
+
+
+
+
+
+
+/* ============================================================
+   手机端：画面和电脑版保持一致，只做"看不见的"性能优化
+   1) 小按钮/标签不需要毛玻璃（视觉几乎无差）
+   2) 大面板保留毛玻璃，模糊半径小一点
+   3) 动画层提升到合成层，不再每帧重排
+   ============================================================ */
 @media (max-width: 860px) {
-  .stars,
-  .moon,
-  .bokeh i,
-  .bg-glow,
-  .lights i,
-  .orn,
-  .bow-tail,
-  .au-band,
-  .hero-tag i,
-  .welcome-star {
-    animation: none !important;
-  }
-
-  .snow i {
-    animation-duration: 22s !important;
-  }
-
-  .orn {
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important;
-  }
-}
-
-@media (max-width: 860px) {
-  .hat,
-  .topper,
-  .bow-deco,
-  .orn,
-  .tree-svg,
-  .scene-glow,
-  .gift,
+  .chip,
+  .btn,
+  .topbar,
+  .music-btn,
+  .ghost-link,
   .hero-tag,
-  .chip {
-    filter: none !important;
-  }
-
-  .orn-ball {
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4) !important;
-  }
-
-  .bg {
-    contain: paint;
-  }
-}
-
-/* 手机上彻底关掉毛玻璃和滤镜（性能优先） */
-@media (max-width: 860px) {
-  * {
+  .dev-panel,
+  .welcome-foot {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  .bg *,
-  .scene *,
-  .topbar,
-  .topbar *,
-  .hero-actions *,
-  .snow i {
-    filter: none !important;
+  .panel,
+  .sheet,
+  .card,
+  .letter,
+  .invite,
+  .lock-head {
+    backdrop-filter: blur(8px) saturate(115%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(115%) !important;
+  }
+
+  .snow i,
+  .bokeh i,
+  .lights i,
+  .orn,
+  .bg-glow,
+  .aurora,
+  .scene-glow {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+  }
+
+  .bokeh i {
+    animation-duration: 34s !important;
   }
 }

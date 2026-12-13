@@ -231,7 +231,7 @@
     var holder = document.getElementById('snow');
     if (!holder || holder.childElementCount) return;
     var frag = document.createDocumentFragment();
-    var snowCount = window.innerWidth < 860 ? 18 : 52;
+    var snowCount = window.innerWidth < 860 ? 34 : 52;
     for (var i = 0; i < snowCount; i++) {
       var flake = document.createElement('i');
       var size = (Math.random() * 3 + 1.5).toFixed(1);
@@ -1397,7 +1397,7 @@
       '<g fill="#eaf6ff">' +
       '<circle cx="50" cy="80" r="1.2"/><circle cx="140" cy="50" r="1"/><circle cx="220" cy="110" r="1.3"/><circle cx="330" cy="70" r="1"/><circle cx="370" cy="150" r="1.2"/><circle cx="90" cy="180" r="1"/>' +
       '</g>' +
-      '<g filter="none" opacity="0.9">' +
+      '<g filter="blur(18px)" opacity="0.9">' +
       '<path class="au-band" d="M-20 300 C60 120, 150 90, 220 240 C280 360, 340 200, 420 300 L420 40 L-20 40 Z" fill="url(#auGreen)"/>' +
       '<path d="M120 60 C200 10, 260 90, 340 40 L420 10 L420 260 C330 210, 250 250, 120 60 Z" fill="url(#auPurple)"/>' +
       '</g>' +
