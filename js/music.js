@@ -566,6 +566,12 @@
     if (i >= 0) trackIndex = i;
     if (supported) ensureCtx();
     loadCustom();
+    // 页面空闲后，悄悄把当前这首先下好（点播放时就不用等）
+    setTimeout(function () {
+      try {
+        if (!buffers[current().id]) ensureBuffer(current()).catch(function () {});
+      } catch (e) { /* ignore */ }
+    }, 1800);
   }
 
   init();

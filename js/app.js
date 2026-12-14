@@ -2994,7 +2994,10 @@
   var musicDisc = document.getElementById('musicDisc');
   var musicOff = document.getElementById('musicOff');
 
+  var musicWasLoading = false;
   MusicBox.onChange(function (s) {
+    if (s.loading && !musicWasLoading) toast('正在加载音乐…');
+    musicWasLoading = !!s.loading;
     musicBtn.classList.toggle('on', s.playing);
     musicBtn.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
     musicBtn.title = s.playing ? '正在播放：' + s.track.name : '背景音乐';
