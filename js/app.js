@@ -1937,6 +1937,35 @@
 
 
   // 卡片里的树：直接复用页面上的 SVG，保证形状和帽子/星星完全一致
+  function haloTopperSvg(uid) {
+    return '<defs><linearGradient id="hl' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffd980"/><stop offset="100%" stop-color="#d8a63c"/>' +
+      '</linearGradient></defs>' +
+      '<ellipse cx="50" cy="52" rx="30" ry="10" fill="none" stroke="url(#hl' + uid + ')" stroke-width="8"/>' +
+      '<ellipse cx="50" cy="52" rx="30" ry="10" fill="none" stroke="#fffdf0" stroke-width="2" opacity="0.85"/>';
+  }
+
+  function flakeTopperSvg(uid) {
+    var arms = '';
+    for (var a = 0; a < 6; a++) {
+      arms += '<g transform="rotate(' + (a * 60) + ' 50 50)">' +
+        '<line x1="50" y1="50" x2="50" y2="12" stroke="#eaf8ff" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<line x1="50" y1="26" x2="42" y2="18" stroke="#cfeaf8" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<line x1="50" y1="26" x2="58" y2="18" stroke="#cfeaf8" stroke-width="2.6" stroke-linecap="round"/>' +
+        '</g>';
+    }
+    return arms + '<circle cx="50" cy="50" r="6" fill="#ffffff" opacity="0.9"/>';
+  }
+
+  function spireTopperSvg(uid) {
+    return '<defs><linearGradient id="sp' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#fff2c8"/><stop offset="50%" stop-color="#ffd274"/><stop offset="100%" stop-color="#c99733"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M50 8 L62 52 L38 52 Z" fill="url(#sp' + uid + ')"/>' +
+      '<circle cx="50" cy="58" r="10" fill="url(#sp' + uid + ')"/>' +
+      '<circle cx="46" cy="54" r="3" fill="#fffdf0" opacity="0.8"/>';
+  }
+
   function cardTreeSvg(hat, style, color, garland) {
     var uid = 'card';
     var h = HATS[hat] || HATS.classic;
@@ -1961,6 +1990,18 @@
     } else if (h.shape === 'star') {
       var sStar = 53 / 100;
       body += '<g transform="translate(133.5,4.3) scale(' + sStar.toFixed(5) + ')">' + starTopperSvg(uid) + '</g>';
+    } else if (h.shape === 'halo') {
+      var sHalo = (0.19 * (320 / 0.9)) / 100;
+      var hy = 0.22 * (400 / 0.74) - 0.14 * (400 / 0.74) - 100 * sHalo;
+      body += '<g transform="translate(' + (160 - 50 * sHalo).toFixed(2) + ',' + hy.toFixed(2) + ') scale(' + sHalo.toFixed(5) + ')">' + haloTopperSvg(uid) + '</g>';
+    } else if (h.shape === 'flake') {
+      var sFl = (0.18 * (320 / 0.9)) / 100;
+      var fy = 0.244 * (400 / 0.74) - 0.14 * (400 / 0.74) - 100 * sFl;
+      body += '<g transform="translate(' + (160 - 50 * sFl).toFixed(2) + ',' + fy.toFixed(2) + ') scale(' + sFl.toFixed(5) + ')">' + flakeTopperSvg(uid) + '</g>';
+    } else if (h.shape === 'spire') {
+      var sSp = (0.13 * (320 / 0.9)) / 100;
+      var sy = 0.244 * (400 / 0.74) - 0.14 * (400 / 0.74) - 100 * sSp;
+      body += '<g transform="translate(' + (160 - 50 * sSp).toFixed(2) + ',' + sy.toFixed(2) + ') scale(' + sSp.toFixed(5) + ')">' + spireTopperSvg(uid) + '</g>';
     }
 
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="560" height="700">' +
