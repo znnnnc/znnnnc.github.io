@@ -310,6 +310,18 @@
   .share-row { display: flex; gap: 8px; margin-bottom: 8px; }
   .share-row input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25); color: #f3f7fa; font-size: 11px; }
 
+
+  /* ===== V1.1.13：背包 / 升星 / 商店细化 ===== */
+  .pet-btns { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+  .pet-btns .btn { padding: 6px 9px; font-size: 11px; }
+  .pet-max { border-color: rgba(111,227,180,.5); color: #6fe3b4; opacity: .9; }
+  .bag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+  .bag-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font-size: 10px; }
+  .bag-item .shop-thumb { width: 38px; height: 38px; font-size: 22px; }
+  .bag-item .btn { padding: 4px 8px; font-size: 11px; }
+  .bag-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .btn[disabled] { opacity: .35; }
+
 </style>
 </head>
 <body>
@@ -421,7 +433,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: '', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'] };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: 'night', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'], bag: [], bagCap: 30, petStar: {} };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -456,25 +468,8 @@
   }
 
   (function applyScene() {
-    var q = '';
-    try { q = new URLSearchParams(location.search).get('scene') || ''; } catch (e) { /* ignore */ }
-    if (q) { S.scene = q; try { save(); } catch (e) { /* ignore */ } return setScene(q); }
-    if (S.scene) return setScene(S.scene);
-    // 没带参数：读主站「我的树」的背景
-    try {
-      var mine = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]');
-      var id = mine.length ? mine[mine.length - 1].id : '';
-      if (!id) return setScene('night');
-      var url = 'https://eqbutzdxkhcrtpvvszyr.supabase.co';
-      var key2 = 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC';
-      fetch(url + '/functions/v1/tree', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: key2, Authorization: 'Bearer ' + key2 },
-        body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
-      }).then(function (r) { return r.json(); }).then(function (res) {
-        setScene((res && res.tree && res.tree.scene) || 'night');
-      }).catch(function () { setScene('night'); });
-    } catch (e) { setScene('night'); }
+    // 雪屋背景独立：不跟外面树的背景，默认 星夜雪松（night）
+    setScene(S.scene || 'night');
   })();
 
   (function addIndoorFx() {
@@ -635,13 +630,41 @@
   function petLv(id) { return Math.max(1, Math.min(10, (S.petLv && S.petLv[id]) || 1)); }
   function petUpCost(id) { return Math.round(PET_DEFS[id].up * petLv(id)); }
   function houseCost() { return 260 * (S.houseLv || 1); }
-  function waterGain() { return Math.round((10 + (S.pets.indexOf('bunny') >= 0 ? 2 + (petLv('bunny') - 1) : 0)) * (S.pets.indexOf('bunny') >= 0 ? tierMult() : 1)); }
-  function fertGain() { return Math.round((30 + (S.pets.indexOf('penguin') >= 0 ? 5 + (petLv('penguin') - 1) * 2 : 0)) * (S.pets.indexOf('penguin') >= 0 ? tierMult() : 1)); }
+  function waterGain() { return 10 + (S.pets.indexOf('bunny') >= 0 ? Math.round((2 + (petLv('bunny') - 1)) * petBoost('bunny')) : 0); }
+  function fertGain() { return 30 + (S.pets.indexOf('penguin') >= 0 ? Math.round((5 + (petLv('penguin') - 1) * 2) * petBoost('penguin')) : 0); }
   var TOP_PRICES = { mint: 120, berry: 160, gold: 240, star: 200, bow: 180, heart: 200, halo: 300, flake: 200, spire: 240 };
   function ownTop(k) { return (S.ownedTops || []).indexOf(k) >= 0; }
   var WATER_LIMIT = 10;
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function waterLeft() { return S.waterDate === todayStr() ? Math.max(0, WATER_LIMIT - (S.waterUsed || 0)) : WATER_LIMIT; }
+
+  function petStar(id) { return Math.max(1, Math.min(5, (S.petStar && S.petStar[id]) || 1)); }
+  var STAR_MULT = [1, 1, 1.25, 1.5, 1.8, 2.2];
+  function starMult(st) { return STAR_MULT[Math.max(1, Math.min(5, st || 1))]; }
+  function petBoost(id) { return tierMult() * starMult(petStar(id)); }
+  var ORN_PRICE = 60;
+  function bagCap() { return S.bagCap || 30; }
+  function bagList() { return S.bag || (S.bag = []); }
+  function bagPut(item) { var b = bagList(); if (b.length >= bagCap()) return false; b.push(item); return true; }
+  function bagNextCost() { return Math.min(5000, 500 + ((S.bagCap || 30) - 30) * 100); }
+  function bagPetCount(id) { return bagList().filter(function (it) { return it.kind === 'pet' && it.id === id; }).length; }
+  function bagItemName(it) {
+    if (it.kind === 'pet') return PET_DEFS[it.id] ? PET_DEFS[it.id].name : it.id;
+    if (it.kind === 'fx') return FX_NAMES[it.id] || it.id;
+    if (it.kind === 'orn') return '挂饰';
+    return '东西';
+  }
+  function bagItemThumb(it) {
+    if (it.kind === 'pet') return PET_DEFS[it.id] ? PET_DEFS[it.id].art : '';
+    if (it.kind === 'fx') return it.id === 'fireworks' ? '🎆' : it.id === 'aurora' ? '🌌' : '🌠';
+    if (it.kind === 'orn') return (window.ORNAMENT_ART || {})[it.id] || '🎁';
+    return '';
+  }
+  function bagItemPrice(it) {
+    if (it.kind === 'pet') return Math.round((PET_DEFS[it.id] ? PET_DEFS[it.id].price : 0) * 0.3);
+    if (it.kind === 'fx') return Math.round(FX_PRICE * 0.3);
+    return Math.round(ORN_PRICE * 0.3);
+  }
 
   var MAX_TIER = 20;
   var BOX_COST = 80;
@@ -681,6 +704,7 @@
     S.tier = (S.tier || 0) + 1;
     S.coins = 0; S.pets = []; S.petLv = {}; S.houseLv = 1; S.treeLevel = 1; S.treeGrowth = 0;
     S.fx = []; S.fxOn = []; S.orns = [];
+    S.bag = []; S.petStar = {}; S.bagCap = 30;
     S.ownedColors = ['pine']; S.ownedGarlands = ['gold', 'none']; S.ownedTops = ['classic', 'none'];
     S.treeTop = 'classic'; S.treeStyle = 'normal'; S.treeColor = 'pine'; S.treeGarland = 'gold';
     S.treePlanted = false; S.waterUsed = 0; S.waterDate = todayStr(); S.seed = 'xmas';
@@ -796,7 +820,7 @@
   var PET_IDS = ['snowman', 'deer', 'penguin', 'bunny'];
 
   function petEffect(id, lv) {
-    var tm = tierMult();
+    var tm = petBoost(id);
     if (id === 'snowman') return '接礼物雪王币 +' + Math.round((20 + (lv - 1) * 5) * tm) + '%';
     if (id === 'deer') return '每局额外 +' + Math.round((5 + (lv - 1) * 3) * tm) + ' 雪王币';
     if (id === 'bunny') return '浇水额外 +' + Math.round((2 + (lv - 1)) * tm) + ' 成长';
@@ -936,17 +960,36 @@
           ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
           : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 雪王币 解锁</button>') + '</div>';
     });
-    html += '<div class="shop-h">🐾 宠物（升级更厉害）</div>';
+    html += '<div class="shop-h">🐾 宠物（升级 + 升星）</div>';
     PET_IDS.forEach(function (id) {
       var d = PET_DEFS[id];
       var owned = S.pets.indexOf(id) >= 0;
       var lv = petLv(id);
-      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb shop-thumb-pet">' + d.art + '</span><div><div class="nm">' + d.name + (owned ? ' · Lv.' + lv : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div></div>' +
-        (owned
-          ? (lv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
-                      : '<button class="btn gold" data-petup="' + id + '" type="button">升级 · ' + petUpCost(id) + '币</button>')
-          : '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>') + '</div>';
-    });    html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
+      var st = petStar(id);
+      var stars = '★★★★★'.slice(0, st) + '☆☆☆☆☆'.slice(0, 5 - st);
+      var have = bagPetCount(id);
+      var btns;
+      if (owned) {
+        btns = '<div class="pet-btns">' +
+          (lv >= 10 ? '<span class="btn pet-max">已满级</span>' : '<button class="btn gold" data-petup="' + id + '" type="button">升级 · ' + petUpCost(id) + '币</button>') +
+          (st >= 5 ? '<span class="btn pet-max">满星</span>' : '<button class="btn" data-starup="' + id + '" type="button"' + (have >= 3 ? '' : ' disabled') + '>升星 ' + have + '/3</button>') +
+          '</div>';
+      } else {
+        btns = '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>';
+      }
+      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb shop-thumb-pet">' + d.art + '</span><div><div class="nm">' + d.name + (owned ? ' · Lv.' + lv + ' ' + stars : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div></div>' + btns + '</div>';
+    });
+    html += '<div class="shop-h">🎒 背包 ' + bagList().length + ' / ' + bagCap() + '</div>' +
+      '<p class="desc">盲盒抽到重复的东西会进背包。可以卖掉（原价 30%）。3 只同款宠物可升 1 星。</p>' +
+      '<div class="bag-grid">';
+    if (!bagList().length) html += '<p class="desc" style="grid-column:1/-1">背包是空的</p>';
+    bagList().forEach(function (it, idx) {
+      html += '<div class="bag-item"><span class="shop-thumb">' + bagItemThumb(it) + '</span><div class="bag-name">' + bagItemName(it) + '</div>' +
+        '<button class="btn" data-sell="' + idx + '" type="button">卖 ' + bagItemPrice(it) + '</button></div>';
+    });
+    html += '</div>' +
+      '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>';
+    html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
       '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
       (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
       + '</small></div>' + (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') + '</div>';
@@ -976,8 +1019,12 @@
       if (got.kind === 'orn') {
         var key = ORN_KEYS[Math.floor(Math.random() * ORN_KEYS.length)];
         if (S.orns.indexOf(key) >= 0) {
-          S.coins += 20;
-          out = '<div class="reward"><span class="big">🎁</span><div><b>重复的挂饰</b><br><small>返还 20 雪王币</small></div></div>';
+          if (bagPut({ kind: 'orn', id: key })) {
+            out = '<div class="reward">' + ((window.ORNAMENT_ART || {})[key] || '🎁') + '<div><b>重复的挂饰 → 背包</b><br><small>可卖 ' + Math.round(ORN_PRICE * 0.3) + ' 雪王币</small></div></div>';
+          } else {
+            S.coins += 20;
+            out = '<div class="reward"><span class="big">🎒</span><div><b>背包满了！</b><br><small>返还 20 雪王币（去背包扩容或卖东西）</small></div></div>';
+          }
         } else {
           S.orns.push(key);
           out = '<div class="reward">' + ((window.ORNAMENT_ART || {})[key] || '') + '<div><b>挂饰 · 新收集！</b><br><small>已收集 ' + S.orns.length + ' 个</small></div></div>';
@@ -985,16 +1032,24 @@
       } else if (got.kind === 'pet') {
         var pd = PET_DEFS[got.id];
         if (S.pets.indexOf(got.id) >= 0) {
-          S.coins += 20;
-          out = '<div class="reward"><span class="big">🐾</span><div><b>已经有' + pd.name + '了</b><br><small>返还 20 雪王币</small></div></div>';
+          if (bagPut({ kind: 'pet', id: got.id })) {
+            out = '<div class="reward"><span class="big">🐾</span><div><b>重复的 ' + pd.name + ' → 背包</b><br><small>可卖 ' + Math.round(pd.price * 0.3) + ' 雪王币 · 3 只同款可升 1 星</small></div></div>';
+          } else {
+            S.coins += 20;
+            out = '<div class="reward"><span class="big">🎒</span><div><b>背包满了！</b><br><small>返还 20 雪王币（去背包扩容或卖东西）</small></div></div>';
+          }
         } else {
           S.pets.push(got.id);
           out = '<div class="reward"><span class="big">🐾</span><div><b>获得宠物 · ' + pd.name + '！</b><br><small>' + petEffect(got.id, 1) + '</small></div></div>';
         }
       } else {
         if (S.fx.indexOf(got.id) >= 0) {
-          S.coins += 20;
-          out = '<div class="reward"><span class="big">✨</span><div><b>重复的特效</b><br><small>返还 20 雪王币</small></div></div>';
+          if (bagPut({ kind: 'fx', id: got.id })) {
+            out = '<div class="reward"><span class="big">✨</span><div><b>重复的特效 · ' + FX_NAMES[got.id] + ' → 背包</b><br><small>可卖 ' + Math.round(FX_PRICE * 0.3) + ' 雪王币</small></div></div>';
+          } else {
+            S.coins += 20;
+            out = '<div class="reward"><span class="big">🎒</span><div><b>背包满了！</b><br><small>返还 20 雪王币（去背包扩容或卖东西）</small></div></div>';
+          }
         } else {
           S.fx.push(got.id);
           if (S.fxOn.indexOf(got.id) < 0) S.fxOn.push(got.id);
@@ -1040,6 +1095,39 @@
         save(); paintCoin(); renderTreeBar(); showShop(); toast(PET_DEFS[id].name + ' 升到 Lv.' + S.petLv[id]);
       };
     });
+    $('sheetBody').querySelectorAll('[data-starup]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-starup');
+        if (petStar(id) >= 5) return;
+        var bl = bagList();
+        var idxs = [];
+        for (var i2 = 0; i2 < bl.length && idxs.length < 3; i2++) if (bl[i2].kind === 'pet' && bl[i2].id === id) idxs.push(i2);
+        if (idxs.length < 3) return toast('背包里同款宠物不够 3 只');
+        for (var q = idxs.length - 1; q >= 0; q--) bl.splice(idxs[q], 1);
+        S.petStar = S.petStar || {};
+        S.petStar[id] = petStar(id) + 1;
+        save(); renderTreeBar(); showShop(); toast('⭐ ' + PET_DEFS[id].name + ' 升到 ' + S.petStar[id] + ' 星！');
+      };
+    });
+    $('sheetBody').querySelectorAll('[data-sell]').forEach(function (b) {
+      b.onclick = function () {
+        var idx = Number(b.getAttribute('data-sell'));
+        var bl = bagList();
+        if (!bl[idx]) return;
+        var it = bl[idx];
+        var pv = bagItemPrice(it);
+        bl.splice(idx, 1);
+        S.coins += pv;
+        save(); paintCoin(); showShop(); toast('卖出 ' + bagItemName(it) + '，+' + pv + ' 雪王币');
+      };
+    });
+    var bu = $('bagUpBtn');
+    if (bu) bu.onclick = function () {
+      var cc = bagNextCost();
+      if (S.coins < cc) return toast('雪王币不够');
+      S.coins -= cc; S.bagCap = bagCap() + 1;
+      save(); paintCoin(); showShop(); toast('🎒 背包扩容到 ' + S.bagCap + ' 格');
+    };
     $('sheetBody').querySelectorAll('[data-petbuy]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-petbuy');
@@ -1287,10 +1375,10 @@
     cancelAnimationFrame(G.raf);
     $('pauseOver').classList.add('hidden');
     var D = DIFFS[S.difficulty] || DIFFS.normal;
-    var snowPct = S.pets.indexOf('snowman') >= 0 ? Math.round((20 + (petLv('snowman') - 1) * 5) * tierMult()) : 0;
+    var snowPct = S.pets.indexOf('snowman') >= 0 ? Math.round((20 + (petLv('snowman') - 1) * 5) * petBoost('snowman')) : 0;
     var mult = 1 + snowPct / 100;
     var gain = Math.max(0, Math.round(G.score * D.mult * mult));
-    var deerBonus = S.pets.indexOf('deer') >= 0 ? Math.round((5 + (petLv('deer') - 1) * 3) * tierMult()) : 0;
+    var deerBonus = S.pets.indexOf('deer') >= 0 ? Math.round((5 + (petLv('deer') - 1) * 3) * petBoost('deer')) : 0;
     if (deerBonus) gain += deerBonus;
     S.coins += gain;
     if (G.score > S.best) S.best = G.score;
@@ -1463,7 +1551,6 @@
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (!res || !res.ok) return;
       MYTREE = res;
-      if (!S.scene && res.tree && res.tree.scene) setScene(res.tree.scene);
       renderTree();
     }).catch(function () {});
   }
