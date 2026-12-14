@@ -262,6 +262,32 @@
   .catch-round { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(20,40,60,.7); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
   .catch-hud { top: 58px; }
 
+
+  /* ===== V1.1.11：毛玻璃 / 下雪 / 独立圆形按钮 / 商品图片 ===== */
+  .treebar { left: 0; right: 0; padding: 0 6px; background: none; border: none; border-radius: 0; pointer-events: none; }
+  .treebar .dock { display: flex; justify-content: center; gap: 8px; pointer-events: auto; }
+  .dock-btn { width: 62px; height: 62px; border-radius: 50%; padding: 0; cursor: pointer; color: #f3f7fa; font-size: 10px; line-height: 1.1;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dock-btn b { font-size: 20px; line-height: 1; font-weight: 400; }
+  .dock-btn span { margin-top: 2px; white-space: nowrap; }
+  .dock-btn:active { transform: scale(.94); }
+
+  .sheet-card { background: rgba(10, 24, 38, .55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .hub-btn, .btn, .round-btn { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .btn { background: rgba(255,255,255,.10); }
+  .btn.gold { background: linear-gradient(135deg,#f7dda8,#e8b96e); }
+  .btn:disabled { opacity: .4; }
+
+  .snowfall { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .snowfall i { position: absolute; top: -8%; color: #fff; font-style: normal; animation: snowFall linear infinite; }
+  @keyframes snowFall { 0% { transform: translateY(-10vh) translateX(0); } 100% { transform: translateY(112vh) translateX(26px); } }
+
+  .shop-thumb { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 26px;
+    border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
+  .shop-thumb svg { width: 36px; height: auto; display: block; }
+
 </style>
 </head>
 <body>
@@ -270,7 +296,6 @@
     <button id="backBtn" class="round-btn" type="button" aria-label="出去" title="出去">←</button>
     <div class="brand">🎄 圣诞奇妙夜 <small>V1.1 · 🏠Lv.<b id="houseLv">1</b></small></div>
     <div class="hud-right">
-      <button id="bgBtn" class="round-btn" type="button" aria-label="换背景" title="换背景">🖼</button>
       <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
       <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
     </div>
@@ -460,6 +485,25 @@
     }
   })();
 
+  // ---------- 下雪（默认氛围，免费） ----------
+  (function addSnow() {
+    var layer = document.createElement('div');
+    layer.className = 'snowfall';
+    layer.setAttribute('aria-hidden', 'true');
+    var chars = ['❄', '❅', '❆', '•', '·'];
+    var h = '';
+    for (var i = 0; i < 34; i++) {
+      var left = (Math.random() * 100).toFixed(1);
+      var dur = (7 + Math.random() * 9).toFixed(1);
+      var delay = (-Math.random() * 12).toFixed(1);
+      var sz = (7 + Math.random() * 9).toFixed(0);
+      var op = (0.35 + Math.random() * 0.5).toFixed(2);
+      h += '<i style="left:' + left + '%;font-size:' + sz + 'px;opacity:' + op + ';animation-duration:' + dur + 's;animation-delay:' + delay + 's">' + chars[i % chars.length] + '</i>';
+    }
+    layer.innerHTML = h;
+    $('scene').appendChild(layer);
+  })();
+
   // ---------- 货币显示 ----------
   function paintCoin() { $('coin').textContent = S.coins; var hl = $('houseLv'); if (hl) hl.textContent = S.houseLv || 1; }
 
@@ -495,8 +539,9 @@
     $('treeArt').style.transform = 'scale(' + treeScale() + ')';
     $('treeInfo').classList.remove('hidden');
     var g = Math.max(0, Math.min(100, S.treeGrowth || 0));
-    $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' / 100 · 成长 ' + g + ' / 100' +
-      '<div class="growbar"><i style="width:' + g + '%"></i></div>';
+    $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' / 100 · 成长 ' + g + ' / 100' + ((S.tier || 0) > 0 ? ' · 阶级' + S.tier : '') +
+      '<div class="growbar"><i style="width:' + g + '%"></i></div>' +
+      (MYTREE && MYTREE.tree ? '<div style="font-size:10px;color:#9db4c8;margin-top:3px">🌲 ' + (MYTREE.tree.ownerName || '') + ' 的「' + (MYTREE.tree.treeName || '圣诞树') + '」· 收到 ' + ((MYTREE.ornaments || []).length) + ' 份礼物</div>' : '');
   }
 
   function plantTree() {
@@ -508,18 +553,20 @@
 
   function renderTreeBar() {
     var bar = $('treeBar');
+    bar.style.display = '';
     if (!S.treePlanted) {
-      bar.style.display = 'none';
-      bar.innerHTML = '';
+      bar.innerHTML = '<div class="dock">' +
+        '<button class="dock-btn" id="bgBtn" type="button"><b>🖼</b><span>背景</span></button>' +
+        '</div>';
+      $('bgBtn').onclick = showBg;
       return;
     }
-    bar.style.display = '';
-    bar.innerHTML = '<div class="tb-row">' +
-      '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + ((S.tier || 0) > 0 ? ' · 阶级' + S.tier : '') + '</span>' +
-      '<button class="btn" id="waterBtn" type="button">💧 浇水 +' + waterGain() + '（剩' + waterLeft() + '）</button>' +
-      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +' + fertGain() + ' · 30币</button>' +
-      '<button class="btn" id="diyBtn" type="button">🎨 装扮</button>' +
-      '<button class="btn" id="msgBtn" type="button">📮 留言</button>' +
+    bar.innerHTML = '<div class="dock">' +
+      '<button class="dock-btn" id="waterBtn" type="button"><b>💧</b><span>浇水 ' + waterLeft() + '</span></button>' +
+      '<button class="dock-btn" id="fertBtn" type="button"><b>🧪</b><span>施肥 30</span></button>' +
+      '<button class="dock-btn" id="diyBtn" type="button"><b>🎨</b><span>装扮</span></button>' +
+      '<button class="dock-btn" id="msgBtn" type="button"><b>📮</b><span>留言</span></button>' +
+      '<button class="dock-btn" id="bgBtn" type="button"><b>🖼</b><span>背景</span></button>' +
       '</div>';
     $('waterBtn').onclick = function () {
       if (S.waterDate !== todayStr()) { S.waterDate = todayStr(); S.waterUsed = 0; }
@@ -539,8 +586,8 @@
       toast('🧪 施肥 +' + fg + ' 成长（-30 雪王币）');
     };
     $('diyBtn').onclick = showDiy;
-    var mb2 = $('msgBtn');
-    if (mb2) mb2.onclick = showMessages;
+    $('msgBtn').onclick = showMessages;
+    $('bgBtn').onclick = showBg;
   }
 
   function checkLevelUp() {
@@ -840,7 +887,7 @@
     var html = '<p class="desc">用雪王币买东西的地方。</p>';
     var hlv = S.houseLv || 1;
     html += '<div class="shop-h">🏠 雪屋升级</div>' +
-      '<div class="row"><div><div class="nm">雪屋 Lv.' + hlv + '</div><small>可同时上场的宠物：' + Math.max(1, Math.min(10, hlv)) + ' 只</small></div>' +
+      '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb">🏠</span><div><div class="nm">雪屋 Lv.' + hlv + '</div><small>可同时上场的宠物：' + Math.max(1, Math.min(10, hlv)) + ' 只</small></div></div>' +
       (hlv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
                  : '<button class="btn gold" id="houseUpBtn" type="button">升级 · ' + houseCost() + '币</button>') + '</div>';
     var poolTotal = 0; BOX_POOL.forEach(function (p) { poolTotal += p.w; });
@@ -857,7 +904,8 @@
     ['fireworks', 'aurora', 'meteor'].forEach(function (k) {
       var owned = S.fx.indexOf(k) >= 0;
       var on = S.fxOn.indexOf(k) >= 0;
-      html += '<div class="row"><div><div class="nm">' + FX_NAMES[k] + '</div><small>场景特效</small></div>' +
+      var fxIcon = k === 'fireworks' ? '🎆' : k === 'aurora' ? '🌌' : '🌠';
+      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb">' + fxIcon + '</span><div><div class="nm">' + FX_NAMES[k] + '</div><small>场景特效</small></div></div>' +
         (owned
           ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
           : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 雪王币 解锁</button>') + '</div>';
@@ -867,7 +915,7 @@
       var d = PET_DEFS[id];
       var owned = S.pets.indexOf(id) >= 0;
       var lv = petLv(id);
-      html += '<div class="row"><div><div class="nm">' + (id === 'snowman' ? '⛄ ' : id === 'deer' ? '🦌 ' : id === 'penguin' ? '🐧 ' : '🐰 ') + d.name + (owned ? ' · Lv.' + lv : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div>' +
+      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb shop-thumb-pet">' + d.art + '</span><div><div class="nm">' + d.name + (owned ? ' · Lv.' + lv : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div></div>' +
         (owned
           ? (lv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
                       : '<button class="btn gold" data-petup="' + id + '" type="button">升级 · ' + petUpCost(id) + '币</button>')
@@ -1006,14 +1054,19 @@
   }
 
   var SCENE_NAMES = { night: '星夜雪松', cabin: '温馨小屋', snow: '雪原', aurora: '极光雪原', village: '圣诞小镇' };
+  var SCENE_DESCS = { night: '星空、月亮、雪地', cabin: '壁炉、木墙、窗外下雪', snow: '远山和雪丘', aurora: '绿色极光下的雪地', village: '远处屋顶的暖灯' };
+  var MYTREE = null;
   function showBg() {
-    var html = '<p class="desc">换雪屋的背景——和外面一样的五套。背景要用雪王币解锁。</p><div class="tb-row">';
+    var html = '<p class="desc">换雪屋的背景——和外面一样的五套。背景要用雪王币解锁。</p>';
     SCENE_KEYS.forEach(function (k) {
       var owned = (S.ownedBg || ['night']).indexOf(k) >= 0;
-      if (owned) html += '<button class="btn ' + (SCENE === k ? 'gold' : '') + '" data-bg="' + k + '" type="button">' + SCENE_NAMES[k] + '</button>';
-      else html += '<button class="btn gold" data-buybg="' + k + '" type="button">' + SCENE_NAMES[k] + ' · ' + BG_PRICES[k] + '币</button>';
+      html += '<div class="row"><div><div class="nm">' + SCENE_NAMES[k] + '</div><small>' + (SCENE_DESCS[k] || '') + '</small></div>' +
+        (owned
+          ? '<button class="btn ' + (SCENE === k ? 'gold' : '') + '" data-bg="' + k + '" type="button">' + (SCENE === k ? '使用中' : '换上') + '</button>'
+          : '<button class="btn gold" data-buybg="' + k + '" type="button">' + BG_PRICES[k] + ' 雪王币</button>') +
+        '</div>';
     });
-    html += '</div><button class="btn block" id="bgClose" type="button">好了</button>';
+    html += '<button class="btn block" id="bgClose" type="button">好了</button>';
     openSheet('🖼 换背景', html);
     $('bgClose').onclick = closeSheet;
     $('sheetBody').querySelectorAll('[data-bg]').forEach(function (b) {
@@ -1032,7 +1085,6 @@
       };
     });
   }
-  $('bgBtn').onclick = showBg;
 
   function showMessages() {
     var id = '';
@@ -1305,11 +1357,28 @@
   })();
 
   // ---------- 初始化 ----------
+  function loadMyTree() {
+    var id = '';
+    try { var a = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]'); id = a.length ? a[a.length - 1].id : ''; } catch (e) { return; }
+    if (!id) return;
+    fetch('https://eqbutzdxkhcrtpvvszyr.supabase.co/functions/v1/tree', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC', Authorization: 'Bearer sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC' },
+      body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok) return;
+      MYTREE = res;
+      if (!S.scene && res.tree && res.tree.scene) setScene(res.tree.scene);
+      renderTree();
+    }).catch(function () {});
+  }
+
   paintCoin();
   renderTree();
   renderTreeBar();
   renderPets();
   applyFx();
+  loadMyTree();
 })();
 </script>
 </body>
