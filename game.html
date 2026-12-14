@@ -322,6 +322,17 @@
   .bag-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .btn[disabled] { opacity: .35; }
 
+
+  /* ===== V1.2.x：装扮图片卡片 ===== */
+  .diy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
+  .diy-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #f3f7fa; cursor: pointer; }
+  .diy-opt.is-on { border-color: rgba(245,207,143,.7); box-shadow: inset 0 0 0 1px rgba(245,207,143,.4); }
+  .diy-opt b { font-size: 11.5px; font-weight: 600; text-align: center; line-height: 1.2; }
+  .diy-opt small { font-size: 10px; color: #9db4c8; }
+  .diy-opt.diy-lock { opacity: .4; }
+  .diy-thumb { width: 100%; height: 62px; display: flex; align-items: center; justify-content: center; }
+  .diy-thumb svg { width: 100%; height: 62px; display: block; }
+
 </style>
 </head>
 <body>
@@ -714,32 +725,63 @@
     toast('♻️ 重生成功！阶级 ' + S.tier + '（宠物加成 +' + (S.tier * 10) + '%）');
   }
 
+  function treeThumb(style, color, garland, uid) {
+    var inner = window.xmasTreeSvg ? window.xmasTreeSvg(uid, style, color, garland) : '';
+    return '<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+  }
+
+  function topThumb(k, uid) {
+    var H = window.xmasHats || {};
+    if (!H[k]) return '';
+    if (H[k].shape === 'hat') {
+      return '<svg viewBox="30 84 244 200" xmlns="http://www.w3.org/2000/svg">' + window.xmasHatSvg(k, uid) + '</svg>';
+    }
+    var html = '';
+    try { html = window.xmasTopperHtml(k, uid, false) || window.xmasBowDecoHtml(k, false) || ''; } catch (e) { html = ''; }
+    var m = html.match(/<svg[\s\S]*?<\/svg>/);
+    return m ? m[0] : '';
+  }
+
   function showDiy() {
-    var html = '<p class="desc">树形（高矮胖瘦）免费换；树色由树种子决定（每种树颜色独一无二）；彩带要用雪王币解锁。</p>';
-    html += '<div class="shop-h">树形（免费）</div><div class="tb-row">';
-    Object.keys(TREE_STYLES).forEach(function (k) {
-      html += '<button class="btn ' + (S.treeStyle === k ? 'gold' : '') + '" data-diy="style:' + k + '" type="button">' + TREE_STYLES[k] + '</button>';
+    var html = '<p class="desc">点图就能换。树形免费；彩带 / 树顶用雪王币解锁；树色跟着种子走。</p>';
+
+    html += '<div class="shop-h">树形（免费）</div><div class="diy-grid">';
+    Object.keys(TREE_STYLES).forEach(function (k, i) {
+      html += '<button class="diy-opt' + (S.treeStyle === k ? ' is-on' : '') + '" data-diy="style:' + k + '" type="button">' +
+        '<span class="diy-thumb">' + treeThumb(k, S.treeColor, S.treeGarland, 'ts' + i) + '</span><b>' + TREE_STYLES[k] + '</b></button>';
     });
-    html += '</div><div class="shop-h">彩带</div><div class="tb-row">';
-    Object.keys(TREE_GARLANDS).forEach(function (k) {
+    html += '</div>';
+
+    html += '<div class="shop-h">彩带</div><div class="diy-grid">';
+    Object.keys(TREE_GARLANDS).forEach(function (k, i) {
       var owned = ownGarland(k);
-      html += '<button class="btn ' + (S.treeGarland === k ? 'gold' : '') + '" data-' + (owned ? 'diy="garland:' + k + '"' : 'buygarland="' + k + '"') + ' type="button">' + TREE_GARLANDS[k] + (owned ? '' : ' · ' + (GARLAND_PRICES[k] || 0) + '币') + '</button>';
+      html += '<button class="diy-opt' + (S.treeGarland === k ? ' is-on' : '') + '" data-' + (owned ? 'diy="garland:' + k + '"' : 'buygarland="' + k + '"') + ' type="button">' +
+        '<span class="diy-thumb">' + treeThumb(S.treeStyle, S.treeColor, k, 'tg' + i) + '</span><b>' + TREE_GARLANDS[k] + '</b>' +
+        (owned ? '' : '<small>' + (GARLAND_PRICES[k] || 0) + ' 雪王币</small>') + '</button>';
     });
-    html += '</div><div class="shop-h">🌱 树种子（阶级解锁）</div><div class="tb-row">';
-    SEEDS.forEach(function (sd) {
+    html += '</div>';
+
+    html += '<div class="shop-h">🌱 树种子（阶级解锁）</div><div class="diy-grid">';
+    SEEDS.forEach(function (sd, i) {
       if ((S.tier || 0) >= sd.tier) {
-        html += '<button class="btn ' + (S.seed === sd.id ? 'gold' : '') + '" data-seed="' + sd.id + '" type="button">' + sd.name + '</button>';
+        html += '<button class="diy-opt' + (S.seed === sd.id ? ' is-on' : '') + '" data-seed="' + sd.id + '" type="button">' +
+          '<span class="diy-thumb">' + treeThumb(sd.style, sd.color, S.treeGarland, 'sd' + i) + '</span><b>' + sd.name + '</b></button>';
       } else {
-        html += '<button class="btn" type="button" disabled>🔒 ' + sd.name + ' · 阶级' + sd.tier + '</button>';
+        html += '<button class="diy-opt diy-lock" type="button" disabled><span class="diy-thumb">' + treeThumb(sd.style, sd.color, S.treeGarland, 'sd' + i) + '</span><b>🔒 ' + sd.name + '</b><small>阶级 ' + sd.tier + ' 解锁</small></button>';
       }
     });
-    html += '</div><div class="shop-h">树顶饰品（头上的）</div><div class="tb-row">';
-    Object.keys(window.xmasHats || {}).forEach(function (k) {
+    html += '</div>';
+
+    html += '<div class="shop-h">树顶饰品</div><div class="diy-grid">';
+    Object.keys(window.xmasHats || {}).forEach(function (k, i) {
       var owned = ownTop(k);
       var nm = window.xmasHats[k].name;
-      html += '<button class="btn ' + (S.treeTop === k ? 'gold' : '') + '" data-' + (owned ? 'diy="top:' + k + '"' : 'buytop="' + k + '"') + ' type="button">' + nm + (owned ? '' : ' · ' + TOP_PRICES[k] + '币') + '</button>';
+      html += '<button class="diy-opt' + (S.treeTop === k ? ' is-on' : '') + '" data-' + (owned ? 'diy="top:' + k + '"' : 'buytop="' + k + '"') + ' type="button">' +
+        '<span class="diy-thumb">' + topThumb(k, 'tt' + i) + '</span><b>' + nm + '</b>' +
+        (owned ? '' : '<small>' + TOP_PRICES[k] + ' 雪王币</small>') + '</button>';
     });
-    html += '</div><button class="btn block" id="diyClose" type="button">好了</button>';
+    html += '</div>';
+    html += '<button class="btn block" id="diyClose" type="button">好了</button>';
     openSheet('🎨 装扮圣诞树', html);
     $('diyClose').onclick = closeSheet;
     $('sheetBody').querySelectorAll('[data-diy]').forEach(function (b) {
@@ -780,7 +822,6 @@
       };
     });
   }
-
   // ---------- 宠物 ----------
   var SNOWMAN_SVG = '<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">' +
     '<ellipse cx="60" cy="128" rx="32" ry="6" fill="rgba(0,0,0,.25)"/>' +
