@@ -1462,6 +1462,13 @@
   };
 
   var liveTimer = null;
+  var syncHoldUntil = 0;
+
+  // 刚在本地改完，先屏蔽轮询一会儿（否则服务器还没写完，轮询读到的旧值会把界面拉回去）
+  function holdSync(ms) {
+    var until = Date.now() + (ms || 6000);
+    if (until > syncHoldUntil) syncHoldUntil = until;
+  }
 
   function stopLiveSync() {
     if (liveTimer) {
@@ -1476,6 +1483,7 @@
     if (!view.treeId || !view.payload || !view.payload.tree) return;
     liveTimer = setInterval(function () {
       if (document.hidden) return;
+      if (Date.now() < syncHoldUntil) return;
       Store.state(view.treeId)
         .then(function (res) {
           var t = res && res.tree;
@@ -1560,7 +1568,10 @@
       applyScene();
       closePanel();
       toast('背景换好了');
-      Store.setScene(tree.id, key).catch(function (err) {
+      holdSync(6000);
+      Store.setScene(tree.id, key).then(function () {
+        holdSync(1200);
+      }).catch(function (err) {
         if (view.payload && view.payload.tree) view.payload.tree.scene = prevScene;
         applyScene();
         toast(err.message || '换背景失败，已还原');
@@ -1695,7 +1706,10 @@
       repaintScene();
       closePanel();
       toast('换好了');
-      Store.setDiy(tree.id, payload).catch(function (err) {
+      holdSync(6000);
+      Store.setDiy(tree.id, payload).then(function () {
+        holdSync(1200);
+      }).catch(function (err) {
         Object.assign(view.payload.tree, prev);
         repaintScene();
         toast(err.message || '装扮失败，已还原');
@@ -1737,7 +1751,10 @@
       repaintScene();
       closePanel();
       toast('换好啦');
-      Store.setHat(tree.id, key).catch(function (err) {
+      holdSync(6000);
+      Store.setHat(tree.id, key).then(function () {
+        holdSync(1200);
+      }).catch(function (err) {
         view.payload.tree.hat = prevHat;
         repaintScene();
         toast(err.message || '换失败，已还原');
@@ -1983,6 +2000,15 @@
   }
 
   // 保存一张「扫码入口」卡片：树 + 树上真实挂着的礼物 + 二维码
+  function svgToImage(svg) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
   function saveShareCard(url) {
     var payload = view.payload;
     var tree = payload ? payload.tree : null;
@@ -2090,7 +2116,7 @@
       else ctx.rect(x, y, w, h);
     }
 
-    function finish(img) {
+    function finish(img, artImgs) {
       // ---------- 树（直接画页面上的 SVG）----------
       if (img) {
         ctx.drawImage(img, treeX, treeY, treeW, treeH);
@@ -2169,21 +2195,28 @@
         ctx.restore();
       }
 
-      // ---------- 树上真实挂着的礼物 ----------
+      // ---------- 树上真实挂着的礼物（卡通 SVG 贴纸）----------
       var shown = orns.slice(0, 11);
       for (var oi = 0; oi < shown.length; oi++) {
         var slot = SLOT_MAP[oi] || [50, 60];
         var ox = stageX + (slot[0] / 100) * stageW;
         var oy = stageY + (slot[1] / 100) * stageH;
-        var info = Store.ornamentOf(shown[oi].key) || { emoji: '🎁' };
+        var okey = shown[oi].key || shown[oi].ornament;
+        var info = Store.ornamentOf(okey) || { emoji: '🎁' };
+        var artImg = artImgs && artImgs[okey];
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
         ctx.shadowBlur = 10;
         ctx.shadowOffsetY = 4;
-        ctx.font = '40px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(info.emoji, ox, oy);
+        if (artImg) {
+          var osz = 62;
+          ctx.drawImage(artImg, ox - osz / 2, oy - osz / 2 - 4, osz, osz);
+        } else {
+          ctx.font = '40px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+          ctx.fillText(info.emoji, ox, oy);
+        }
         ctx.restore();
       }
       ctx.textBaseline = 'alphabetic';
@@ -2272,12 +2305,23 @@
       }
     }
 
-    var img = new Image();
-    img.onload = function () { finish(img); };
-    img.onerror = function () { finish(null); };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      cardTreeSvg((tree && tree.hat) || 'classic', tree && tree.treeStyle, tree && tree.treeColor, tree && tree.garland)
-    );
+    var artUsed = {};
+    orns.slice(0, 11).forEach(function (o) {
+      var k = o.key || o.ornament;
+      if ((window.ORNAMENT_ART || {})[k]) artUsed[k] = true;
+    });
+    var artJobs = Object.keys(artUsed).map(function (k) {
+      return svgToImage(window.ORNAMENT_ART[k]).then(function (im) { return { key: k, img: im }; });
+    });
+
+    Promise.all([
+      svgToImage(cardTreeSvg((tree && tree.hat) || 'classic', tree && tree.treeStyle, tree && tree.treeColor, tree && tree.garland)),
+      Promise.all(artJobs)
+    ]).then(function (res) {
+      var artImgs = {};
+      (res[1] || []).forEach(function (r) { if (r && r.img) artImgs[r.key] = r.img; });
+      finish(res[0], artImgs);
+    });
   }
 
   // ------------------------------------------------------------ 数据

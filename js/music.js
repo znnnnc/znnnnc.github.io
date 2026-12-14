@@ -89,34 +89,44 @@
     }
   }
 
+  // 两个 <audio> 轮着用：一个在放，另一个提前把下一首载进来 → 放完直接接力，不空档
+  var spare = null;
+
+  function bindAudio(el) {
+    el.addEventListener('play', function () {
+      if (el !== audio) return;
+      playing = true;
+      emit();
+    });
+    el.addEventListener('playing', function () {
+      if (el !== audio) return;
+      playing = true;
+      emit();
+    });
+    el.addEventListener('pause', function () {
+      if (el !== audio) return;
+      playing = false;
+      emit();
+    });
+    el.addEventListener('ended', function () {
+      if (el !== audio) return;
+      onEnded();
+    });
+    el.addEventListener('error', function () {
+      if (el !== audio) return;
+      playing = false;
+      emit();
+    });
+  }
+
   function ensureAudio() {
     if (!supported || audio) return;
     audio = new Audio();
-    audio.preload = 'none';
-    audio.addEventListener('play', function () {
-      playing = true;
-      emit();
-    });
-    audio.addEventListener('pause', function () {
-      playing = false;
-      emit();
-    });
-    audio.addEventListener('ended', function () {
-      playing = false;
-      // 放完自动下一首
-      var i = (trackIndex + 1) % allTracks.length;
-      setTrack(allTracks[i].id).then(function () {
-        return play();
-      }).catch(function () {});
-    });
-    audio.addEventListener('error', function () {
-      playing = false;
-      emit();
-    });
-    audio.addEventListener('playing', function () {
-      playing = true;
-      emit();
-    });
+    spare = new Audio();
+    audio.preload = 'auto';
+    spare.preload = 'auto';
+    bindAudio(audio);
+    bindAudio(spare);
   }
 
   function setSrc(t) {
@@ -127,6 +137,55 @@
     audio.pause();
     audio.src = t.src;
     audio.load();
+  }
+
+  // 把下一首悄悄塞进备用播放器（不发声）
+  function preloadNext() {
+    ensureAudio();
+    if (!spare || !allTracks.length) return;
+    var next = allTracks[(trackIndex + 1) % allTracks.length];
+    if (!next || next.src === currentSrc) return;
+    if (spare.getAttribute('data-preload') === next.src) return;
+    spare.setAttribute('data-preload', next.src);
+    try {
+      spare.src = next.src;
+      spare.load();
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function onEnded() {
+    if (!allTracks.length) return;
+    var nextIdx = (trackIndex + 1) % allTracks.length;
+    var next = allTracks[nextIdx];
+    var pre = spare;
+
+    // 备用播放器已经预载好下一首 → 直接换过来播，不用等网络
+    if (pre && pre.getAttribute('data-preload') === next.src && pre.readyState >= 2) {
+      var old = audio;
+      try { old.pause(); } catch (e) { /* ignore */ }
+      audio = pre;
+      spare = old;
+      trackIndex = nextIdx;
+      currentSrc = next.src;
+      saveTrack();
+      try { audio.currentTime = 0; } catch (e) { /* ignore */ }
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+      playing = true;
+      wantPlaying = true;
+      emit();
+      preloadNext();
+      return;
+    }
+
+    // 没预载成功 → 走老路：切到下一首再播
+    trackIndex = nextIdx;
+    currentSrc = '';
+    saveTrack();
+    emit();
+    play().then(preloadNext);
   }
 
   function play() {
@@ -147,6 +206,7 @@
         muted = false;
         saveMuted();
         emit();
+        preloadNext();
         return true;
       }).catch(function () {
         playing = false;
@@ -159,6 +219,7 @@
     muted = false;
     saveMuted();
     emit();
+    preloadNext();
     return Promise.resolve(true);
   }
 
