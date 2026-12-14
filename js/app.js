@@ -29,6 +29,7 @@
     gold: { name: '金色王冠', body: '#f0c069', body2: '#c08c35', pom: '#fff8e6', shape: 'hat' },
     star: { name: '顶一颗星星', body: '#f7cf7a', body2: '#d99c33', pom: '#fff3c9', shape: 'star' },
     bow: { name: '蝴蝶结', body: '#e05a6b', body2: '#a32f42', pom: '#ffe9ee', shape: 'bow' },
+    heart: { name: '爱心', body: '#f28ba3', body2: '#d15d7a', pom: '#fff0f4', shape: 'heart' },
     halo: { name: '天使光环', body: '#ffe9a8', body2: '#e8c059', pom: '#fff6d8', shape: 'halo' },
     flake: { name: '雪花顶', body: '#dff2ff', body2: '#9fd0e8', pom: '#ffffff', shape: 'flake' },
     spire: { name: '金色尖顶', body: '#ffe0a0', body2: '#c99733', pom: '#fff6d8', shape: 'spire' },
@@ -418,6 +419,21 @@
       );
     }
 
+    if (h.shape === 'heart') {
+      return (
+        '<div class="topper topper-heart"' + act + ' title="' + title + '">' +
+        '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><linearGradient id="ht' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#ffb0c4"/><stop offset="100%" stop-color="#e46b8a"/>' +
+        '</linearGradient></defs>' +
+        '<path d="M50 92 Q8 62 14 32 q6 -20 36 -6 q30 -14 36 6 q6 30 -36 60 Z" fill="url(#ht' + uid + ')" stroke="#fff" stroke-width="3"/>' +
+        '<circle cx="38" cy="40" r="3" fill="#7a2a44"/><circle cx="62" cy="40" r="3" fill="#7a2a44"/>' +
+        '<path d="M42 52 q8 6 16 0" stroke="#7a2a44" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+        '</svg>' +
+        '</div>'
+      );
+    }
+
     if (h.shape === 'halo') {
       return (
         '<div class="topper topper-halo"' + act + ' title="' + title + '">' +
@@ -575,9 +591,11 @@
         var real = !!o.id;
         var mid = real ? ' data-mid="' + esc(o.id) + '"' : '';
         var act = real ? ' data-act="open-message"' : '';
+        var art = (window.ORNAMENT_ART || {})[o.key || o.ornament];
         return (
           '<span class="orn orn-shape-' + info.shape + '" style="left:' + slot[0] + '%;top:' + slot[1] + '%;animation-delay:' + (i * 0.15).toFixed(2) + 's"' + mid + act + ' title="' + (real ? '点一下看看' : '你即将挂上的礼物') + '">' +
-          '<b class="orn-ball"><span>' + info.emoji + '</span></b>' +
+          '<b class="orn-ball' + (art ? ' orn-art' : '') + '">' + (art || ('<span>' + info.emoji + '</span>')) + '</b>' +
+          (o.name ? '<em class="orn-name">' + esc(o.name) + '</em>' : '') +
           '</span>'
         );
       })
@@ -809,7 +827,7 @@
       var on = f.ornament === o.key ? ' is-on' : '';
       return (
         '<button class="orn-opt orn-shape-' + o.shape + on + '" data-act="orn" data-orn="' + o.key + '" type="button" title="' + o.name + '">' +
-        '<span class="orn-opt-emoji">' + o.emoji + '</span>' +
+        '<span class="orn-opt-emoji">' + ((window.ORNAMENT_ART || {})[o.key] || o.emoji) + '</span>' +
         '<span class="orn-opt-name">' + o.name + '</span>' +
         '</button>'
       );
@@ -1206,7 +1224,7 @@
         return (
           '<button class="hat-opt' + (key === state.hat ? ' is-on' : '') + '" data-hat="' + key + '" type="button">' +
           '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
-          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : h.shape === 'halo' ? '◎' : h.shape === 'flake' ? '❄' : h.shape === 'spire' ? '▲' : '') + '</span>' +
+          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : h.shape === 'halo' ? '◎' : h.shape === 'heart' ? '♥' : h.shape === 'flake' ? '❄' : h.shape === 'spire' ? '▲' : '') + '</span>' +
           '<span class="hat-name">' + h.name + '</span></button>'
         );
       })
@@ -1917,6 +1935,12 @@
       var bty = (0.30 * (400 / 0.74)) - 0.14 * (400 / 0.74);
       body += '<g transform="translate(' + btx.toFixed(2) + ',' + bty.toFixed(2) + ') scale(' + sBow.toFixed(5) + ')">' +
         bowSvgBody() + '</g>';
+    } else if (h.shape === 'heart') {
+      body += '<g transform="translate(133.5,4.3) scale(0.53)">' +
+        '<path d="M50 92 Q8 62 14 32 q6 -20 36 -6 q30 -14 36 6 q6 30 -36 60 Z" fill="#f28ba3" stroke="#fff" stroke-width="3"/>' +
+        '<circle cx="38" cy="40" r="3" fill="#7a2a44"/><circle cx="62" cy="40" r="3" fill="#7a2a44"/>' +
+        '<path d="M42 52 q8 6 16 0" stroke="#7a2a44" stroke-width="2.5" fill="none"/>' +
+        '</g>';
     } else if (h.shape === 'star') {
       var sStar = 53 / 100;
       body += '<g transform="translate(133.5,4.3) scale(' + sStar.toFixed(5) + ')">' + starTopperSvg(uid) + '</g>';

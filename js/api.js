@@ -47,7 +47,9 @@
     { key: 'dove', name: '和平鸽', emoji: '🕊️', shape: 'ball' },
     { key: 'cupcake', name: '纸杯蛋糕', emoji: '🧁', shape: 'ball' },
     { key: 'chestnut', name: '栗子', emoji: '🌰', shape: 'ball' },
-    { key: 'chime', name: '风铃', emoji: '🎐', shape: 'ball' }
+    { key: 'chime', name: '风铃', emoji: '🎐', shape: 'ball' },
+    { key: 'cat', name: '圣诞猫', emoji: '🐱', shape: 'ball' },
+    { key: 'heart', name: '爱心', emoji: '💗', shape: 'ball' }
   ];
   var ORNAMENT_MAP = {};
   ORNAMENT_LIST.forEach(function (o) {
