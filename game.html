@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>圣诞奇妙夜 · V1.1 测试版</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #050d16; color: #f3f7fa; overflow: hidden;
+    user-select: none;
+  }
+  #app { height: 100%; display: flex; flex-direction: column; position: relative; }
+
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; z-index: 5;
+    background: linear-gradient(180deg, rgba(4,12,20,.9), rgba(4,12,20,0));
+  }
+  .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
+  .brand small { font-size: 10px; color: #9db4c8; font-weight: 400; margin-left: 4px; }
+  .coin { font-size: 13px; color: #ffe4a8; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12); padding: 5px 10px; border-radius: 999px; }
+  .coin b { font-size: 15px; }
+
+  /* ---------- 场景 ---------- */
+  .scene {
+    position: absolute; inset: 0; z-index: 1; overflow: hidden;
+    background: linear-gradient(180deg, #071d33 0%, #0c2c44 55%, #163b52 100%);
+  }
+  .scene .stars {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 20%, #fff, transparent),
+      radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 85% 30%, #fff, transparent),
+      radial-gradient(1px 1px at 35% 10%, #fff, transparent),
+      radial-gradient(1.4px 1.4px at 55% 28%, #fff, transparent),
+      radial-gradient(1px 1px at 10% 40%, #fff, transparent);
+    opacity: .8;
+  }
+  .scene .moon {
+    position: absolute; right: 16%; top: 8%;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: #f7ecc8; box-shadow: 0 0 30px rgba(247,236,200,.5);
+  }
+  .scene .ground {
+    position: absolute; left: -10%; right: -10%; bottom: -4%;
+    height: 26%; border-radius: 50% 50% 0 0;
+    background: linear-gradient(180deg, #dff2ff 0%, #a9cfe4 70%, #6f9db7 100%);
+  }
+  .tree {
+    position: absolute; left: 50%; bottom: 10%; width: 70%; max-width: 320px;
+    transform: translateX(-50%);
+  }
+  .tree svg { width: 100%; height: auto; display: block; }
+
+  #entryBtn {
+    position: absolute; left: 7%; bottom: 17%;
+    border: 1px solid rgba(255,255,255,.35); border-radius: 16px;
+    background: rgba(20,40,60,.85); color: #fff; font-size: 13px;
+    padding: 8px 12px; cursor: pointer;
+  }
+  #entryBtn:active { transform: scale(.96); }
+  #toggleScene {
+    position: absolute; right: 7%; bottom: 17%;
+    border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
+    background: rgba(20,40,60,.7); color: #cfe3f5; font-size: 12px;
+    padding: 6px 10px; cursor: pointer;
+  }
+  .snowman {
+    position: absolute; left: 12%; bottom: 30%; width: 64px; text-align: center;
+    font-size: 11px; color: #dff2ff; text-shadow: 0 2px 6px #000;
+  }
+  .snowman .face { font-size: 44px; line-height: 1; display: block; }
+
+  /* 室内（壁炉）模式 */
+  .scene.inside { background: linear-gradient(180deg, #2b1a10 0%, #1d120b 60%, #150c07 100%); }
+  .scene.inside .stars, .scene.inside .moon, .scene.inside .ground { display: none; }
+  #fireplaceBtn {
+    display: none; position: absolute; left: 7%; bottom: 17%;
+    border: 1px solid rgba(255,200,120,.45); border-radius: 18px;
+    background: radial-gradient(circle at 50% 30%, #6a3a18, #2a160b);
+    color: #ffe1b0; font-size: 15px; padding: 12px 14px; cursor: pointer;
+  }
+  .scene.inside #fireplaceBtn { display: block; }
+  .scene.inside #entryBtn { display: none; }
+
+  /* 特效 */
+  .fx-aurora::before {
+    content: ''; position: absolute; inset: 0 0 30% 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(40% 55% at 30% 20%, rgba(64,220,160,.4), transparent 70%),
+      radial-gradient(35% 50% at 65% 15%, rgba(130,120,255,.3), transparent 72%);
+    filter: blur(18px);
+    animation: auroraMove 8s ease-in-out infinite alternate;
+  }
+  @keyframes auroraMove { from { transform: translateX(-4%) } to { transform: translateX(4%) } }
+
+  .meteor {
+    position: absolute; top: -10%; left: 60%; width: 2px; height: 90px;
+    background: linear-gradient(180deg, transparent, #fff);
+    transform: rotate(30deg); opacity: 0; pointer-events: none;
+    animation: meteorFall 2.4s linear infinite;
+  }
+  @keyframes meteorFall {
+    0% { opacity: 0; transform: translate(0,0) rotate(30deg); }
+    10% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-40vw, 46vh) rotate(30deg); }
+  }
+  .fw {
+    position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    pointer-events: none; animation: fwBurst .9s ease-out forwards;
+  }
+  @keyframes fwBurst {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
+  }
+
+  /* ---------- 底部按钮 / sheet ---------- */
+  .sheet {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(2,7,12,.72);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .sheet.hidden { display: none; }
+  .sheet-card {
+    width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
+    background: linear-gradient(180deg,#0e2233,#081420);
+    border-radius: 24px 24px 0 0; border: 1px solid rgba(255,255,255,.12);
+    padding: 18px 18px 26px;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-title { font-size: 17px; font-weight: 700; }
+  .sheet-close { background: rgba(255,255,255,.08); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+  .desc { font-size: 12px; color: #9db4c8; line-height: 1.7; margin: 4px 0 12px; }
+
+  .hub-btn {
+    display: block; width: 100%; text-align: left; margin: 8px 0;
+    padding: 14px 14px; border-radius: 16px; font-size: 15px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #f3f7fa;
+    cursor: pointer;
+  }
+  .hub-btn:active { transform: scale(.985); }
+  .hub-btn small { display: block; font-size: 11px; color: #93a9bc; margin-top: 2px; }
+
+  .btn {
+    border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07);
+    color: #f3f7fa; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer;
+  }
+  .btn.gold { background: linear-gradient(135deg,#f7dda8,#e8b96e); color: #06231a; border: none; font-weight: 700; }
+  .btn.block { display: block; width: 100%; margin-top: 8px; }
+  .btn[disabled] { opacity: .45; }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .row .nm { font-size: 14px; }
+  .row small { color: #9db4c8; font-size: 11px; }
+
+  /* 盲盒结果 */
+  .reward {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px; border-radius: 16px; margin-top: 10px;
+    background: rgba(245,207,143,.1); border: 1px solid rgba(245,207,143,.45);
+  }
+  .reward svg { width: 46px; height: 46px; }
+  .reward .big { font-size: 30px; }
+
+  /* 接礼物游戏 */
+  .catchgame { position: fixed; inset: 0; z-index: 80; background: linear-gradient(180deg,#04101c,#0a2233 70%, #0f3145); }
+  .catchgame.hidden { display: none; }
+  #catchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .catch-hud { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-size: 15px; color: #ffe4a8; z-index: 2; }
+  .catch-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3; background: rgba(2,8,14,.78); }
+  .catch-over.hidden { display: none; }
+  .catch-over h2 { font-size: 22px; margin: 0 0 6px; }
+  .catch-over p { font-size: 14px; color: #cfe3f5; margin: 0 0 18px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%);
+    background: rgba(16,28,40,.96); border: 1px solid rgba(255,255,255,.15);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 120;
+    animation: toastIn .2s ease both;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1 测试版</small></div>
+    <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
+  </header>
+
+  <main class="scene" id="scene">
+    <div class="stars"></div>
+    <div class="moon"></div>
+    <div class="ground"></div>
+
+    <div class="tree">
+      <svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="tg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3fae83"/><stop offset="100%" stop-color="#237a5b"/></linearGradient>
+          <linearGradient id="tg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#358f6c"/><stop offset="100%" stop-color="#1d6a4f"/></linearGradient>
+        </defs>
+        <ellipse cx="100" cy="250" rx="56" ry="8" fill="rgba(0,0,0,.35)"/>
+        <rect x="93" y="222" width="14" height="30" fill="#6b4630"/>
+        <polygon points="100,16 128,72 72,72" fill="url(#tg1)"/>
+        <polygon points="100,52 140,120 60,120" fill="url(#tg2)"/>
+        <polygon points="100,96 150,168 50,168" fill="url(#tg1)"/>
+        <polygon points="100,140 162,220 38,220" fill="url(#tg2)"/>
+        <polygon points="100,178 172,244 28,244" fill="url(#tg1)"/>
+        <polygon points="100,8 108,26 88,26" fill="#ffd980"/>
+        <circle cx="108" cy="34" r="4" fill="#ffe4a8"/>
+        <g fill="#ffd980"><circle cx="86" cy="100" r="3"/><circle cx="120" cy="130" r="3"/><circle cx="70" cy="180" r="3"/><circle cx="130" cy="200" r="3"/></g>
+      </svg>
+    </div>
+
+    <div class="snowman" id="snowman" style="display:none"><span class="face">⛄</span>小雪人</div>
+
+    <button id="entryBtn" type="button">🏠 雪屋</button>
+    <button id="toggleScene" type="button">进屋看看</button>
+    <button id="fireplaceBtn" type="button">🔥 壁炉</button>
+  </main>
+
+  <div class="sheet hidden" id="sheet">
+    <div class="sheet-card">
+      <div class="sheet-head"><span class="sheet-title" id="sheetTitle"></span>
+        <button class="sheet-close" id="sheetClose" type="button">✕</button></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div class="catchgame hidden" id="catchGame">
+    <canvas id="catchCanvas"></canvas>
+    <div class="catch-hud" id="catchHud"></div>
+    <div class="catch-over hidden" id="catchOver">
+      <h2 id="catchRes"></h2>
+      <p id="catchSub"></p>
+      <button class="btn gold" id="catchAgain" type="button">再来一局</button>
+      <button class="btn" id="catchExit" type="button" style="margin-top:8px">回雪屋</button>
+    </div>
+  </div>
+</div>
+
+<script src="./js/ornaments-art.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LS = 'xmas_v11_state';
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], inside: false };
+
+  try {
+    var raw = localStorage.getItem(LS);
+    if (raw) {
+      var d = JSON.parse(raw);
+      Object.keys(S).forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+    }
+  } catch (e) { /* ignore */ }
+
+  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(msg) {
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1800);
+  }
+
+  function paint() {
+    $('coin').textContent = S.coins;
+    $('scene').classList.toggle('inside', !!S.inside);
+    $('snowman').style.display = S.pets.indexOf('snowman') >= 0 ? '' : 'none';
+    $('scene').classList.toggle('fx-aurora', S.fx.indexOf('aurora') >= 0 && S.fxOn.indexOf('aurora') >= 0);
+    var meteors = document.querySelectorAll('.meteor');
+    Array.prototype.forEach.call(meteors, function (m) {
+      m.style.display = (S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0) ? '' : 'none';
+    });
+    $('toggleScene').textContent = S.inside ? '出门看看' : '进屋看看';
+  }
+
+  // ---------------- sheet ----------------
+  function openSheet(title, html) {
+    $('sheetTitle').textContent = title;
+    $('sheetBody').innerHTML = html;
+    $('sheet').classList.remove('hidden');
+  }
+  function closeSheet() { $('sheet').classList.add('hidden'); }
+  $('sheetClose').onclick = closeSheet;
+  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+
+  function showHub() {
+    var where = S.inside ? '壁炉边' : '雪屋里';
+    openSheet(where,
+      '<p class="desc">这里是圣诞小镇的雪屋。玩小游戏赚雪王币，开盲盒、养伙伴、放特效。</p>' +
+      '<button class="hub-btn" data-hub="catch" type="button">🎮 接礼物 <small>玩一局，赚雪王币</small></button>' +
+      '<button class="hub-btn" data-hub="box" type="button">🎁 开盲盒 <small>抽挂饰 · 伙伴 · 特效（50 雪王币）</small></button>' +
+      '<button class="hub-btn" data-hub="pet" type="button">⛄ 伙伴 <small>小雪人，帮你多赚 20% 雪王币</small></button>' +
+      '<button class="hub-btn" data-hub="fx" type="button">✨ 特效 <small>烟花 · 极光 · 流星雨</small></button>' +
+      '<p class="desc" style="margin-top:14px">测试版存档只在这台设备。<button class="btn" id="resetBtn" type="button" style="padding:4px 8px;font-size:11px;margin-left:6px">重置存档</button></p>'
+    );
+    $('sheetBody').querySelectorAll('[data-hub]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-hub');
+        if (k === 'catch') openCatch();
+        else if (k === 'box') showBox();
+        else if (k === 'pet') showPet();
+        else if (k === 'fx') showFx();
+      };
+    });
+    $('resetBtn').onclick = function () {
+      S.coins = 120; S.best = 0; S.pets = []; S.fx = []; S.fxOn = []; S.orns = [];
+      save(); paint(); showHub(); toast('已重置');
+    };
+  }
+
+  $('entryBtn').onclick = showHub;
+  $('fireplaceBtn').onclick = showHub;
+  $('toggleScene').onclick = function () { S.inside = !S.inside; save(); paint(); };
+
+  // ---------------- 盲盒 ----------------
+  var BOX_POOL = [
+    { kind: 'orn', id: 'orn', name: '随机挂饰', w: 55 },
+    { kind: 'orn', id: 'orn', name: '随机挂饰', w: 20 },
+    { kind: 'pet', id: 'snowman', name: '伙伴 · 小雪人', w: 10 },
+    { kind: 'fx', id: 'fireworks', name: '特效 · 烟花', w: 5 },
+    { kind: 'fx', id: 'aurora', name: '特效 · 极光', w: 5 },
+    { kind: 'fx', id: 'meteor', name: '特效 · 流星雨', w: 5 }
+  ];
+  var ORN_KEYS = ['cat', 'apple', 'candy', 'ginger', 'santa', 'deer', 'heart', 'bell', 'star', 'gift'];
+
+  function pickWeighted(pool) {
+    var total = 0; pool.forEach(function (p) { total += p.w; });
+    var r = Math.random() * total;
+    for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+
+  function showBox() {
+    openSheet('开盲盒',
+      '<p class="desc">花 50 雪王币开一个；会抽出挂饰、伙伴或特效。重复的会变成 20 雪王币。</p>' +
+      '<button class="btn gold block" id="boxBtn" type="button">开一个（50 雪王币）</button>' +
+      '<div id="boxOut"></div>' +
+      '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
+      '<button class="btn block" id="boxBack" type="button">回雪屋</button>'
+    );
+    $('boxBack').onclick = showHub;
+    $('boxBtn').onclick = function () {
+      if (S.coins < 50) return toast('雪王币不够，去玩接礼物吧');
+      S.coins -= 50;
+      var got = pickWeighted(BOX_POOL);
+      var out = '';
+      if (got.kind === 'orn') {
+        var key = ORN_KEYS[Math.floor(Math.random() * ORN_KEYS.length)];
+        if (S.orns.indexOf(key) >= 0) {
+          S.coins += 20;
+          out = '<div class="reward"><span class="big">🎁</span><div><b>重复的挂饰</b><br><small>返还 20 雪王币</small></div></div>';
+        } else {
+          S.orns.push(key);
+          var svg = (window.ORNAMENT_ART || {})[key] || '';
+          out = '<div class="reward">' + svg + '<div><b>挂饰 · 新收集！</b><br><small>已收集 ' + S.orns.length + ' 个</small></div></div>';
+        }
+      } else if (got.kind === 'pet') {
+        if (S.pets.indexOf(got.id) >= 0) {
+          S.coins += 20;
+          out = '<div class="reward"><span class="big">⛄</span><div><b>已经有小雪人了</b><br><small>返还 20 雪王币</small></div></div>';
+        } else {
+          S.pets.push(got.id);
+          out = '<div class="reward"><span class="big">⛄</span><div><b>获得伙伴 · 小雪人！</b><br><small>接礼物 雪王币 +20%</small></div></div>';
+        }
+      } else {
+        if (S.fx.indexOf(got.id) >= 0) {
+          S.coins += 20;
+          out = '<div class="reward"><span class="big">✨</span><div><b>重复的特效</b><br><small>返还 20 雪王币</small></div></div>';
+        } else {
+          S.fx.push(got.id);
+          if (S.fxOn.indexOf(got.id) < 0) S.fxOn.push(got.id);
+          out = '<div class="reward"><span class="big">✨</span><div><b>获得特效 · ' +
+            ({ fireworks: '烟花', aurora: '极光', meteor: '流星雨' }[got.id] || got.id) + '</b><br><small>已经打开了</small></div></div>';
+        }
+      }
+      save(); paint();
+      $('boxOut').innerHTML = out;
+      $('coin').textContent = S.coins;
+    };
+  }
+
+  // ---------------- 伙伴 ----------------
+  function showPet() {
+    var has = S.pets.indexOf('snowman') >= 0;
+    openSheet('伙伴',
+      '<p class="desc">伙伴会陪在圣诞树旁边，还有被动技能。</p>' +
+      '<div class="row"><div><div class="nm">⛄ 小雪人</div><small>技能：接礼物得到的雪王币 +20%</small></div>' +
+      (has ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已拥有</span>'
+           : '<button class="btn gold" id="buyPet" type="button">200 雪王币 解锁</button>') + '</div>' +
+      '<p class="desc">盲盒里也能抽到；抽到了就直接拥有。</p>' +
+      '<button class="btn block" id="petBack" type="button">回雪屋</button>'
+    );
+    $('petBack').onclick = showHub;
+    var b = $('buyPet');
+    if (b) b.onclick = function () {
+      if (S.coins < 200) return toast('雪王币不够');
+      S.coins -= 200; S.pets.push('snowman'); save(); paint(); showPet(); toast('小雪人来啦');
+    };
+  }
+
+  // ---------------- 特效 ----------------
+  var FX_NAMES = { fireworks: '烟花', aurora: '极光', meteor: '流星雨' };
+  var FX_DESC = { fireworks: '点一下放一把烟花', aurora: '头顶的极光', meteor: '有流星划过' };
+  function showFx() {
+    var html = '<p class="desc">买了可以随时开关；盲盒也能抽到。</p>';
+    ['fireworks', 'aurora', 'meteor'].forEach(function (k) {
+      var owned = S.fx.indexOf(k) >= 0;
+      var on = S.fxOn.indexOf(k) >= 0;
+      html += '<div class="row"><div><div class="nm">' + (k === 'fireworks' ? '🎆 ' : k === 'aurora' ? '🌌 ' : '🌠 ') + FX_NAMES[k] +
+        '</div><small>' + FX_DESC[k] + '</small></div>' +
+        (owned
+          ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
+          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">120 雪王币 解锁</button>') + '</div>';
+    });
+    html += '<button class="btn block" id="fxBack" type="button">回雪屋</button>';
+    openSheet('特效', html);
+    $('fxBack').onclick = showHub;
+    $('sheetBody').querySelectorAll('[data-fxtoggle]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-fxtoggle');
+        var i = S.fxOn.indexOf(k);
+        if (i >= 0) S.fxOn.splice(i, 1); else S.fxOn.push(k);
+        save(); paint(); showFx();
+        if (k === 'fireworks' && S.fxOn.indexOf(k) >= 0) fireworks();
+      };
+    });
+    $('sheetBody').querySelectorAll('[data-fxbuy]').forEach(function (b) {
+      b.onclick = function () {
+        if (S.coins < 120) return toast('雪王币不够');
+        var k = b.getAttribute('data-fxbuy');
+        S.coins -= 120; S.fx.push(k); if (S.fxOn.indexOf(k) < 0) S.fxOn.push(k);
+        save(); paint(); showFx(); toast('解锁了：' + FX_NAMES[k]);
+      };
+    });
+  }
+
+  function fireworks() {
+    var scene = $('scene');
+    for (var n = 0; n < 3; n++) {
+      setTimeout(function () {
+        var cx = 20 + Math.random() * 60, cy = 15 + Math.random() * 25;
+        var colors = ['#ffd980', '#ff8fa3', '#8fe3c0', '#9fc7ff'];
+        for (var i = 0; i < 18; i++) {
+          var d = document.createElement('i');
+          d.className = 'fw';
+          d.style.left = cx + '%'; d.style.top = cy + '%';
+          d.style.background = colors[i % colors.length];
+          var ang = (Math.PI * 2 * i) / 18;
+          d.style.setProperty('--dx', (Math.cos(ang) * 60).toFixed(0) + 'px');
+          d.style.setProperty('--dy', (Math.sin(ang) * 60).toFixed(0) + 'px');
+          scene.appendChild(d);
+          setTimeout(function (el) { return function () { el.remove(); }; }(d), 1000);
+        }
+      }, n * 300);
+    }
+  }
+
+  // ---------------- 接礼物 ----------------
+  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0 };
+  var ITEMS = [
+    ['🎁', 3], ['⭐', 2], ['🔔', 2], ['🍬', 1], ['🧦', 2], ['❄️', 1], ['🍭', 1], ['💣', -2]
+  ];
+
+  function openCatch() {
+    closeSheet();
+    $('catchOver').classList.add('hidden');
+    $('catchGame').classList.remove('hidden');
+    var cv = $('catchCanvas');
+    cv.width = window.innerWidth * (window.devicePixelRatio || 1);
+    cv.height = window.innerHeight * (window.devicePixelRatio || 1);
+    G.on = true; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0;
+    G.raf = requestAnimationFrame(loop);
+  }
+
+  function endCatch() {
+    G.on = false;
+    cancelAnimationFrame(G.raf);
+    var mult = S.pets.indexOf('snowman') >= 0 ? 1.2 : 1;
+    var gain = Math.max(0, Math.round(G.score * 3 * mult));
+    S.coins += gain;
+    if (G.score > S.best) S.best = G.score;
+    save(); paint();
+    $('catchRes').textContent = '这一局得了 ' + G.score + ' 分';
+    $('catchSub').textContent = '雪王币 +' + gain + (mult > 1 ? '（小雪人加成）' : '') + ' · 最高分 ' + S.best;
+    $('catchOver').classList.remove('hidden');
+  }
+
+  function loop(now) {
+    if (!G.on) return;
+    var dt = Math.min(0.05, (now - G.last) / 1000);
+    G.last = now;
+    G.t += dt;
+
+    if (G.t >= 30) return endCatch();
+
+    // spawn
+    G.spawnT -= dt;
+    if (G.spawnT <= 0) {
+      G.spawnT = G.spawnEvery - Math.min(0.3, G.t * 0.01);
+      var it = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+      G.items.push({ x: 0.08 + Math.random() * 0.84, y: -0.06, vy: 0.18 + Math.random() * 0.16 + G.t * 0.004, ch: it[0], pts: it[1] });
+    }
+
+    // move
+    for (var i = G.items.length - 1; i >= 0; i--) {
+      var it2 = G.items[i];
+      it2.y += it2.vy * dt;
+      if (it2.y > 0.82 && it2.y < 0.97 && Math.abs(it2.x - G.px) < 0.11) {
+        G.score += it2.pts;
+        G.items.splice(i, 1);
+        continue;
+      }
+      if (it2.y > 1.1) G.items.splice(i, 1);
+    }
+
+    draw();
+    $('catchHud').textContent = '⏱ ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒　⭐ ' + G.score + ' 分';
+    G.raf = requestAnimationFrame(loop);
+  }
+
+  function draw() {
+    var cv = $('catchCanvas');
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    var f = Math.max(16, Math.min(w, h) * 0.045);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = f + 'px sans-serif';
+    G.items.forEach(function (it) {
+      ctx.fillText(it.ch, it.x * w, it.y * h);
+    });
+    ctx.font = (f * 1.6) + 'px sans-serif';
+    ctx.fillText('🧺', G.px * w, 0.9 * h);
+  }
+
+  $('catchCanvas').addEventListener('pointermove', function (e) {
+    var r = $('catchCanvas').getBoundingClientRect();
+    G.px = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width));
+  });
+  $('catchCanvas').addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches[0]) {
+      var r = $('catchCanvas').getBoundingClientRect();
+      G.px = Math.max(0.08, Math.min(0.92, (e.touches[0].clientX - r.left) / r.width));
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  $('catchAgain').onclick = function () { $('catchOver').classList.add('hidden'); openCatch(); };
+  $('catchExit').onclick = function () {
+    G.on = false;
+    $('catchGame').classList.add('hidden');
+    showHub();
+  };
+
+  // 流星雨（用 DOM 节点）
+  (function () {
+    var sc = $('scene');
+    for (var i = 0; i < 3; i++) {
+      var m = document.createElement('i');
+      m.className = 'meteor';
+      m.style.left = (30 + i * 22) + '%';
+      m.style.animationDelay = (i * 0.7) + 's';
+      m.style.display = 'none';
+      sc.appendChild(m);
+    }
+  })();
+
+  paint();
+})();
+</script>
+</body>
+</html>
