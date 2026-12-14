@@ -179,17 +179,57 @@
   @keyframes smArmL { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
   @keyframes smArmR { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
 
+
+  /* ===== V1.1.6：返回 + 音乐按钮 ===== */
+  .hud { gap: 8px; }
+  .hud .brand { flex: 1; }
+  .hud-right { display: flex; align-items: center; gap: 8px; }
+  .round-btn {
+    width: 36px; height: 36px; border-radius: 50%; padding: 0;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08);
+    color: #f3f7fa; font-size: 16px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex: none;
+  }
+  .round-btn.on { background: rgba(245,207,143,.25); border-color: rgba(245,207,143,.55); color: #ffe4a8; }
+
+  /* 屋里和屋外的小差别：底部暖光 + 暗角 */
+  .scene-vignette {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(60% 40% at 50% 100%, rgba(255,170,110,.20), transparent 70%),
+      linear-gradient(180deg, rgba(0,0,0,.22), transparent 26%, transparent 72%, rgba(0,0,0,.26));
+  }
+
+  /* 室内版「极光」→ 彩灯串 */
+  .inside-lamps { display: none; position: absolute; top: 7%; left: 4%; right: 4%; z-index: 2; pointer-events: none; }
+  .inside-lamps i { flex: 1; max-width: 12px; height: 12px; border-radius: 50%; display: block; animation: lampTwinkle 1.6s ease-in-out infinite alternate; }
+  .scene.fx-lights .inside-lamps { display: flex; justify-content: space-between; }
+  @keyframes lampTwinkle { from { opacity: .25; transform: scale(.8); } to { opacity: 1; transform: scale(1.25); } }
+
+  /* 室内版「流星雨」→ 壁炉火星 / 烛光 */
+  .inside-embers { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .scene.fx-ember .inside-embers { display: block; }
+  .inside-embers i { position: absolute; bottom: 26%; width: 5px; height: 5px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 8px #ffb347; opacity: 0; animation: emberRise 5s linear infinite; }
+  @keyframes emberRise { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px); } }
+
 </style>
 </head>
 <body>
 <div id="app">
   <header class="hud">
+    <button id="backBtn" class="round-btn" type="button" aria-label="出去" title="出去">←</button>
     <div class="brand">🎄 圣诞奇妙夜 <small>V1.1</small></div>
-    <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
+    <div class="hud-right">
+      <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
+      <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
+    </div>
   </header>
 
   <main class="scene" id="scene">
     <div class="scene-art" id="sceneArt"></div>
+    <div class="scene-vignette"></div>
+    <div class="inside-lamps" id="insideLamps"></div>
+    <div class="inside-embers" id="insideEmbers"></div>
     <div class="ground"></div>
 
     <div class="tree-wrap">
@@ -254,6 +294,7 @@
   </div>
 </div>
 
+<script src="./js/music.js"></script>
 <script src="./js/scene-art.js"></script>
 <script src="./js/tree-art.js"></script>
 <script src="./js/ornaments-art.js"></script>
@@ -284,13 +325,56 @@
 
   // ---------- 背景 ----------
   var SCENE_KEYS = ['night', 'cabin', 'snow', 'aurora', 'village'];
+  var SCENE = 'night';
+
+  function setScene(key) {
+    if (SCENE_KEYS.indexOf(key) < 0) key = 'night';
+    SCENE = key;
+    var art = (window.xmasSceneArt || {})[key] || '';
+    $('sceneArt').innerHTML = art;
+    $('scene').classList.toggle('has-art', !!art);
+    $('scene').classList.toggle('is-cabin', key === 'cabin');
+    try { applyFx(); } catch (e) { /* ignore */ }
+  }
+
   (function applyScene() {
     var q = '';
     try { q = new URLSearchParams(location.search).get('scene') || ''; } catch (e) { /* ignore */ }
-    if (SCENE_KEYS.indexOf(q) < 0) q = 'night';
-    var art = (window.xmasSceneArt || {})[q] || '';
-    $('sceneArt').innerHTML = art;
-    $('scene').classList.toggle('has-art', !!art);
+    if (q) return setScene(q);
+    // 没带参数：读主站「我的树」的背景
+    try {
+      var mine = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]');
+      var id = mine.length ? mine[mine.length - 1].id : '';
+      if (!id) return setScene('night');
+      var url = 'https://eqbutzdxkhcrtpvvszyr.supabase.co';
+      var key2 = 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC';
+      fetch(url + '/functions/v1/tree', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key2, Authorization: 'Bearer ' + key2 },
+        body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        setScene((res && res.tree && res.tree.scene) || 'night');
+      }).catch(function () { setScene('night'); });
+    } catch (e) { setScene('night'); }
+  })();
+
+  (function addIndoorFx() {
+    var lamps = $('insideLamps'), embers = $('insideEmbers');
+    var cols = ['#ffd980', '#ff8fa3', '#8fe3c0', '#9fc7ff', '#ffb347', '#ffe4a8'];
+    for (var i = 0; i < 10; i++) {
+      var l = document.createElement('i');
+      l.style.background = cols[i % cols.length];
+      l.style.boxShadow = '0 0 10px ' + cols[i % cols.length];
+      l.style.animationDelay = (i * 0.16).toFixed(2) + 's';
+      lamps.appendChild(l);
+    }
+    for (var j = 0; j < 8; j++) {
+      var e2 = document.createElement('i');
+      e2.style.left = (10 + j * 11 + (j % 3) * 2) + '%';
+      e2.style.animationDelay = (j * 0.7).toFixed(1) + 's';
+      e2.style.animationDuration = (4 + (j % 3)) + 's';
+      embers.appendChild(e2);
+    }
   })();
 
   // ---------- 雪花 / 背景小装饰 ----------
@@ -582,11 +666,27 @@
   $('snowpileBtn').onclick = showShop;
 
   // ---------- 特效 ----------
+  var fwTimer = null;
+
+  function startFwLoop() {
+    if (fwTimer) return;
+    fwTimer = setInterval(function () { if (!document.hidden) fireworks(); }, 2200);
+  }
+  function stopFwLoop() { if (fwTimer) { clearInterval(fwTimer); fwTimer = null; } }
+
   function applyFx() {
-    $('scene').classList.toggle('fx-aurora', S.fx.indexOf('aurora') >= 0 && S.fxOn.indexOf('aurora') >= 0);
+    var sc = $('scene');
+    var indoor = SCENE === 'cabin';
+    var hasA = S.fx.indexOf('aurora') >= 0 && S.fxOn.indexOf('aurora') >= 0;
+    var hasM = S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0;
+    var hasF = S.fx.indexOf('fireworks') >= 0 && S.fxOn.indexOf('fireworks') >= 0;
+    sc.classList.toggle('fx-aurora', hasA && !indoor);
+    sc.classList.toggle('fx-lights', hasA && indoor);
+    sc.classList.toggle('fx-ember', hasM && indoor);
     Array.prototype.forEach.call(document.querySelectorAll('.meteor'), function (m) {
-      m.style.display = (S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0) ? '' : 'none';
+      m.style.display = (hasM && !indoor) ? '' : 'none';
     });
+    if (hasF) startFwLoop(); else stopFwLoop();
   }
 
   function fireworks() {
@@ -734,6 +834,30 @@
     $('catchGame').classList.add('hidden');
     showLevels();
   };
+
+  // ---------- 返回 & 音乐 ----------
+  $('backBtn').onclick = function () {
+    if (history.length > 1) history.back(); else window.location.href = './';
+  };
+
+  (function initMusic() {
+    if (!window.MusicBox) return;
+    var mb = $('musicBtn');
+    function paintMusic() {
+      var st = MusicBox.state();
+      mb.textContent = st.playing ? '🎵' : '🔇';
+      mb.classList.toggle('on', !!st.playing);
+    }
+    MusicBox.onChange(paintMusic);
+    mb.onclick = function () { MusicBox.toggle().then(paintMusic); };
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#musicBtn')) return;
+      var st = MusicBox.state();
+      if (!st.playing && !st.muted) MusicBox.tryAutoplay();
+    });
+    try { if (!MusicBox.isMuted()) MusicBox.tryAutoplay(); } catch (e) { /* ignore */ }
+    paintMusic();
+  })();
 
   // ---------- 初始化 ----------
   paintCoin();

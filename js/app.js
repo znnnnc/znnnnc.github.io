@@ -1548,6 +1548,58 @@
     el.setAttribute('aria-label', '雪屋');
   }
 
+  // ===== V1.1 特效：外面（非小屋）显示极光/流星；小屋里换成彩灯/烛光；烟花常驻 =====
+  var v11FwTimer = null;
+
+  function applyV11Fx(scene) {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem('xmas_v11_state') || '{}') || {}; } catch (e) { st = {}; }
+    var fx = st.fx || [], fxOn = st.fxOn || [];
+    function on(k) { return fx.indexOf(k) >= 0 && fxOn.indexOf(k) >= 0; }
+    var indoor = scene === 'cabin';
+    var b = document.body;
+    b.classList.toggle('v11-fx-aurora', on('aurora') && !indoor);
+    b.classList.toggle('v11-fx-lights', on('aurora') && indoor);
+    b.classList.toggle('v11-fx-meteor', on('meteor') && !indoor);
+    b.classList.toggle('v11-fx-ember', on('meteor') && indoor);
+    b.classList.toggle('v11-fx-fireworks', on('fireworks'));
+
+    var wrap = document.getElementById('v11Fx');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'v11Fx';
+      wrap.className = 'v11-fx';
+      var lamps = '';
+      for (var i = 0; i < 10; i++) lamps += '<i style="animation-delay:' + (i * 0.16).toFixed(2) + 's"></i>';
+      var embers = '';
+      for (var j = 0; j < 8; j++) embers += '<i style="left:' + (10 + j * 11) + '%;animation-delay:' + (j * 0.7).toFixed(1) + 's;animation-duration:' + (4 + (j % 3)) + 's"></i>';
+      wrap.innerHTML = '<i class="v11-meteor" style="left:30%"></i><i class="v11-meteor" style="left:52%;animation-delay:.7s"></i><i class="v11-meteor" style="left:74%;animation-delay:1.4s"></i>' +
+        '<div class="v11-lamps">' + lamps + '</div><div class="v11-embers">' + embers + '</div>';
+      document.body.appendChild(wrap);
+    }
+
+    if (on('fireworks')) {
+      if (!v11FwTimer) {
+        v11FwTimer = setInterval(function () {
+          var wr = document.getElementById('v11Fx');
+          if (!wr || document.hidden) return;
+          var cx = 15 + Math.random() * 65, cy = 12 + Math.random() * 35;
+          var colors = ['#ffd980', '#ff8fa3', '#8fe3c0', '#9fc7ff'];
+          for (var k = 0; k < 16; k++) {
+            var d = document.createElement('i');
+            d.className = 'v11-fw';
+            d.style.left = cx + '%'; d.style.top = cy + '%'; d.style.background = colors[k % colors.length];
+            var ang = Math.PI * 2 * k / 16;
+            d.style.setProperty('--dx', (Math.cos(ang) * 50).toFixed(0) + 'px');
+            d.style.setProperty('--dy', (Math.sin(ang) * 50).toFixed(0) + 'px');
+            wr.appendChild(d);
+            setTimeout(function (el) { return function () { el.remove(); }; }(d), 1000);
+          }
+        }, 700);
+      }
+    } else if (v11FwTimer) { clearInterval(v11FwTimer); v11FwTimer = null; }
+  }
+
   function applyScene() {
     var tree = view.payload && view.payload.tree;
     var scene = (tree && tree.scene) || 'night';
@@ -1559,6 +1611,7 @@
       holder.innerHTML = SCENE_ART[scene] || '';
     }
     updateGameEntry(scene);
+    applyV11Fx(scene);
   }
 
   function openScenePanel(tree) {

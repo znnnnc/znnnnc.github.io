@@ -3714,3 +3714,30 @@ html, body { height: 100%; }
 .game-entry svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
 .game-entry span { display: block; margin-top: 2px; text-shadow: 0 1px 4px #000; }
 .game-entry.is-fireplace { left: 0; bottom: 17%; width: 31%; height: 23%; background: transparent; }
+
+
+/* ===== V1.1 特效（树页）：外面极光/流星，小屋里彩灯/烛光，烟花常驻 ===== */
+.v11-fx { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.v11-fx .v11-meteor, .v11-fx .v11-lamps, .v11-fx .v11-embers { display: none; }
+.v11-fx::before { content: none; }
+body.v11-fx-aurora .v11-fx::before {
+  content: ''; position: absolute; inset: 0 0 30% 0;
+  background: radial-gradient(40% 55% at 30% 20%, rgba(64,220,160,.4), transparent 70%), radial-gradient(35% 50% at 65% 15%, rgba(130,120,255,.3), transparent 72%);
+  filter: blur(18px); animation: v11Aurora 8s ease-in-out infinite alternate;
+}
+@keyframes v11Aurora { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+body.v11-fx-meteor .v11-fx .v11-meteor {
+  display: block; position: absolute; top: -10%; width: 2px; height: 90px;
+  background: linear-gradient(180deg, transparent, #fff); transform: rotate(30deg); opacity: 0; animation: v11Meteor 2.4s linear infinite;
+}
+@keyframes v11Meteor { 0% { opacity: 0; transform: translate(0,0) rotate(30deg); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(-40vw, 46vh) rotate(30deg); } }
+body.v11-fx-lights .v11-fx .v11-lamps { display: flex; justify-content: space-between; position: absolute; top: 8%; left: 4%; right: 4%; }
+.v11-lamps i { flex: 1; max-width: 12px; height: 12px; border-radius: 50%; background: #ffd980; box-shadow: 0 0 10px #ffd980; animation: v11Lamp 1.6s ease-in-out infinite alternate; }
+.v11-lamps i:nth-child(3n) { background: #ff8fa3; box-shadow: 0 0 10px #ff8fa3; }
+.v11-lamps i:nth-child(3n+1) { background: #8fe3c0; box-shadow: 0 0 10px #8fe3c0; }
+@keyframes v11Lamp { from { opacity: .25; transform: scale(.8); } to { opacity: 1; transform: scale(1.2); } }
+body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inset: 0; }
+.v11-embers i { position: absolute; bottom: 26%; width: 5px; height: 5px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 8px #ffb347; opacity: 0; animation: v11Ember 5s linear infinite; }
+@keyframes v11Ember { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px); } }
+.v11-fw { position: absolute; width: 5px; height: 5px; border-radius: 50%; pointer-events: none; animation: v11Fw .9s ease-out forwards; }
+@keyframes v11Fw { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
