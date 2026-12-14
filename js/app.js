@@ -1680,8 +1680,8 @@
       '<p class="panel-desc">进入控制台（调试 / 数据 / 树管理）。</p>' +
       '<div class="field"><label class="field-label" for="adminKeyInput">口令</label>' +
       '<input class="field-input" id="adminKeyInput" type="password" autocomplete="off" placeholder="请输入口令"></div>' +
-      '<button class="btn btn-gold btn-block" data-admin-login type="button">进入控制台</button>' +
-      '<p class="msg-hint">没有口令进不去；普通访客只能看到这个入口。</p>'
+      '<button class="btn btn-gold btn-block" data-admin-login type="button" style="margin-top:18px">进入控制台</button>' +
+      '<p class="msg-hint" style="margin-top:12px">没有口令进不去；普通访客只能看到这个入口。</p>'
     );
 
     var panel = document.querySelector('.panel-mask');
@@ -1697,7 +1697,11 @@
           } catch (err) {
             /* ignore */
           }
-          location.href = './admin.html';
+          // 跳转前把树页这些大图层清掉，显示一句提示再跳（微信里不容易黑屏 / 卡）
+          try {
+            document.body.innerHTML = '<div style="position:fixed;inset:0;background:#050d16;color:#f3f7fa;display:flex;align-items:center;justify-content:center;font:15px -apple-system,BlinkMacSystemFont,sans-serif">正在进入控制台…</div>';
+          } catch (err) { /* ignore */ }
+          setTimeout(function () { location.href = './admin.html'; }, 30);
         })
         .catch(function (err) {
           toast(err.message || '口令不对');
