@@ -1541,11 +1541,11 @@
     }
     var onTree = (view.route === 'home' || view.route === 'guest') && !!view.payload;
     el.style.display = onTree ? '' : 'none';
-    var inside = scene === 'cabin';
-    el.classList.toggle('is-fireplace', inside);
-    el.innerHTML = inside ? '' : GAME_ENTRY_SVG + '<span>雪屋</span>';
-    el.title = inside ? '点壁炉进去玩' : '点雪屋进去玩';
-    el.setAttribute('aria-label', inside ? '壁炉' : '雪屋');
+    // V1.1.5：不管什么背景，入口都是雪屋
+    el.classList.remove('is-fireplace');
+    el.innerHTML = GAME_ENTRY_SVG + '<span>雪屋</span>';
+    el.title = '点雪屋进去玩';
+    el.setAttribute('aria-label', '雪屋');
   }
 
   function applyScene() {

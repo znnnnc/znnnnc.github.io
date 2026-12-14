@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>圣诞奇妙夜 · V1.1 测试版</title>
+<title>圣诞奇妙夜 · V1.1</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -16,7 +16,7 @@
 
   .hud {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; z-index: 5;
+    padding: 10px 14px; z-index: 19; position: relative;
     background: linear-gradient(180deg, rgba(4,12,20,.9), rgba(4,12,20,0));
   }
   .brand { font-size: 15px; font-weight: 700; letter-spacing: .5px; }
@@ -30,282 +30,206 @@
     position: absolute; inset: 0; z-index: 1; overflow: hidden;
     background: linear-gradient(180deg, #071d33 0%, #0c2c44 55%, #163b52 100%);
   }
-  .scene .stars {
-    position: absolute; inset: 0;
-    background-image:
+  .scene.has-art { background: #071523; }
+  .scene-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .scene-art svg { width: 100%; height: 100%; display: block; }
+  .scene::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
       radial-gradient(1.5px 1.5px at 20% 20%, #fff, transparent),
       radial-gradient(1px 1px at 70% 15%, #fff, transparent),
       radial-gradient(1.2px 1.2px at 85% 30%, #fff, transparent),
       radial-gradient(1px 1px at 35% 10%, #fff, transparent),
-      radial-gradient(1.4px 1.4px at 55% 28%, #fff, transparent),
-      radial-gradient(1px 1px at 10% 40%, #fff, transparent);
-    opacity: .8;
+      radial-gradient(1.4px 1.4px at 55% 28%, #fff, transparent);
+    opacity: .65;
   }
-  .scene .moon {
-    position: absolute; right: 16%; top: 8%;
-    width: 46px; height: 46px; border-radius: 50%;
-    background: #f7ecc8; box-shadow: 0 0 30px rgba(247,236,200,.5);
-  }
-  .scene .ground {
-    position: absolute; left: -10%; right: -10%; bottom: -4%;
-    height: 26%; border-radius: 50% 50% 0 0;
+  .scene.has-art::before { display: none; }
+  .ground {
+    position: absolute; left: -10%; right: -10%; bottom: -4%; height: 24%; border-radius: 50% 50% 0 0;
     background: linear-gradient(180deg, #dff2ff 0%, #a9cfe4 70%, #6f9db7 100%);
+    z-index: 1;
   }
-  .tree {
-    position: absolute; left: 50%; bottom: 10%; width: 70%; max-width: 320px;
-    transform: translateX(-50%);
-  }
-  .tree svg { width: 100%; height: auto; display: block; }
+  .scene.has-art .ground { display: none; }
 
-  #entryBtn {
-    position: absolute; left: 7%; bottom: 17%;
-    border: 1px solid rgba(255,255,255,.35); border-radius: 16px;
-    background: rgba(20,40,60,.85); color: #fff; font-size: 13px;
-    padding: 8px 12px; cursor: pointer;
+  /* ---------- 树 ---------- */
+  .tree-wrap {
+    position: absolute; left: 50%; bottom: 132px; width: 56%; max-width: 270px;
+    transform: translateX(-50%); z-index: 3;
   }
-  #entryBtn:active { transform: scale(.96); }
-  #toggleScene {
-    position: absolute; right: 7%; bottom: 17%;
-    border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
-    background: rgba(20,40,60,.7); color: #cfe3f5; font-size: 12px;
-    padding: 6px 10px; cursor: pointer;
+  .tree-art { width: 100%; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2,.9,.3,1.2); }
+  .tree-art svg { width: 100%; height: auto; display: block; }
+  .tree-art .orn { display: none; }
+  .tree-spot {
+    text-align: center; color: #d9ecfb; font-size: 13px; padding: 26px 0;
+    border: 2px dashed rgba(255,255,255,.28); border-radius: 40px;
+    background: rgba(255,255,255,.04);
   }
-  .snowman {
-    position: absolute; left: 12%; bottom: 30%; width: 64px; text-align: center;
-    font-size: 11px; color: #dff2ff; text-shadow: 0 2px 6px #000;
+  .tree-spot b { display: block; font-size: 34px; margin-bottom: 4px; }
+  .tree-info {
+    text-align: center; font-size: 12px; color: #ffe4a8; margin-bottom: 6px;
+    text-shadow: 0 1px 4px #000;
   }
-  .snowman .face { font-size: 44px; line-height: 1; display: block; }
+  .growbar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; margin: 4px auto 0; max-width: 180px; }
+  .growbar i { display: block; height: 100%; background: linear-gradient(90deg, #8fe3c0, #ffe4a8); border-radius: 4px; transition: width .3s; }
 
-  /* 室内（壁炉）模式 */
-  .scene.inside { background: linear-gradient(180deg, #2b1a10 0%, #1d120b 60%, #150c07 100%); }
-  .scene.inside .stars, .scene.inside .moon, .scene.inside .ground { display: none; }
-  #fireplaceBtn {
-    display: none; position: absolute; left: 7%; bottom: 17%;
-    border: 1px solid rgba(255,200,120,.45); border-radius: 18px;
-    background: radial-gradient(circle at 50% 30%, #6a3a18, #2a160b);
-    color: #ffe1b0; font-size: 15px; padding: 12px 14px; cursor: pointer;
-  }
-  .scene.inside #fireplaceBtn { display: block; }
-  .scene.inside #entryBtn { display: none; }
+  /* ---------- 宠物（会到处走） ---------- */
+  #pets { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .pet { position: absolute; font-size: 34px; line-height: 1; will-change: left; }
+  .pet .pet-inner { display: block; animation: petBob .5s ease-in-out infinite alternate; }
+  @keyframes petBob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } }
+  .pet svg { width: 56px; height: auto; display: block; }
+  .pet.pet-snowman { font-size: 0; }
 
-  /* 特效 */
-  .fx-aurora::before {
-    content: ''; position: absolute; inset: 0 0 30% 0; z-index: 0; pointer-events: none;
-    background:
-      radial-gradient(40% 55% at 30% 20%, rgba(64,220,160,.4), transparent 70%),
-      radial-gradient(35% 50% at 65% 15%, rgba(130,120,255,.3), transparent 72%);
-    filter: blur(18px);
-    animation: auroraMove 8s ease-in-out infinite alternate;
+  /* ---------- 入口：圣诞老人（关卡） / 雪堆（商店） ---------- */
+  .entry {
+    position: absolute; z-index: 6; background: none; border: none; padding: 0;
+    width: 86px; color: #eaf6ff; font-size: 11px; text-align: center; line-height: 1.2; cursor: pointer;
   }
-  @keyframes auroraMove { from { transform: translateX(-4%) } to { transform: translateX(4%) } }
+  .entry svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
+  .entry span { display: block; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+  .entry:active svg { transform: scale(.95); }
+  #santaBtn { left: 2%; bottom: 138px; }
+  #snowpileBtn { right: 2%; bottom: 138px; }
+  #santaBtn svg { animation: santaBob 2.6s ease-in-out infinite; }
+  @keyframes santaBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
 
-  .meteor {
-    position: absolute; top: -10%; left: 60%; width: 2px; height: 90px;
-    background: linear-gradient(180deg, transparent, #fff);
-    transform: rotate(30deg); opacity: 0; pointer-events: none;
-    animation: meteorFall 2.4s linear infinite;
+  /* ---------- 底部树操作栏 ---------- */
+  .treebar {
+    position: absolute; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 12; padding: 10px 12px; border-radius: 16px;
+    background: rgba(8, 20, 32, .82); border: 1px solid rgba(255,255,255,.12);
   }
-  @keyframes meteorFall {
-    0% { opacity: 0; transform: translate(0,0) rotate(30deg); }
-    10% { opacity: 1; }
-    100% { opacity: 0; transform: translate(-40vw, 46vh) rotate(30deg); }
-  }
-  .fw {
-    position: absolute; width: 5px; height: 5px; border-radius: 50%;
-    pointer-events: none; animation: fwBurst .9s ease-out forwards;
-  }
-  @keyframes fwBurst {
-    0% { opacity: 1; transform: translate(0,0) scale(1); }
-    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
-  }
-
-  /* ---------- 底部按钮 / sheet ---------- */
-  .sheet {
-    position: fixed; inset: 0; z-index: 50;
-    background: rgba(2,7,12,.72);
-    display: flex; align-items: flex-end; justify-content: center;
-  }
-  .sheet.hidden { display: none; }
-  .sheet-card {
-    width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
-    background: linear-gradient(180deg,#0e2233,#081420);
-    border-radius: 24px 24px 0 0; border: 1px solid rgba(255,255,255,.12);
-    padding: 18px 18px 26px;
-  }
-  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .sheet-title { font-size: 17px; font-weight: 700; }
-  .sheet-close { background: rgba(255,255,255,.08); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; }
-  .desc { font-size: 12px; color: #9db4c8; line-height: 1.7; margin: 4px 0 12px; }
-
-  .hub-btn {
-    display: block; width: 100%; text-align: left; margin: 8px 0;
-    padding: 14px 14px; border-radius: 16px; font-size: 15px;
-    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #f3f7fa;
-    cursor: pointer;
-  }
-  .hub-btn:active { transform: scale(.985); }
-  .hub-btn small { display: block; font-size: 11px; color: #93a9bc; margin-top: 2px; }
-
+  .tb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .tb-title { font-size: 12px; color: #ffe4a8; margin-right: auto; }
   .btn {
     border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07);
-    color: #f3f7fa; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer;
+    color: #f3f7fa; border-radius: 12px; padding: 9px 12px; font-size: 13px; cursor: pointer;
   }
   .btn.gold { background: linear-gradient(135deg,#f7dda8,#e8b96e); color: #06231a; border: none; font-weight: 700; }
   .btn.block { display: block; width: 100%; margin-top: 8px; }
   .btn[disabled] { opacity: .45; }
 
+  /* ---------- sheet ---------- */
+  .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(2,7,12,.72); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet.hidden { display: none; }
+  .sheet-card {
+    width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
+    background: linear-gradient(180deg,#0e2233,#081420);
+    border-radius: 24px 24px 0 0; border: 1px solid rgba(255,255,255,.12); padding: 18px 18px 26px;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-title { font-size: 17px; font-weight: 700; }
+  .sheet-close { background: rgba(255,255,255,.08); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+  .desc { font-size: 12px; color: #9db4c8; line-height: 1.7; margin: 4px 0 12px; }
+  .hub-btn {
+    display: block; width: 100%; text-align: left; margin: 8px 0; padding: 14px;
+    border-radius: 16px; font-size: 15px; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12); color: #f3f7fa; cursor: pointer;
+  }
+  .hub-btn small { display: block; font-size: 11px; color: #93a9bc; margin-top: 2px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
   .row .nm { font-size: 14px; }
   .row small { color: #9db4c8; font-size: 11px; }
-
-  /* 盲盒结果 */
-  .reward {
-    display: flex; align-items: center; gap: 12px;
-    padding: 14px; border-radius: 16px; margin-top: 10px;
-    background: rgba(245,207,143,.1); border: 1px solid rgba(245,207,143,.45);
-  }
+  .reward { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; margin-top: 10px; background: rgba(245,207,143,.1); border: 1px solid rgba(245,207,143,.45); }
   .reward svg { width: 46px; height: 46px; }
   .reward .big { font-size: 30px; }
+  .shop-h { margin: 14px 0 2px; font-size: 13px; color: #ffe4a8; }
 
-  /* 接礼物游戏 */
+  /* 特效 */
+  .fx-aurora::after {
+    content: ''; position: absolute; inset: 0 0 30% 0; z-index: 2; pointer-events: none;
+    background:
+      radial-gradient(40% 55% at 30% 20%, rgba(64,220,160,.4), transparent 70%),
+      radial-gradient(35% 50% at 65% 15%, rgba(130,120,255,.3), transparent 72%);
+    filter: blur(18px); animation: auroraMove 8s ease-in-out infinite alternate;
+  }
+  @keyframes auroraMove { from { transform: translateX(-4%) } to { transform: translateX(4%) } }
+  .meteor { position: absolute; top: -10%; left: 60%; width: 2px; height: 90px; background: linear-gradient(180deg, transparent, #fff); transform: rotate(30deg); opacity: 0; pointer-events: none; animation: meteorFall 2.4s linear infinite; z-index: 2; }
+  @keyframes meteorFall { 0% { opacity: 0; transform: translate(0,0) rotate(30deg); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(-40vw, 46vh) rotate(30deg); } }
+  .fw { position: absolute; width: 5px; height: 5px; border-radius: 50%; pointer-events: none; animation: fwBurst .9s ease-out forwards; z-index: 5; }
+  @keyframes fwBurst { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
+
+  /* 接礼物 */
   .catchgame { position: fixed; inset: 0; z-index: 80; background: linear-gradient(180deg,#04101c,#0a2233 70%, #0f3145); }
   .catchgame.hidden { display: none; }
   #catchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .catch-hud { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-size: 15px; color: #ffe4a8; z-index: 2; }
-  .catch-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3; background: rgba(2,8,14,.78); }
+  .catch-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 4; background: rgba(2,8,14,.78); }
   .catch-over.hidden { display: none; }
   .catch-over h2 { font-size: 22px; margin: 0 0 6px; }
   .catch-over p { font-size: 14px; color: #cfe3f5; margin: 0 0 18px; }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%);
-    background: rgba(16,28,40,.96); border: 1px solid rgba(255,255,255,.15);
-    padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 120;
-    animation: toastIn .2s ease both;
-  }
-  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } }
-  .hidden { display: none !important; }
-
-
-  /* ===== V1.1.1：真正的雪屋 / 壁炉 / 会动的雪人 / V1.0 同款树 ===== */
-  .tree .tree-art svg { width: 100%; height: auto; display: block; }
-  .tree .ornaments { position: absolute; inset: 0; pointer-events: none; }
-  .tree .orn {
-    position: absolute; width: 16%; transform: translate(-50%, -50%);
-    animation: ornBob 4.6s ease-in-out infinite;
-  }
-  .tree .orn svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
-  @keyframes ornBob { 0%, 100% { transform: translate(-50%, -50%) rotate(-2deg); } 50% { transform: translate(-50%, -50%) rotate(2deg); } }
-
-  #entryBtn, #fireplaceBtn {
-    background: none; border: none; padding: 0; width: 110px; left: 3%; bottom: 13%;
-    color: #eaf6ff; font-size: 12px; text-align: center; line-height: 1.2;
-  }
-  #entryBtn svg, #fireplaceBtn svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
-  #entryBtn span, #fireplaceBtn span { display: block; margin-top: 3px; text-shadow: 0 1px 4px #000; }
-  #entryBtn:active svg, #fireplaceBtn:active svg { transform: scale(.96); }
-  .sh-smoke { animation: smokeUp 3s ease-in-out infinite alternate; }
-  @keyframes smokeUp { from { opacity: .75; transform: translateY(0); } to { opacity: .2; transform: translateY(-6px); } }
-  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flameFlick .7s ease-in-out infinite alternate; }
-  .flame.f2 { animation-duration: .9s; }
-  @keyframes flameFlick { from { transform: scaleY(1) rotate(-2deg); } to { transform: scaleY(1.12) rotate(3deg); } }
-
-  .snowman { width: 86px; left: 10%; bottom: 31%; z-index: 2; }
-  .snowman svg { width: 100%; height: auto; display: block; animation: smBob 3.2s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
-  @keyframes smBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
-  .sm-eyes { transform-box: fill-box; transform-origin: center; animation: smBlink 4.2s infinite; }
-  @keyframes smBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
-  .sm-arm-l { transform-box: fill-box; transform-origin: 100% 50%; animation: smArmL 2.2s ease-in-out infinite alternate; }
-  .sm-arm-r { transform-box: fill-box; transform-origin: 0% 50%; animation: smArmR 2.6s ease-in-out infinite alternate; }
-  @keyframes smArmL { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
-  @keyframes smArmR { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
-  .snowman.jump svg { animation: smJump .5s ease; }
-  @keyframes smJump { 0% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(4deg); } 100% { transform: translateY(0); } }
-
-
-  /* ===== 背景用树主人设置的五套（V1.0 scene-art） ===== */
-  .scene-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-  .scene-art svg { width: 100%; height: 100%; display: block; }
-  .scene.has-art .stars, .scene.has-art .moon, .scene.has-art .ground { display: none; }
-
-
-  /* 背景自带的壁炉 → 透明热区盖在它上面，不额外画壁炉 */
-  #fireplaceBtn { width: 32%; height: 24%; left: 0; bottom: 16%; background: transparent; padding: 0; border: none; }
-  #fireplaceBtn:active svg { transform: none; }
-
-  /* 接礼物：接到炸弹的反馈 */
   .catch-msg { position: absolute; top: 70px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 700; color: #ff9b9b; opacity: 0; transition: opacity .15s; z-index: 3; text-shadow: 0 2px 8px #000; pointer-events: none; }
   .catch-msg.show { opacity: 1; }
   .catch-flash { position: absolute; inset: 0; background: rgba(255,60,60,.42); opacity: 0; pointer-events: none; z-index: 2; transition: opacity .3s; }
   .catch-flash.show { opacity: 1; transition: none; }
+
+  .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 120;
+    background: rgba(16,28,40,.96); border: 1px solid rgba(255,255,255,.15);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; animation: toastIn .2s ease both; }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } }
+  .hidden { display: none !important; }
+
+  /* 雪人（SVG 宠物）的动画 */
+  .pet.pet-snowman svg { animation: smBob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes smBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+  .pet .sm-eyes { transform-box: fill-box; transform-origin: center; animation: smBlink 4.2s infinite; }
+  @keyframes smBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+  .pet .sm-arm-l { transform-box: fill-box; transform-origin: 100% 50%; animation: smArmL 2.2s ease-in-out infinite alternate; }
+  .pet .sm-arm-r { transform-box: fill-box; transform-origin: 0% 50%; animation: smArmR 2.6s ease-in-out infinite alternate; }
+  @keyframes smArmL { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
+  @keyframes smArmR { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
 
 </style>
 </head>
 <body>
 <div id="app">
   <header class="hud">
-    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1 测试版</small></div>
+    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1</small></div>
     <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
   </header>
 
   <main class="scene" id="scene">
     <div class="scene-art" id="sceneArt"></div>
-    <div class="stars"></div>
-    <div class="moon"></div>
     <div class="ground"></div>
 
-    <div class="tree" id="treeWrap">
-      <div class="tree-art" id="treeArt"></div>
-      <div class="ornaments" id="ornaments"></div>
+    <div class="tree-wrap">
+      <div class="tree-info hidden" id="treeInfo"></div>
+      <div class="tree-art hidden" id="treeArt"></div>
+      <div class="tree-spot" id="treeSpot"><b>🌱</b>还没有树<br>下面种一棵吧</div>
     </div>
 
-    <div class="snowman" id="snowman" style="display:none">
-      <svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="60" cy="128" rx="32" ry="6" fill="rgba(0,0,0,.25)"/>
-        <circle cx="60" cy="100" r="26" fill="#ffffff" stroke="#cfe6f5" stroke-width="2"/>
-        <circle cx="60" cy="62" r="18" fill="#ffffff" stroke="#cfe6f5" stroke-width="2"/>
-        <rect x="43" y="42" width="34" height="6" rx="3" fill="#2b3a4a"/>
-        <rect x="48" y="20" width="24" height="23" fill="#2b3a4a"/>
-        <rect x="48" y="37" width="24" height="4" fill="#e34b4b"/>
-        <g class="sm-eyes">
-          <circle cx="53" cy="58" r="2.2" fill="#22303c"/>
-          <circle cx="67" cy="58" r="2.2" fill="#22303c"/>
-        </g>
-        <path d="M60 62 L75 66 L60 69 Z" fill="#f4a23c"/>
-        <path d="M53 72 q7 5 14 0" stroke="#22303c" stroke-width="1.8" fill="none"/>
-        <circle cx="60" cy="90" r="2.2" fill="#22303c"/>
-        <circle cx="60" cy="102" r="2.2" fill="#22303c"/>
-        <path d="M42 78 q18 8 36 0 l-2 8 q-16 6 -32 0 Z" fill="#e34b4b"/>
-        <g class="sm-arm-l"><path d="M36 86 L8 74" stroke="#6b4630" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>
-        <g class="sm-arm-r"><path d="M84 86 L112 64" stroke="#6b4630" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>
-      </svg>
-      <span>小雪人</span>
-    </div>
+    <div id="pets"></div>
 
-    <button id="entryBtn" type="button" aria-label="雪屋" title="点雪屋进去">
-      <svg viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="shRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cfe6f5"/></linearGradient>
-          <linearGradient id="shWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b5523a"/><stop offset="100%" stop-color="#7d3220"/></linearGradient>
-        </defs>
-        <ellipse cx="70" cy="122" rx="62" ry="7" fill="#dff2ff" opacity=".75"/>
-        <rect x="26" y="58" width="88" height="58" rx="4" fill="url(#shWall)"/>
-        <polygon points="70,8 132,64 8,64" fill="#5c2618"/>
-        <polygon points="70,14 116,58 24,58" fill="url(#shRoof)"/>
-        <path d="M8 64 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 l0 9 h-128 Z" fill="#eef8ff"/>
-        <rect x="58" y="78" width="24" height="38" rx="3" fill="#4b2a1a"/>
-        <circle cx="76" cy="98" r="2.2" fill="#ffd980"/>
-        <rect x="36" y="76" width="16" height="16" rx="2" fill="#ffd980"/>
-        <rect x="88" y="76" width="16" height="16" rx="2" fill="#ffd980"/>
-        <path d="M44 76 v16 M36 84 h16 M96 76 v16 M88 84 h16" stroke="#4b2a1a" stroke-width="1.6"/>
-        <rect x="96" y="16" width="13" height="28" rx="2" fill="#4a2416"/>
-        <rect x="94" y="14" width="17" height="5" rx="2" fill="#eef8ff"/>
-        <circle class="sh-smoke" cx="103" cy="8" r="4" fill="#cfe0ee" opacity=".65"/>
-        <circle class="sh-smoke" cx="110" cy="-1" r="5" fill="#cfe0ee" opacity=".35"/>
+    <button id="santaBtn" class="entry" type="button" aria-label="圣诞老人 · 关卡" title="圣诞老人 · 进入关卡">
+      <svg viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="122" rx="34" ry="6" fill="rgba(0,0,0,.3)"/>
+        <path d="M36 106 q24 16 48 0 l10 18 h-68 z" fill="#d94b4b"/>
+        <circle cx="60" cy="70" r="25" fill="#f4c9a4"/>
+        <path d="M34 58 q26 -46 52 0 z" fill="#d94b4b"/>
+        <rect x="28" y="54" width="64" height="11" rx="5.5" fill="#ffffff"/>
+        <circle cx="60" cy="40" r="7" fill="#ffffff"/>
+        <path d="M36 78 q24 30 48 0 q-4 28 -24 28 q-20 0 -24 -28 z" fill="#ffffff"/>
+        <circle cx="50" cy="72" r="2.6" fill="#2b3a4a"/><circle cx="70" cy="72" r="2.6" fill="#2b3a4a"/>
+        <circle cx="60" cy="80" r="4.2" fill="#e88a8a"/>
+        <path d="M52 88 q8 6 16 0" stroke="#2b3a4a" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>
-      <span>雪屋</span>
+      <span>圣诞老人 · 关卡</span>
     </button>
-    <button id="fireplaceBtn" type="button" aria-label="壁炉" title="点壁炉进去玩"></button>
+
+    <button id="snowpileBtn" class="entry" type="button" aria-label="雪堆 · 商店" title="雪堆 · 商店">
+      <svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="98" rx="52" ry="9" fill="rgba(0,0,0,.25)"/>
+        <path d="M10 96 Q26 46 60 42 Q94 46 110 96 Z" fill="#eef7ff"/>
+        <path d="M28 80 Q42 58 60 56 Q78 58 92 80" stroke="#cfe6f5" stroke-width="3" fill="none"/>
+        <path d="M22 96 Q38 70 52 68" stroke="#dbeaf5" stroke-width="3" fill="none"/>
+        <text x="60" y="86" text-anchor="middle" font-size="20" fill="#7fb3cf">❄</text>
+        <rect x="78" y="44" width="26" height="22" rx="3" fill="#8a5433"/>
+        <text x="91" y="60" text-anchor="middle" font-size="13" fill="#ffe4a8">店</text>
+      </svg>
+      <span>雪堆 · 商店</span>
+    </button>
+
+    <div class="treebar" id="treeBar"></div>
   </main>
 
   <div class="sheet hidden" id="sheet">
@@ -325,7 +249,7 @@
       <h2 id="catchRes"></h2>
       <p id="catchSub"></p>
       <button class="btn gold" id="catchAgain" type="button">再来一局</button>
-      <button class="btn" id="catchExit" type="button" style="margin-top:8px">回雪屋</button>
+      <button class="btn" id="catchExit" type="button" style="margin-top:8px">回去</button>
     </div>
   </div>
 </div>
@@ -338,8 +262,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], inside: false };
-
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0 };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -359,18 +282,164 @@
     setTimeout(function () { el.remove(); }, 1800);
   }
 
-  function paint() {
-    $('coin').textContent = S.coins;
-    $('scene').classList.toggle('inside', !!S.inside);
-    $('snowman').style.display = S.pets.indexOf('snowman') >= 0 ? '' : 'none';
-    $('scene').classList.toggle('fx-aurora', S.fx.indexOf('aurora') >= 0 && S.fxOn.indexOf('aurora') >= 0);
-    var meteors = document.querySelectorAll('.meteor');
-    Array.prototype.forEach.call(meteors, function (m) {
-      m.style.display = (S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0) ? '' : 'none';
+  // ---------- 背景 ----------
+  var SCENE_KEYS = ['night', 'cabin', 'snow', 'aurora', 'village'];
+  (function applyScene() {
+    var q = '';
+    try { q = new URLSearchParams(location.search).get('scene') || ''; } catch (e) { /* ignore */ }
+    if (SCENE_KEYS.indexOf(q) < 0) q = 'night';
+    var art = (window.xmasSceneArt || {})[q] || '';
+    $('sceneArt').innerHTML = art;
+    $('scene').classList.toggle('has-art', !!art);
+  })();
+
+  // ---------- 雪花 / 背景小装饰 ----------
+  (function addMeteors() {
+    var sc = $('scene');
+    for (var i = 0; i < 3; i++) {
+      var m = document.createElement('i');
+      m.className = 'meteor';
+      m.style.left = (30 + i * 22) + '%';
+      m.style.animationDelay = (i * 0.7) + 's';
+      m.style.display = 'none';
+      sc.appendChild(m);
+    }
+  })();
+
+  // ---------- 货币显示 ----------
+  function paintCoin() { $('coin').textContent = S.coins; }
+
+  // ---------- 树 ----------
+  (function initTreeArt() {
+    var inner = window.xmasTreeSvg ? window.xmasTreeSvg('g11', 'normal', 'pine', 'gold') : '';
+    $('treeArt').innerHTML = '<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+  })();
+
+  function treeScale() {
+    var lv = Math.max(1, Math.min(5, S.treeLevel || 1));
+    return [0, 0.42, 0.56, 0.72, 0.88, 1][lv];
+  }
+
+  function renderTree() {
+    if (!S.treePlanted) {
+      $('treeArt').classList.add('hidden');
+      $('treeInfo').classList.add('hidden');
+      $('treeSpot').classList.remove('hidden');
+      return;
+    }
+    $('treeSpot').classList.add('hidden');
+    $('treeArt').classList.remove('hidden');
+    $('treeArt').style.transform = 'scale(' + treeScale() + ')';
+    $('treeInfo').classList.remove('hidden');
+    var g = Math.max(0, Math.min(100, S.treeGrowth || 0));
+    $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' · 成长 ' + g + ' / 100' +
+      '<div class="growbar"><i style="width:' + g + '%"></i></div>';
+  }
+
+  function renderTreeBar() {
+    var bar = $('treeBar');
+    if (!S.treePlanted) {
+      bar.innerHTML = '<div class="tb-row"><button class="btn gold" id="plantBtn" type="button">🌱 种一棵树</button></div>';
+      $('plantBtn').onclick = function () {
+        S.treePlanted = true; S.treeLevel = 1; S.treeGrowth = 0;
+        save(); renderTree(); renderTreeBar();
+        toast('种下了一棵小树苗 🌱');
+      };
+      return;
+    }
+    bar.innerHTML = '<div class="tb-row">' +
+      '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + '</span>' +
+      '<button class="btn" id="waterBtn" type="button">💧 浇水 +10</button>' +
+      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +30 · 20币</button>' +
+      '</div>';
+    $('waterBtn').onclick = function () {
+      S.treeGrowth += 10; checkLevelUp(); save(); renderTree(); renderTreeBar();
+      toast('💧 浇水 +10 成长');
+    };
+    $('fertBtn').onclick = function () {
+      if (S.coins < 20) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
+      S.coins -= 20;
+      S.treeGrowth += 30; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
+      toast('🧪 施肥 +30 成长（-20 雪王币）');
+    };
+  }
+
+  function checkLevelUp() {
+    while (S.treeGrowth >= 100 && S.treeLevel < 5) {
+      S.treeLevel += 1; S.treeGrowth -= 100;
+      toast('🎉 升级！Lv.' + S.treeLevel);
+    }
+    if (S.treeLevel >= 5) { S.treeLevel = 5; if (S.treeGrowth > 100) S.treeGrowth = 100; }
+  }
+
+  // ---------- 宠物 ----------
+  var SNOWMAN_SVG = '<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">' +
+    '<ellipse cx="60" cy="128" rx="32" ry="6" fill="rgba(0,0,0,.25)"/>' +
+    '<circle cx="60" cy="100" r="26" fill="#ffffff" stroke="#cfe6f5" stroke-width="2"/>' +
+    '<circle cx="60" cy="62" r="18" fill="#ffffff" stroke="#cfe6f5" stroke-width="2"/>' +
+    '<rect x="43" y="42" width="34" height="6" rx="3" fill="#2b3a4a"/>' +
+    '<rect x="48" y="20" width="24" height="23" fill="#2b3a4a"/>' +
+    '<rect x="48" y="37" width="24" height="4" fill="#e34b4b"/>' +
+    '<g class="sm-eyes"><circle cx="53" cy="58" r="2.2" fill="#22303c"/><circle cx="67" cy="58" r="2.2" fill="#22303c"/></g>' +
+    '<path d="M60 62 L75 66 L60 69 Z" fill="#f4a23c"/>' +
+    '<path d="M53 72 q7 5 14 0" stroke="#22303c" stroke-width="1.8" fill="none"/>' +
+    '<circle cx="60" cy="90" r="2.2" fill="#22303c"/><circle cx="60" cy="102" r="2.2" fill="#22303c"/>' +
+    '<path d="M42 78 q18 8 36 0 l-2 8 q-16 6 -32 0 Z" fill="#e34b4b"/>' +
+    '<g class="sm-arm-l"><path d="M36 86 L8 74" stroke="#6b4630" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>' +
+    '<g class="sm-arm-r"><path d="M84 86 L112 64" stroke="#6b4630" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>' +
+    '</svg>';
+
+  var PET_DEFS = {
+    snowman: { name: '小雪人', price: 200, desc: '接礼物得到的雪王币 +20%', art: SNOWMAN_SVG },
+    deer: { name: '小驯鹿', price: 300, desc: '每局接礼物结束额外 +5 雪王币', art: '<span class="pet-inner">🦌</span>' },
+    penguin: { name: '小企鹅', price: 300, desc: '陪你逛雪屋', art: '<span class="pet-inner">🐧</span>' },
+    bunny: { name: '雪兔', price: 250, desc: '浇水时额外 +2 成长', art: '<span class="pet-inner">🐰</span>' }
+  };
+  var PET_IDS = ['snowman', 'deer', 'penguin', 'bunny'];
+
+  var walkers = [];
+
+  function petArt(id) {
+    var d = PET_DEFS[id];
+    if (!d) return '';
+    return d.art;
+  }
+
+  function renderPets() {
+    var wrap = $('pets');
+    wrap.innerHTML = '';
+    walkers = [];
+    S.pets.forEach(function (id, i) {
+      if (!PET_DEFS[id]) return;
+      var el = document.createElement('div');
+      el.className = 'pet pet-' + id;
+      el.style.bottom = (56 + (i % 2) * 30) + 'px';
+      var startX = 8 + ((i * 38) % 70);
+      el.style.left = startX + '%';
+      el.innerHTML = petArt(id);
+      wrap.appendChild(el);
+      walkers.push({ el: el, x: startX, dir: Math.random() < 0.5 ? -1 : 1, speed: 4 + Math.random() * 3 });
     });
   }
 
-  // ---------------- sheet ----------------
+  var lastTick = 0;
+  function petTick(now) {
+    var dt = Math.min(0.05, (now - lastTick) / 1000 || 0.016);
+    lastTick = now;
+    if (!document.hidden) {
+      walkers.forEach(function (w) {
+        w.x += w.dir * w.speed * dt;
+        if (w.x < 4) { w.x = 4; w.dir = 1; }
+        if (w.x > 78) { w.x = 78; w.dir = -1; }
+        w.el.style.left = w.x + '%';
+        w.el.style.transform = 'scaleX(' + (w.dir < 0 ? -1 : 1) + ')';
+      });
+    }
+    requestAnimationFrame(petTick);
+  }
+  requestAnimationFrame(petTick);
+
+  // ---------- sheet ----------
   function openSheet(title, html) {
     $('sheetTitle').textContent = title;
     $('sheetBody').innerHTML = html;
@@ -380,44 +449,31 @@
   $('sheetClose').onclick = closeSheet;
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
 
-  function showHub() {
-    var where = S.inside ? '壁炉边' : '雪屋里';
-    openSheet(where,
-      '<p class="desc">这里是圣诞小镇的雪屋。玩小游戏赚雪王币，开盲盒、养伙伴、放特效。</p>' +
-      '<button class="hub-btn" data-hub="catch" type="button">🎮 接礼物 <small>玩一局，赚雪王币</small></button>' +
-      '<button class="hub-btn" data-hub="box" type="button">🎁 开盲盒 <small>抽挂饰 · 伙伴 · 特效（50 雪王币）</small></button>' +
-      '<button class="hub-btn" data-hub="pet" type="button">⛄ 伙伴 <small>小雪人，帮你多赚 20% 雪王币</small></button>' +
-      '<button class="hub-btn" data-hub="fx" type="button">✨ 特效 <small>烟花 · 极光 · 流星雨</small></button>' +
-      '<p class="desc" style="margin-top:14px">测试版存档只在这台设备。<button class="btn" id="resetBtn" type="button" style="padding:4px 8px;font-size:11px;margin-left:6px">重置存档</button></p>'
+  // ---------- 圣诞老人 · 关卡 ----------
+  function showLevels() {
+    openSheet('🎅 圣诞老人 · 关卡',
+      '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。</p>' +
+      '<button class="hub-btn" data-hub="catch" type="button">🎮 接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹</small></button>' +
+      '<p class="desc">最高分：' + (S.best || 0) + ' 分</p>' +
+      '<button class="btn block" id="lvClose" type="button">回去</button>'
     );
-    $('sheetBody').querySelectorAll('[data-hub]').forEach(function (b) {
-      b.onclick = function () {
-        var k = b.getAttribute('data-hub');
-        if (k === 'catch') openCatch();
-        else if (k === 'box') showBox();
-        else if (k === 'pet') showPet();
-        else if (k === 'fx') showFx();
-      };
-    });
-    $('resetBtn').onclick = function () {
-      S.coins = 120; S.best = 0; S.pets = []; S.fx = []; S.fxOn = []; S.orns = [];
-      save(); paint(); showHub(); toast('已重置');
-    };
+    $('sheetBody').querySelector('[data-hub="catch"]').onclick = function () { openCatch(); };
+    $('lvClose').onclick = closeSheet;
   }
 
-  $('entryBtn').onclick = showHub;
-  $('fireplaceBtn').onclick = showHub;
-
-  // ---------------- 盲盒 ----------------
+  // ---------- 雪堆 · 商店 ----------
   var BOX_POOL = [
-    { kind: 'orn', id: 'orn', name: '随机挂饰', w: 55 },
-    { kind: 'orn', id: 'orn', name: '随机挂饰', w: 20 },
-    { kind: 'pet', id: 'snowman', name: '伙伴 · 小雪人', w: 10 },
-    { kind: 'fx', id: 'fireworks', name: '特效 · 烟花', w: 5 },
-    { kind: 'fx', id: 'aurora', name: '特效 · 极光', w: 5 },
-    { kind: 'fx', id: 'meteor', name: '特效 · 流星雨', w: 5 }
+    { kind: 'orn', w: 52 },
+    { kind: 'pet', id: 'snowman', w: 8 },
+    { kind: 'pet', id: 'deer', w: 5 },
+    { kind: 'pet', id: 'penguin', w: 5 },
+    { kind: 'pet', id: 'bunny', w: 5 },
+    { kind: 'fx', id: 'fireworks', w: 5 },
+    { kind: 'fx', id: 'aurora', w: 5 },
+    { kind: 'fx', id: 'meteor', w: 5 }
   ];
   var ORN_KEYS = ['cat', 'apple', 'candy', 'ginger', 'santa', 'deer', 'heart', 'bell', 'star', 'gift'];
+  var FX_NAMES = { fireworks: '烟花', aurora: '极光', meteor: '流星雨' };
 
   function pickWeighted(pool) {
     var total = 0; pool.forEach(function (p) { total += p.w; });
@@ -426,17 +482,38 @@
     return pool[pool.length - 1];
   }
 
-  function showBox() {
-    openSheet('开盲盒',
-      '<p class="desc">花 50 雪王币开一个；会抽出挂饰、伙伴或特效。重复的会变成 20 雪王币。</p>' +
-      '<button class="btn gold block" id="boxBtn" type="button">开一个（50 雪王币）</button>' +
-      '<div id="boxOut"></div>' +
-      '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
-      '<button class="btn block" id="boxBack" type="button">回雪屋</button>'
-    );
-    $('boxBack').onclick = showHub;
+  var lastBoxOut = '';
+
+  function showShop() {
+    var html = '<p class="desc">用雪王币买东西的地方。</p>';
+    html += '<div class="shop-h">🎁 盲盒（50 雪王币）</div>' +
+      '<button class="btn gold block" id="boxBtn" type="button">开一个盲盒</button>' +
+      '<div id="boxOut">' + lastBoxOut + '</div>';
+    html += '<div class="shop-h">✨ 特效</div>';
+    ['fireworks', 'aurora', 'meteor'].forEach(function (k) {
+      var owned = S.fx.indexOf(k) >= 0;
+      var on = S.fxOn.indexOf(k) >= 0;
+      html += '<div class="row"><div><div class="nm">' + FX_NAMES[k] + '</div><small>场景特效</small></div>' +
+        (owned
+          ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
+          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">120 雪王币 解锁</button>') + '</div>';
+    });
+    html += '<div class="shop-h">🐾 宠物</div>';
+    PET_IDS.forEach(function (id) {
+      var d = PET_DEFS[id];
+      var owned = S.pets.indexOf(id) >= 0;
+      html += '<div class="row"><div><div class="nm">' + (id === 'snowman' ? '⛄ ' : id === 'deer' ? '🦌 ' : id === 'penguin' ? '🐧 ' : '🐰 ') + d.name + '</div><small>' + d.desc + '</small></div>' +
+        (owned ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已拥有</span>'
+               : '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>') + '</div>';
+    });
+    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
+      '<button class="btn block" id="shopClose" type="button">回去</button>';
+    openSheet('❄ 雪堆 · 商店', html);
+
+    $('shopClose').onclick = closeSheet;
+
     $('boxBtn').onclick = function () {
-      if (S.coins < 50) return toast('雪王币不够，去玩接礼物吧');
+      if (S.coins < 50) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
       S.coins -= 50;
       var got = pickWeighted(BOX_POOL);
       var out = '';
@@ -447,16 +524,16 @@
           out = '<div class="reward"><span class="big">🎁</span><div><b>重复的挂饰</b><br><small>返还 20 雪王币</small></div></div>';
         } else {
           S.orns.push(key);
-          var svg = (window.ORNAMENT_ART || {})[key] || '';
-          out = '<div class="reward">' + svg + '<div><b>挂饰 · 新收集！</b><br><small>已收集 ' + S.orns.length + ' 个</small></div></div>';
+          out = '<div class="reward">' + ((window.ORNAMENT_ART || {})[key] || '') + '<div><b>挂饰 · 新收集！</b><br><small>已收集 ' + S.orns.length + ' 个</small></div></div>';
         }
       } else if (got.kind === 'pet') {
+        var pd = PET_DEFS[got.id];
         if (S.pets.indexOf(got.id) >= 0) {
           S.coins += 20;
-          out = '<div class="reward"><span class="big">⛄</span><div><b>已经有小雪人了</b><br><small>返还 20 雪王币</small></div></div>';
+          out = '<div class="reward"><span class="big">🐾</span><div><b>已经有' + pd.name + '了</b><br><small>返还 20 雪王币</small></div></div>';
         } else {
           S.pets.push(got.id);
-          out = '<div class="reward"><span class="big">⛄</span><div><b>获得伙伴 · 小雪人！</b><br><small>接礼物 雪王币 +20%</small></div></div>';
+          out = '<div class="reward"><span class="big">🐾</span><div><b>获得宠物 · ' + pd.name + '！</b><br><small>' + pd.desc + '</small></div></div>';
         }
       } else {
         if (S.fx.indexOf(got.id) >= 0) {
@@ -465,68 +542,50 @@
         } else {
           S.fx.push(got.id);
           if (S.fxOn.indexOf(got.id) < 0) S.fxOn.push(got.id);
-          out = '<div class="reward"><span class="big">✨</span><div><b>获得特效 · ' +
-            ({ fireworks: '烟花', aurora: '极光', meteor: '流星雨' }[got.id] || got.id) + '</b><br><small>已经打开了</small></div></div>';
+          out = '<div class="reward"><span class="big">✨</span><div><b>获得特效 · ' + FX_NAMES[got.id] + '</b><br><small>已经打开了</small></div></div>';
         }
       }
-      save(); paint();
+      save(); paintCoin(); renderPets(); applyFx();
+      lastBoxOut = out;
       $('boxOut').innerHTML = out;
-      $('coin').textContent = S.coins;
     };
-  }
 
-  // ---------------- 伙伴 ----------------
-  function showPet() {
-    var has = S.pets.indexOf('snowman') >= 0;
-    openSheet('伙伴',
-      '<p class="desc">伙伴会陪在圣诞树旁边，还有被动技能。</p>' +
-      '<div class="row"><div><div class="nm">⛄ 小雪人</div><small>技能：接礼物得到的雪王币 +20%</small></div>' +
-      (has ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已拥有</span>'
-           : '<button class="btn gold" id="buyPet" type="button">200 雪王币 解锁</button>') + '</div>' +
-      '<p class="desc">盲盒里也能抽到；抽到了就直接拥有。</p>' +
-      '<button class="btn block" id="petBack" type="button">回雪屋</button>'
-    );
-    $('petBack').onclick = showHub;
-    var b = $('buyPet');
-    if (b) b.onclick = function () {
-      if (S.coins < 200) return toast('雪王币不够');
-      S.coins -= 200; S.pets.push('snowman'); save(); paint(); showPet(); toast('小雪人来啦');
-    };
-  }
-
-  // ---------------- 特效 ----------------
-  var FX_NAMES = { fireworks: '烟花', aurora: '极光', meteor: '流星雨' };
-  var FX_DESC = { fireworks: '点一下放一把烟花', aurora: '头顶的极光', meteor: '有流星划过' };
-  function showFx() {
-    var html = '<p class="desc">买了可以随时开关；盲盒也能抽到。</p>';
-    ['fireworks', 'aurora', 'meteor'].forEach(function (k) {
-      var owned = S.fx.indexOf(k) >= 0;
-      var on = S.fxOn.indexOf(k) >= 0;
-      html += '<div class="row"><div><div class="nm">' + (k === 'fireworks' ? '🎆 ' : k === 'aurora' ? '🌌 ' : '🌠 ') + FX_NAMES[k] +
-        '</div><small>' + FX_DESC[k] + '</small></div>' +
-        (owned
-          ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
-          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">120 雪王币 解锁</button>') + '</div>';
-    });
-    html += '<button class="btn block" id="fxBack" type="button">回雪屋</button>';
-    openSheet('特效', html);
-    $('fxBack').onclick = showHub;
     $('sheetBody').querySelectorAll('[data-fxtoggle]').forEach(function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-fxtoggle');
         var i = S.fxOn.indexOf(k);
         if (i >= 0) S.fxOn.splice(i, 1); else S.fxOn.push(k);
-        save(); paint(); showFx();
+        save(); applyFx(); showShop();
         if (k === 'fireworks' && S.fxOn.indexOf(k) >= 0) fireworks();
       };
     });
     $('sheetBody').querySelectorAll('[data-fxbuy]').forEach(function (b) {
       b.onclick = function () {
-        if (S.coins < 120) return toast('雪王币不够');
+        if (S.coins < 120) { toast('雪王币不够'); return; }
         var k = b.getAttribute('data-fxbuy');
         S.coins -= 120; S.fx.push(k); if (S.fxOn.indexOf(k) < 0) S.fxOn.push(k);
-        save(); paint(); showFx(); toast('解锁了：' + FX_NAMES[k]);
+        save(); paintCoin(); applyFx(); showShop(); toast('解锁了：' + FX_NAMES[k]);
       };
+    });
+    $('sheetBody').querySelectorAll('[data-petbuy]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-petbuy');
+        var d = PET_DEFS[id];
+        if (S.coins < d.price) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
+        S.coins -= d.price; S.pets.push(id);
+        save(); paintCoin(); renderPets(); showShop(); toast(d.name + ' 来啦！');
+      };
+    });
+  }
+
+  $('santaBtn').onclick = showLevels;
+  $('snowpileBtn').onclick = showShop;
+
+  // ---------- 特效 ----------
+  function applyFx() {
+    $('scene').classList.toggle('fx-aurora', S.fx.indexOf('aurora') >= 0 && S.fxOn.indexOf('aurora') >= 0);
+    Array.prototype.forEach.call(document.querySelectorAll('.meteor'), function (m) {
+      m.style.display = (S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0) ? '' : 'none';
     });
   }
 
@@ -551,7 +610,7 @@
     }
   }
 
-  // ---------------- 接礼物 ----------------
+  // ---------- 接礼物 ----------
   var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0 };
   var ITEMS = [
     ['🎁', 3], ['⭐', 2], ['🔔', 2], ['🍬', 1], ['🧦', 2], ['❄️', 1], ['🍭', 1], ['💣', -2]
@@ -575,9 +634,10 @@
     cancelAnimationFrame(G.raf);
     var mult = S.pets.indexOf('snowman') >= 0 ? 1.2 : 1;
     var gain = Math.max(0, Math.round(G.score * 3 * mult));
+    if (S.pets.indexOf('deer') >= 0) gain += 5;
     S.coins += gain;
     if (G.score > S.best) S.best = G.score;
-    save(); paint();
+    save(); paintCoin();
     $('catchRes').textContent = '这一局得了 ' + G.score + ' 分';
     $('catchSub').textContent = '雪王币 +' + gain + (mult > 1 ? '（小雪人加成）' : '') + ' · 最高分 ' + S.best;
     $('catchOver').classList.remove('hidden');
@@ -588,10 +648,8 @@
     var dt = Math.min(0.05, (now - G.last) / 1000);
     G.last = now;
     G.t += dt;
-
     if (G.t >= 30) return endCatch();
 
-    // spawn
     G.spawnT -= dt;
     if (G.spawnT <= 0) {
       G.spawnT = G.spawnEvery - Math.min(0.3, G.t * 0.01);
@@ -599,7 +657,6 @@
       G.items.push({ x: 0.08 + Math.random() * 0.84, y: -0.06, vy: 0.18 + Math.random() * 0.16 + G.t * 0.004, ch: it[0], pts: it[1] });
     }
 
-    // move
     for (var i = G.items.length - 1; i >= 0; i--) {
       var it2 = G.items[i];
       it2.y += it2.vy * dt;
@@ -613,7 +670,6 @@
       if (it2.y > 1.1) G.items.splice(i, 1);
     }
 
-    // 浮字 / 震动计时的更新
     G.floats.forEach(function (fl) { fl.life -= dt; });
     G.floats = G.floats.filter(function (fl) { return fl.life > 0; });
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
@@ -676,76 +732,15 @@
   $('catchExit').onclick = function () {
     G.on = false;
     $('catchGame').classList.add('hidden');
-    showHub();
+    showLevels();
   };
 
-  // 流星雨（用 DOM 节点）
-  (function () {
-    var sc = $('scene');
-    for (var i = 0; i < 3; i++) {
-      var m = document.createElement('i');
-      m.className = 'meteor';
-      m.style.left = (30 + i * 22) + '%';
-      m.style.animationDelay = (i * 0.7) + 's';
-      m.style.display = 'none';
-      sc.appendChild(m);
-    }
-  })();
-
-  // 背景 = 树主人设置的那一套场景（night / cabin / snow / aurora / village）
-  var SCENE_KEYS = ['night', 'cabin', 'snow', 'aurora', 'village'];
-  function setScene(key) {
-    if (SCENE_KEYS.indexOf(key) < 0) key = 'night';
-    var art = (window.xmasSceneArt || {})[key] || '';
-    $('sceneArt').innerHTML = art;
-    $('scene').classList.toggle('has-art', !!art);
-    S.inside = key === 'cabin';
-    paint();
-  }
-
-  function initScene() {
-    var q = '';
-    try { q = new URLSearchParams(location.search).get('scene') || ''; } catch (e) { /* ignore */ }
-    if (q) return setScene(q);
-    try {
-      var mine = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]');
-      var id = mine.length ? mine[mine.length - 1].id : '';
-      if (!id) return setScene('night');
-      var url = 'https://eqbutzdxkhcrtpvvszyr.supabase.co';
-      var key2 = 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC';
-      fetch(url + '/functions/v1/tree', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: key2, Authorization: 'Bearer ' + key2 },
-        body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
-      }).then(function (r) { return r.json(); }).then(function (res) {
-        setScene((res && res.tree && res.tree.scene) || 'night');
-      }).catch(function () { setScene('night'); });
-    } catch (e) { setScene('night'); }
-  }
-
-  // 用 V1.0 的树 + 卡通挂饰
-  (function initTree() {
-    var inner = window.xmasTreeSvg ? window.xmasTreeSvg('g11', 'normal', 'pine', 'gold') : '';
-    $('treeArt').innerHTML = '<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
-    var keys = ['cat', 'apple', 'candy', 'deer', 'santa', 'ginger', 'heart', 'bell', 'star', 'gift'];
-    var slots = [[50, 34], [37, 42], [63, 44], [30, 52], [50, 55], [70, 57], [36, 65], [57, 67], [67, 74], [30, 76]];
-    var h = '';
-    for (var i = 0; i < slots.length; i++) {
-      h += '<span class="orn" style="left:' + slots[i][0] + '%;top:' + slots[i][1] + '%;animation-delay:' + (i * 0.2).toFixed(1) + 's">' +
-        ((window.ORNAMENT_ART || {})[keys[i]] || '') + '</span>';
-    }
-    $('ornaments').innerHTML = h;
-  })();
-
-  $('snowman').addEventListener('click', function () {
-    var el = this;
-    el.classList.remove('jump');
-    void el.offsetWidth;
-    el.classList.add('jump');
-    toast('小雪人：嗨～');
-  });
-
-  initScene();
+  // ---------- 初始化 ----------
+  paintCoin();
+  renderTree();
+  renderTreeBar();
+  renderPets();
+  applyFx();
 })();
 </script>
 </body>
