@@ -241,7 +241,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="round-btn" type="button" aria-label="出去" title="出去">←</button>
-    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1</small></div>
+    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1 · 🏠Lv.<b id="houseLv">1</b></small></div>
     <div class="hud-right">
       <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
       <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
@@ -340,7 +340,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold' };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1 };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -428,7 +428,7 @@
   })();
 
   // ---------- 货币显示 ----------
-  function paintCoin() { $('coin').textContent = S.coins; }
+  function paintCoin() { $('coin').textContent = S.coins; var hl = $('houseLv'); if (hl) hl.textContent = S.houseLv || 1; }
 
   // ---------- 树 ----------
   function renderTreeArt() {
@@ -475,19 +475,21 @@
     bar.style.display = '';
     bar.innerHTML = '<div class="tb-row">' +
       '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + '</span>' +
-      '<button class="btn" id="waterBtn" type="button">💧 浇水 +10</button>' +
-      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +30 · 20币</button>' +
+      '<button class="btn" id="waterBtn" type="button">💧 浇水 +' + waterGain() + '</button>' +
+      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +' + fertGain() + ' · 20币</button>' +
       '<button class="btn" id="diyBtn" type="button">🎨 装扮</button>' +
       '</div>';
     $('waterBtn').onclick = function () {
-      S.treeGrowth += 10; checkLevelUp(); save(); renderTree(); renderTreeBar();
-      toast('💧 浇水 +10 成长');
+      var wg = waterGain();
+      S.treeGrowth += wg; checkLevelUp(); save(); renderTree(); renderTreeBar();
+      toast('💧 浇水 +' + wg + ' 成长');
     };
     $('fertBtn').onclick = function () {
       if (S.coins < 20) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
       S.coins -= 20;
-      S.treeGrowth += 30; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
-      toast('🧪 施肥 +30 成长（-20 雪王币）');
+      var fg = fertGain();
+      S.treeGrowth += fg; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
+      toast('🧪 施肥 +' + fg + ' 成长（-20 雪王币）');
     };
     $('diyBtn').onclick = showDiy;
   }
@@ -504,20 +506,31 @@
   var TREE_STYLES = { normal: '标准', slim: '苗条', full: '丰满' };
   var TREE_COLORS = { pine: '松绿', forest: '墨绿', ice: '冰蓝', silver: '银白' };
   var TREE_GARLANDS = { gold: '金色彩带', lights: '暖色彩灯', candy: '糖果串', snow: '雪花串', none: '不挂彩带' };
+  var COLOR_PRICES = { forest: 60, ice: 100, silver: 160 };
+  var GARLAND_PRICES = { lights: 50, candy: 70, snow: 70 };
+  function ownColor(k) { return (S.ownedColors || []).indexOf(k) >= 0; }
+  function ownGarland(k) { return (S.ownedGarlands || []).indexOf(k) >= 0; }
+  function petLv(id) { return Math.max(1, Math.min(10, (S.petLv && S.petLv[id]) || 1)); }
+  function petUpCost(id) { return Math.round(PET_DEFS[id].up * petLv(id)); }
+  function houseCost() { return 120 * (S.houseLv || 1); }
+  function waterGain() { return 10 + (S.pets.indexOf('bunny') >= 0 ? 2 + (petLv('bunny') - 1) : 0); }
+  function fertGain() { return 30 + (S.pets.indexOf('penguin') >= 0 ? 5 + (petLv('penguin') - 1) * 2 : 0); }
 
   function showDiy() {
-    var html = '<p class="desc">给你的圣诞树换个样子（和外面一样的 DIY）。</p>';
-    html += '<div class="shop-h">树形（高矮胖瘦）</div><div class="tb-row">';
+    var html = '<p class="desc">树形（高矮胖瘦）免费换；树色 / 彩带要用雪王币解锁。</p>';
+    html += '<div class="shop-h">树形（免费）</div><div class="tb-row">';
     Object.keys(TREE_STYLES).forEach(function (k) {
       html += '<button class="btn ' + (S.treeStyle === k ? 'gold' : '') + '" data-diy="style:' + k + '" type="button">' + TREE_STYLES[k] + '</button>';
     });
     html += '</div><div class="shop-h">树色</div><div class="tb-row">';
     Object.keys(TREE_COLORS).forEach(function (k) {
-      html += '<button class="btn ' + (S.treeColor === k ? 'gold' : '') + '" data-diy="color:' + k + '" type="button">' + TREE_COLORS[k] + '</button>';
+      var owned = ownColor(k);
+      html += '<button class="btn ' + (S.treeColor === k ? 'gold' : '') + '" data-' + (owned ? 'diy="color:' + k + '"' : 'buycolor="' + k + '"') + ' type="button">' + TREE_COLORS[k] + (owned ? '' : ' · ' + COLOR_PRICES[k] + '币') + '</button>';
     });
     html += '</div><div class="shop-h">彩带</div><div class="tb-row">';
     Object.keys(TREE_GARLANDS).forEach(function (k) {
-      html += '<button class="btn ' + (S.treeGarland === k ? 'gold' : '') + '" data-diy="garland:' + k + '" type="button">' + TREE_GARLANDS[k] + '</button>';
+      var owned = ownGarland(k);
+      html += '<button class="btn ' + (S.treeGarland === k ? 'gold' : '') + '" data-' + (owned ? 'diy="garland:' + k + '"' : 'buygarland="' + k + '"') + ' type="button">' + TREE_GARLANDS[k] + (owned ? '' : ' · ' + (GARLAND_PRICES[k] || 0) + '币') + '</button>';
     });
     html += '</div><button class="btn block" id="diyClose" type="button">好了</button>';
     openSheet('🎨 装扮圣诞树', html);
@@ -529,6 +542,24 @@
         if (v[0] === 'color') S.treeColor = v[1];
         if (v[0] === 'garland') S.treeGarland = v[1];
         save(); renderTreeArt(); showDiy();
+      };
+    });
+    $('sheetBody').querySelectorAll('[data-buycolor]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-buycolor');
+        var price = COLOR_PRICES[k] || 0;
+        if (S.coins < price) return toast('雪王币不够，去圣诞老人那里玩一局');
+        S.coins -= price; S.ownedColors.push(k); S.treeColor = k;
+        save(); paintCoin(); renderTreeArt(); showDiy(); toast('解锁了树色：' + TREE_COLORS[k]);
+      };
+    });
+    $('sheetBody').querySelectorAll('[data-buygarland]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-buygarland');
+        var price = GARLAND_PRICES[k] || 0;
+        if (S.coins < price) return toast('雪王币不够，去圣诞老人那里玩一局');
+        S.coins -= price; S.ownedGarlands.push(k); S.treeGarland = k;
+        save(); paintCoin(); renderTreeArt(); showDiy(); toast('解锁了彩带：' + TREE_GARLANDS[k]);
       };
     });
   }
@@ -551,12 +582,20 @@
     '</svg>';
 
   var PET_DEFS = {
-    snowman: { name: '小雪人', price: 200, desc: '接礼物得到的雪王币 +20%', art: SNOWMAN_SVG },
-    deer: { name: '小驯鹿', price: 300, desc: '每局接礼物结束额外 +5 雪王币', art: '<span class="pet-inner">🦌</span>' },
-    penguin: { name: '小企鹅', price: 300, desc: '陪你逛雪屋', art: '<span class="pet-inner">🐧</span>' },
-    bunny: { name: '雪兔', price: 250, desc: '浇水时额外 +2 成长', art: '<span class="pet-inner">🐰</span>' }
+    snowman: { name: '小雪人', price: 200, up: 60, art: SNOWMAN_SVG },
+    deer: { name: '小驯鹿', price: 300, up: 80, art: '<span class="pet-inner">🦌</span>' },
+    penguin: { name: '小企鹅', price: 300, up: 80, art: '<span class="pet-inner">🐧</span>' },
+    bunny: { name: '雪兔', price: 250, up: 70, art: '<span class="pet-inner">🐰</span>' }
   };
   var PET_IDS = ['snowman', 'deer', 'penguin', 'bunny'];
+
+  function petEffect(id, lv) {
+    if (id === 'snowman') return '接礼物雪王币 +' + (20 + (lv - 1) * 5) + '%';
+    if (id === 'deer') return '每局额外 +' + (5 + (lv - 1) * 3) + ' 雪王币';
+    if (id === 'bunny') return '浇水额外 +' + (2 + (lv - 1)) + ' 成长';
+    if (id === 'penguin') return '施肥额外 +' + (5 + (lv - 1) * 2) + ' 成长';
+    return '';
+  }
 
   var walkers = [];
 
@@ -570,7 +609,7 @@
     var wrap = $('pets');
     wrap.innerHTML = '';
     walkers = [];
-    S.pets.forEach(function (id, i) {
+    S.pets.slice(0, Math.max(1, Math.min(10, S.houseLv || 1))).forEach(function (id, i) {
       if (!PET_DEFS[id]) return;
       var el = document.createElement('div');
       el.className = 'pet pet-' + id;
@@ -663,6 +702,11 @@
 
   function showShop() {
     var html = '<p class="desc">用雪王币买东西的地方。</p>';
+    var hlv = S.houseLv || 1;
+    html += '<div class="shop-h">🏠 雪屋升级</div>' +
+      '<div class="row"><div><div class="nm">雪屋 Lv.' + hlv + '</div><small>可同时上场的宠物：' + Math.max(1, Math.min(10, hlv)) + ' 只</small></div>' +
+      (hlv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
+                 : '<button class="btn gold" id="houseUpBtn" type="button">升级 · ' + houseCost() + '币</button>') + '</div>';
     html += '<div class="shop-h">🎁 盲盒（50 雪王币）</div>' +
       '<button class="btn gold block" id="boxBtn" type="button">开一个盲盒</button>' +
       '<div id="boxOut">' + lastBoxOut + '</div>';
@@ -675,15 +719,17 @@
           ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
           : '<button class="btn gold" data-fxbuy="' + k + '" type="button">120 雪王币 解锁</button>') + '</div>';
     });
-    html += '<div class="shop-h">🐾 宠物</div>';
+    html += '<div class="shop-h">🐾 宠物（升级更厉害）</div>';
     PET_IDS.forEach(function (id) {
       var d = PET_DEFS[id];
       var owned = S.pets.indexOf(id) >= 0;
-      html += '<div class="row"><div><div class="nm">' + (id === 'snowman' ? '⛄ ' : id === 'deer' ? '🦌 ' : id === 'penguin' ? '🐧 ' : '🐰 ') + d.name + '</div><small>' + d.desc + '</small></div>' +
-        (owned ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已拥有</span>'
-               : '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>') + '</div>';
-    });
-    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
+      var lv = petLv(id);
+      html += '<div class="row"><div><div class="nm">' + (id === 'snowman' ? '⛄ ' : id === 'deer' ? '🦌 ' : id === 'penguin' ? '🐧 ' : '🐰 ') + d.name + (owned ? ' · Lv.' + lv : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div>' +
+        (owned
+          ? (lv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
+                      : '<button class="btn gold" data-petup="' + id + '" type="button">升级 · ' + petUpCost(id) + '币</button>')
+          : '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>') + '</div>';
+    });    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
       '<button class="btn block" id="shopClose" type="button">回去</button>';
     openSheet('❄ 雪堆 · 商店', html);
 
@@ -710,7 +756,7 @@
           out = '<div class="reward"><span class="big">🐾</span><div><b>已经有' + pd.name + '了</b><br><small>返还 20 雪王币</small></div></div>';
         } else {
           S.pets.push(got.id);
-          out = '<div class="reward"><span class="big">🐾</span><div><b>获得宠物 · ' + pd.name + '！</b><br><small>' + pd.desc + '</small></div></div>';
+          out = '<div class="reward"><span class="big">🐾</span><div><b>获得宠物 · ' + pd.name + '！</b><br><small>' + petEffect(got.id, 1) + '</small></div></div>';
         }
       } else {
         if (S.fx.indexOf(got.id) >= 0) {
@@ -742,6 +788,22 @@
         var k = b.getAttribute('data-fxbuy');
         S.coins -= 120; S.fx.push(k); if (S.fxOn.indexOf(k) < 0) S.fxOn.push(k);
         save(); paintCoin(); applyFx(); showShop(); toast('解锁了：' + FX_NAMES[k]);
+      };
+    });
+    var hu = $('houseUpBtn');
+    if (hu) hu.onclick = function () {
+      var c = houseCost();
+      if (S.coins < c) return toast('雪王币不够，去圣诞老人那里玩一局');
+      S.coins -= c; S.houseLv = (S.houseLv || 1) + 1;
+      save(); paintCoin(); renderPets(); showShop(); toast('🏠 雪屋升到 Lv.' + S.houseLv + '，宠物位 +1');
+    };
+    $('sheetBody').querySelectorAll('[data-petup]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-petup');
+        var c = petUpCost(id);
+        if (S.coins < c) return toast('雪王币不够，去圣诞老人那里玩一局');
+        S.coins -= c; if (!S.petLv) S.petLv = {}; S.petLv[id] = petLv(id) + 1;
+        save(); paintCoin(); renderTreeBar(); showShop(); toast(PET_DEFS[id].name + ' 升到 Lv.' + S.petLv[id]);
       };
     });
     $('sheetBody').querySelectorAll('[data-petbuy]').forEach(function (b) {
@@ -828,9 +890,11 @@
     cancelAnimationFrame(G.raf);
     $('pauseOver').classList.add('hidden');
     var D = DIFFS[S.difficulty] || DIFFS.normal;
-    var mult = S.pets.indexOf('snowman') >= 0 ? 1.2 : 1;
+    var snowPct = S.pets.indexOf('snowman') >= 0 ? (20 + (petLv('snowman') - 1) * 5) : 0;
+    var mult = 1 + snowPct / 100;
     var gain = Math.max(0, Math.round(G.score * D.mult * mult));
-    if (S.pets.indexOf('deer') >= 0) gain += 5;
+    var deerBonus = S.pets.indexOf('deer') >= 0 ? (5 + (petLv('deer') - 1) * 3) : 0;
+    if (deerBonus) gain += deerBonus;
     S.coins += gain;
     if (G.score > S.best) S.best = G.score;
     save(); paintCoin();
