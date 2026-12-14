@@ -324,6 +324,16 @@
       </div>
 
       <div class="panel">
+        <h3>👑 管理员码（游戏里雪王币无限）</h3>
+        <p class="hint">在这里给人发管理员码。把码发给对方，让对方在雪堆商店最下面点「👑 管理员登录」输入即可。</p>
+        <div class="ta-actions">
+          <input id="adminName" placeholder="备注名字（比如 小明）" maxlength="12" style="height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa">
+          <button class="primary" id="adminAddBtn" type="button">发一个管理员码</button>
+        </div>
+        <div id="adminAdmins" class="muted" style="margin-top:8px"></div>
+      </div>
+
+      <div class="panel">
         <h3>调试工具 · 接口调试</h3>
         <p class="hint">选一个管理接口，填参数（JSON），点发送。返回显示在下面（最多 4000 字）。</p>
         <div class="ta-actions">
@@ -975,6 +985,33 @@
       renderTreeTable();
     });
   })();
+
+  // ---- 管理员码管理 ----
+  function loadAdmins() {
+    callApi('admin_admins', {})
+      .then(function (r) {
+        var box = $('adminAdmins'); if (!box) return;
+        var list = r.admins || [];
+        if (!list.length) { box.innerHTML = '<span class="muted">还没有管理员。</span>'; return; }
+        box.innerHTML = list.map(function (a2) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+            '<span>' + esc(a2.name) + ' · <code>' + esc(a2.code) + '</code></span>' +
+            '<button class="danger" data-admin-del="' + esc(a2.code) + '" type="button">删除</button></div>';
+        }).join('');
+        box.querySelectorAll('[data-admin-del]').forEach(function (b) {
+          b.onclick = function () { callApi('admin_admins', { action: 'remove', code: b.getAttribute('data-admin-del') }).then(function () { loadAdmins(); }); };
+        });
+      })
+      .catch(function (e) { var box = $('adminAdmins'); if (box) box.textContent = '加载失败：' + e.message; });
+  }
+  if ($('adminAddBtn')) {
+    $('adminAddBtn').addEventListener('click', function () {
+      var nm = ($('adminName').value || '').trim() || '管理员';
+      callApi('admin_admins', { action: 'add', name: nm }).then(function () { $('adminName').value = ''; loadAdmins(); })
+        .catch(function (e) { alert('失败：' + e.message); });
+    });
+    loadAdmins();
+  }
 
   $('refreshBtn').addEventListener('click', function () { load(false); });
   $('logoutBtn').addEventListener('click', function () {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>圣诞奇妙夜 · V1.1</title>
+<title>圣诞奇妙夜 · V1.2</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -180,7 +180,7 @@
   @keyframes smArmR { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
 
 
-  /* ===== V1.1.6：返回 + 音乐按钮 ===== */
+  /* ===== V1.2.6：返回 + 音乐按钮 ===== */
   .hud { gap: 8px; }
   .hud .brand { flex: 1; }
   .hud-right { display: flex; align-items: center; gap: 8px; }
@@ -213,7 +213,7 @@
   @keyframes emberRise { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px); } }
 
 
-  /* ===== V1.1.7：暂停 ===== */
+  /* ===== V1.2.7：暂停 ===== */
   .catch-pause { position: absolute; top: 10px; right: 12px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(20,40,60,.7); color: #fff; font-size: 15px; cursor: pointer; }
   .catch-pause-over { position: absolute; inset: 0; z-index: 6; background: rgba(2,8,14,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .catch-pause-over.hidden { display: none; }
@@ -236,7 +236,7 @@
   @keyframes sayFade { 0%, 10% { opacity: 0; } 20%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
 
 
-  /* ===== V1.1.9：树顶饰品布局（复用 V1.0 美术）/ 背景按钮 / 小游戏左上角 ===== */
+  /* ===== V1.2.9：树顶饰品布局（复用 V1.0 美术）/ 背景按钮 / 小游戏左上角 ===== */
   .gstage { position: relative; width: 100%; aspect-ratio: 320 / 470; }
   .gbody { position: absolute; left: 50%; top: 14%; width: 90%; height: 74%; transform: translateX(-50%); }
   .gbody svg { width: 100%; height: 100%; display: block; }
@@ -263,7 +263,7 @@
   .catch-hud { top: 58px; }
 
 
-  /* ===== V1.1.11：毛玻璃 / 下雪 / 独立圆形按钮 / 商品图片 ===== */
+  /* ===== V1.2.11：毛玻璃 / 下雪 / 独立圆形按钮 / 商品图片 ===== */
   .treebar { left: 0; right: 0; padding: 0 6px; background: none; border: none; border-radius: 0; pointer-events: none; }
   .treebar .dock { display: flex; justify-content: center; gap: 8px; pointer-events: auto; }
   .dock-btn { width: 62px; height: 62px; border-radius: 50%; padding: 0; cursor: pointer; color: #f3f7fa; font-size: 10px; line-height: 1.1;
@@ -289,7 +289,7 @@
   .shop-thumb svg { width: 36px; height: auto; display: block; }
 
 
-  /* ===== V1.1.12：分享卡片 + 背景缩略图（抄外面的） ===== */
+  /* ===== V1.2.12：分享卡片 + 背景缩略图（抄外面的） ===== */
   .dock { gap: 6px !important; }
   .dock-btn { width: 54px; height: 54px; font-size: 9px; }
   .dock-btn b { font-size: 18px; }
@@ -311,7 +311,7 @@
   .share-row input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25); color: #f3f7fa; font-size: 11px; }
 
 
-  /* ===== V1.1.13：背包 / 升星 / 商店细化 ===== */
+  /* ===== V1.2.13：背包 / 升星 / 商店细化 ===== */
   .pet-btns { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
   .pet-btns .btn { padding: 6px 9px; font-size: 11px; }
   .pet-max { border-color: rgba(111,227,180,.5); color: #6fe3b4; opacity: .9; }
@@ -328,7 +328,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="round-btn" type="button" aria-label="出去" title="出去">←</button>
-    <div class="brand">🎄 圣诞奇妙夜 <small>V1.1 · 🏠Lv.<b id="houseLv">1</b></small></div>
+    <div class="brand">🎄 圣诞奇妙夜 <small>V1.2 · 🏠Lv.<b id="houseLv">1</b></small></div>
     <div class="hud-right">
       <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
       <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
@@ -442,7 +442,8 @@
     }
   } catch (e) { /* ignore */ }
 
-  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+  var ADMIN = null;
+  function save() { if (ADMIN) S.coins = Math.max(S.coins, 999999999); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
   var $ = function (id) { return document.getElementById(id); };
 
   function toast(msg) {
@@ -524,7 +525,7 @@
   })();
 
   // ---------- 货币显示 ----------
-  function paintCoin() { $('coin').textContent = S.coins; var hl = $('houseLv'); if (hl) hl.textContent = S.houseLv || 1; }
+  function paintCoin() { $('coin').textContent = ADMIN ? '∞' : S.coins; var hl = $('houseLv'); if (hl) hl.textContent = S.houseLv || 1; }
 
   // ---------- 树 ----------
   function renderTreeArt() {
@@ -714,15 +715,10 @@
   }
 
   function showDiy() {
-    var html = '<p class="desc">树形（高矮胖瘦）免费换；树色 / 彩带要用雪王币解锁。</p>';
+    var html = '<p class="desc">树形（高矮胖瘦）免费换；树色由树种子决定（每种树颜色独一无二）；彩带要用雪王币解锁。</p>';
     html += '<div class="shop-h">树形（免费）</div><div class="tb-row">';
     Object.keys(TREE_STYLES).forEach(function (k) {
       html += '<button class="btn ' + (S.treeStyle === k ? 'gold' : '') + '" data-diy="style:' + k + '" type="button">' + TREE_STYLES[k] + '</button>';
-    });
-    html += '</div><div class="shop-h">树色</div><div class="tb-row">';
-    Object.keys(TREE_COLORS).forEach(function (k) {
-      var owned = ownColor(k);
-      html += '<button class="btn ' + (S.treeColor === k ? 'gold' : '') + '" data-' + (owned ? 'diy="color:' + k + '"' : 'buycolor="' + k + '"') + ' type="button">' + TREE_COLORS[k] + (owned ? '' : ' · ' + COLOR_PRICES[k] + '币') + '</button>';
     });
     html += '</div><div class="shop-h">彩带</div><div class="tb-row">';
     Object.keys(TREE_GARLANDS).forEach(function (k) {
@@ -754,15 +750,6 @@
         if (v[0] === 'garland') S.treeGarland = v[1];
         if (v[0] === 'top') S.treeTop = v[1];
         save(); renderTreeArt(); showDiy();
-      };
-    });
-    $('sheetBody').querySelectorAll('[data-buycolor]').forEach(function (b) {
-      b.onclick = function () {
-        var k = b.getAttribute('data-buycolor');
-        var price = COLOR_PRICES[k] || 0;
-        if (S.coins < price) return toast('雪王币不够，去圣诞老人那里玩一局');
-        S.coins -= price; S.ownedColors.push(k); S.treeColor = k;
-        save(); paintCoin(); renderTreeArt(); showDiy(); toast('解锁了树色：' + TREE_COLORS[k]);
       };
     });
     $('sheetBody').querySelectorAll('[data-buygarland]').forEach(function (b) {
@@ -993,16 +980,30 @@
       '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
       (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
       + '</small></div>' + (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') + '</div>';
-    html += '<button class="btn block" id="devMaxBtn" type="button" style="opacity:.55">⚡ 测试用：树 Lv.100 + 雪屋 Lv.10</button>';
-    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
-      '<button class="btn block" id="shopClose" type="button">回去</button>';
+    html += '<p class="desc">已收集挂饰：' + S.orns.length + (ADMIN ? ' · 👑 管理员 ' + ADMIN + '（雪王币无限）' : '') + '</p>' +
+      '<button class="btn block" id="shopClose" type="button">回去</button>' +
+      '<button class="btn block" id="adminLoginBtn" type="button" style="opacity:.55">👑 管理员登录</button>';
     openSheet('❄ 雪堆 · 商店', html);
 
     $('shopClose').onclick = closeSheet;
-    var dm = $('devMaxBtn');
-    if (dm) dm.onclick = function () {
-      S.treePlanted = true; S.treeLevel = 100; S.houseLv = 10; save();
-      renderTreeArt(); renderTree(); renderTreeBar(); toast('测试：已满级'); showShop();
+    var alb = $('adminLoginBtn');
+    if (alb) alb.onclick = function () {
+      var code = (window.prompt('输入管理员码（后台发的 adm-xxxx）') || '').trim();
+      if (!code) return;
+      fetch('https://eqbutzdxkhcrtpvvszyr.supabase.co/functions/v1/tree', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC', Authorization: 'Bearer sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC' },
+        body: JSON.stringify({ path: 'checkAdmin', method: 'POST', body: { code: code } })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.ok) {
+          ADMIN = res.name || '管理员';
+          try { localStorage.setItem('xmas_admin_code', code); } catch (e) { /* ignore */ }
+          S.coins = Math.max(S.coins, 999999999);
+          save(); paintCoin(); showShop(); toast('👑 管理员：' + ADMIN + ' · 雪王币无限');
+        } else {
+          toast((res && res.msg) || '不是有效的管理员码');
+        }
+      }).catch(function () { toast('网络错误'); });
     };
     var rb = $('rebirthBtn');
     if (rb) rb.onclick = function () {
@@ -1555,12 +1556,30 @@
     }).catch(function () {});
   }
 
+  function loadAdmin() {
+    var code = '';
+    try { code = localStorage.getItem('xmas_admin_code') || ''; } catch (e) { /* ignore */ }
+    if (!code) return;
+    fetch('https://eqbutzdxkhcrtpvvszyr.supabase.co/functions/v1/tree', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC', Authorization: 'Bearer sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC' },
+      body: JSON.stringify({ path: 'checkAdmin', method: 'POST', body: { code: code } })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res && res.ok) {
+        ADMIN = res.name || '管理员';
+        S.coins = Math.max(S.coins, 999999999);
+        save(); paintCoin();
+      }
+    }).catch(function () {});
+  }
+
   paintCoin();
   renderTree();
   renderTreeBar();
   renderPets();
   applyFx();
   loadMyTree();
+  loadAdmin();
 })();
 </script>
 </body>
