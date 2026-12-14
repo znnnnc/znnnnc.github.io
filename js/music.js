@@ -28,7 +28,7 @@
   });
 
   var KEY_TRACK = 'xmas_music_track_v2';
-  var KEY_MUTED = 'xmas_music_muted_v2';
+  var KEY_MUTED = 'xmas_music_muted_v3';
   var KEY_URLS = 'xmas_music_urls_v1';
 
   var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
@@ -229,6 +229,30 @@
     wantPlaying = false;
     muted = true;
     saveMuted();
+    emit();
+  }
+
+  // 切歌并立刻在"点击的同一个调用栈"里开始播放
+  // （iOS / 微信要求 audio.play() 必须发生在用户点击的同步流程里，不能等 Promise）
+  function playTrack(id) {
+    var i = allTracks.findIndex(function (t) {
+      return t.id === id;
+    });
+    if (i >= 0 && i !== trackIndex) {
+      if (audio) audio.pause();
+      trackIndex = i;
+      currentSrc = '';
+      saveTrack();
+      emit();
+    }
+    return play();
+  }
+
+  // 只是切页面时停一下，不记成"用户手动暂停"
+  function suspend() {
+    if (audio) audio.pause();
+    playing = false;
+    wantPlaying = false;
     emit();
   }
 
@@ -486,6 +510,8 @@
     toggle: toggle,
     tryAutoplay: tryAutoplay,
     setTrack: setTrack,
+    playTrack: playTrack,
+    suspend: suspend,
     nextTrack: nextTrack,
     onChange: onChange,
     current: current,

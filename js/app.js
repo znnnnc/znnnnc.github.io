@@ -996,7 +996,8 @@
   function setMusicEnabled(on) {
     // 有树/留言页才放音乐，欢迎页和「怎么玩」静音
     if (!on) {
-      MusicBox.pause();
+      // 只是离开树页，不记成"用户手动暂停"
+      MusicBox.suspend();
       return;
     }
     MusicBox.tryAutoplay();
@@ -3066,9 +3067,8 @@
       var row = e.target.closest('[data-track]');
       if (row) {
         var id = row.getAttribute('data-track');
-        MusicBox.setTrack(id).then(function () {
-          return MusicBox.play();
-        }).then(function () {
+        // 必须同步调用 play()（不能等 Promise），否则 iOS / 微信会以为不是用户点的
+        MusicBox.playTrack(id).then(function () {
           refreshMusicPanel();
         });
         return;
@@ -3126,19 +3126,15 @@
     if (btn) btn.textContent = st.playing ? '暂停音乐' : '播放音乐';
   }
 
-  // 浏览器要求用户先有交互：第一次点击页面任意位置时尝试播放
-  var unlockedAudio = false;
-  document.addEventListener(
-    'pointerdown',
-    function () {
-      if (unlockedAudio) return;
-      unlockedAudio = true;
-      if (view.route === 'home' || view.route === 'guest') {
-        MusicBox.tryAutoplay();
-      }
-    },
-    { once: true }
-  );
+  // 浏览器要求用户先有交互：在树页上点任意位置，音乐就自动开始
+  document.addEventListener('pointerdown', function (e) {
+    if (view.route === 'about') return;
+    var st = MusicBox.state();
+    if (st.playing || st.muted) return;
+    // 点的是音乐按钮 / 音乐面板时，交给它们自己的逻辑（否则先自动播又被"暂停"按掉）
+    if (e.target && e.target.closest && e.target.closest('#musicBtn, .panel-mask')) return;
+    MusicBox.tryAutoplay();
+  });
 
   // ------------------------------------------------------------ 启动
   // 方便调试：页面里可以直接查看/改状态
