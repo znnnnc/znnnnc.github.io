@@ -166,7 +166,9 @@
       }
       var t = allTracks[(trackIndex + i) % allTracks.length];
       i++;
-      if (!t || blobUrls[t.id] || warming[t.id]) {
+      // 只后台预热内置的 8 首；自己导入的歌（尤其大文件 / 外链）不主动整首下载，
+      // 否则会把带宽占满，反而点它的时候一直不播。
+      if (!t || !t.builtin || blobUrls[t.id] || warming[t.id]) {
         setTimeout(next, 120);
         return;
       }
@@ -189,7 +191,7 @@
     var el = players[t.id];
     if (el) return el;
     el = new Audio();
-    el.preload = 'auto';
+    el.preload = t.builtin ? 'auto' : 'metadata';
     el.src = blobUrls[t.id] || t.src;
     players[t.id] = el;
     bindPlayer(el, t.id);
