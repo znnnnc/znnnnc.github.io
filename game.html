@@ -228,6 +228,17 @@
   .scene-art svg { width: 100%; height: 100%; display: block; }
   .scene.has-art .stars, .scene.has-art .moon, .scene.has-art .ground { display: none; }
 
+
+  /* 背景自带的壁炉 → 透明热区盖在它上面，不额外画壁炉 */
+  #fireplaceBtn { width: 32%; height: 24%; left: 0; bottom: 16%; background: transparent; padding: 0; border: none; }
+  #fireplaceBtn:active svg { transform: none; }
+
+  /* 接礼物：接到炸弹的反馈 */
+  .catch-msg { position: absolute; top: 70px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 700; color: #ff9b9b; opacity: 0; transition: opacity .15s; z-index: 3; text-shadow: 0 2px 8px #000; pointer-events: none; }
+  .catch-msg.show { opacity: 1; }
+  .catch-flash { position: absolute; inset: 0; background: rgba(255,60,60,.42); opacity: 0; pointer-events: none; z-index: 2; transition: opacity .3s; }
+  .catch-flash.show { opacity: 1; transition: none; }
+
 </style>
 </head>
 <body>
@@ -294,18 +305,7 @@
       </svg>
       <span>雪屋</span>
     </button>
-    <button id="fireplaceBtn" type="button" aria-label="壁炉" title="点壁炉进去">
-      <svg viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">
-        <rect x="18" y="18" width="104" height="98" rx="8" fill="#4a2a1c"/>
-        <rect x="28" y="28" width="84" height="80" rx="6" fill="#2a1610"/>
-        <path d="M48 102 v-30 q0 -22 22 -22 q22 0 22 22 v30 Z" fill="#0d0604"/>
-        <path class="flame f1" d="M70 54 C76 64 84 72 80 84 C76 94 64 94 60 84 C56 72 64 64 70 54 Z" fill="#ffb347"/>
-        <path class="flame f2" d="M70 66 C74 72 76 78 74 84 C72 90 68 90 66 84 C64 78 66 72 70 66 Z" fill="#ffe08a"/>
-        <rect x="52" y="101" width="36" height="6" rx="3" fill="#6d3b21"/>
-        <rect x="24" y="106" width="92" height="10" rx="3" fill="#3a1f14"/>
-      </svg>
-      <span>壁炉</span>
-    </button>
+    <button id="fireplaceBtn" type="button" aria-label="壁炉" title="点壁炉进去玩"></button>
   </main>
 
   <div class="sheet hidden" id="sheet">
@@ -319,6 +319,8 @@
   <div class="catchgame hidden" id="catchGame">
     <canvas id="catchCanvas"></canvas>
     <div class="catch-hud" id="catchHud"></div>
+    <div class="catch-msg" id="catchMsg"></div>
+    <div class="catch-flash" id="catchFlash"></div>
     <div class="catch-over hidden" id="catchOver">
       <h2 id="catchRes"></h2>
       <p id="catchSub"></p>
@@ -550,7 +552,7 @@
   }
 
   // ---------------- 接礼物 ----------------
-  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0 };
+  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0 };
   var ITEMS = [
     ['🎁', 3], ['⭐', 2], ['🔔', 2], ['🍬', 1], ['🧦', 2], ['❄️', 1], ['🍭', 1], ['💣', -2]
   ];
@@ -562,7 +564,9 @@
     var cv = $('catchCanvas');
     cv.width = window.innerWidth * (window.devicePixelRatio || 1);
     cv.height = window.innerHeight * (window.devicePixelRatio || 1);
-    G.on = true; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0;
+    G.on = true; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0; G.floats = []; G.shake = 0;
+    var cm = $('catchMsg'); if (cm) cm.classList.remove('show');
+    var cf = $('catchFlash'); if (cf) cf.classList.remove('show');
     G.raf = requestAnimationFrame(loop);
   }
 
@@ -601,14 +605,21 @@
       it2.y += it2.vy * dt;
       if (it2.y > 0.82 && it2.y < 0.97 && Math.abs(it2.x - G.px) < 0.11) {
         G.score += it2.pts;
+        G.floats.push({ x: it2.x, y: 0.80, text: (it2.pts > 0 ? '+' : '') + it2.pts, life: 0.9, bad: it2.pts < 0 });
+        if (it2.pts < 0) bombHit(it2.pts);
         G.items.splice(i, 1);
         continue;
       }
       if (it2.y > 1.1) G.items.splice(i, 1);
     }
 
+    // 浮字 / 震动计时的更新
+    G.floats.forEach(function (fl) { fl.life -= dt; });
+    G.floats = G.floats.filter(function (fl) { return fl.life > 0; });
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
+
     draw();
-    $('catchHud').textContent = '⏱ ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒　⭐ ' + G.score + ' 分';
+    $('catchHud').textContent = '⏱ ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒　⭐ ' + G.score + ' 分　💣 接到 -2 分';
     G.raf = requestAnimationFrame(loop);
   }
 
@@ -620,12 +631,33 @@
     var f = Math.max(16, Math.min(w, h) * 0.045);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.save();
+    if (G.shake > 0) ctx.translate((Math.random() - 0.5) * G.shake * w * 0.08, (Math.random() - 0.5) * G.shake * h * 0.03);
     ctx.font = f + 'px sans-serif';
     G.items.forEach(function (it) {
       ctx.fillText(it.ch, it.x * w, it.y * h);
     });
     ctx.font = (f * 1.6) + 'px sans-serif';
     ctx.fillText('🧺', G.px * w, 0.9 * h);
+    G.floats.forEach(function (fl) {
+      var k = Math.max(0, fl.life / 0.9);
+      ctx.globalAlpha = k;
+      ctx.fillStyle = fl.bad ? '#ff8b8b' : '#ffe4a8';
+      ctx.font = 'bold ' + Math.round(f * 1.15) + 'px sans-serif';
+      ctx.fillText(fl.text, fl.x * w, (fl.y - (1 - k) * 0.07) * h);
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+  }
+
+  var _bombTimer = 0;
+  function bombHit(pts) {
+    G.shake = 0.38;
+    var cm = $('catchMsg'), cf = $('catchFlash');
+    if (cm) { cm.textContent = '💣 接到炸弹！' + pts + ' 分'; cm.classList.add('show'); }
+    if (cf) { cf.classList.add('show'); setTimeout(function () { cf.classList.remove('show'); }, 70); }
+    clearTimeout(_bombTimer);
+    _bombTimer = setTimeout(function () { if (cm) cm.classList.remove('show'); }, 900);
   }
 
   $('catchCanvas').addEventListener('pointermove', function (e) {

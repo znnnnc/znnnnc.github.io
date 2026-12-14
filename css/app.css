@@ -3692,3 +3692,25 @@ html, body { height: 100%; }
   height: var(--app-h, 100vh);
   bottom: auto;
 }
+
+
+/* ===== V1.1：游戏入口（室外是小雪屋，小屋背景就是自带的壁炉） ===== */
+.game-entry {
+  position: fixed;
+  left: 10px;
+  bottom: 158px;
+  z-index: 40;
+  width: 92px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  color: #eaf6ff;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.game-entry svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.game-entry span { display: block; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+.game-entry.is-fireplace { left: 0; bottom: 17%; width: 31%; height: 23%; background: transparent; }

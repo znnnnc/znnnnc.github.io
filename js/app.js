@@ -1523,6 +1523,31 @@
     }, window.innerWidth < 860 ? 6000 : 3000);
   }
 
+  // ===== V1.1：圣诞树背景后面的游戏入口 =====
+  // 室外背景 → 小雪屋；温馨小屋（cabin）→ 直接用背景自带的壁炉（透明热区，不另画壁炉）
+  var GAME_ENTRY_SVG = '<svg viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">        <defs>          <linearGradient id="shRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cfe6f5"/></linearGradient>          <linearGradient id="shWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b5523a"/><stop offset="100%" stop-color="#7d3220"/></linearGradient>        </defs>        <ellipse cx="70" cy="122" rx="62" ry="7" fill="#dff2ff" opacity=".75"/>        <rect x="26" y="58" width="88" height="58" rx="4" fill="url(#shWall)"/>        <polygon points="70,8 132,64 8,64" fill="#5c2618"/>        <polygon points="70,14 116,58 24,58" fill="url(#shRoof)"/>        <path d="M8 64 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 l0 9 h-128 Z" fill="#eef8ff"/>        <rect x="58" y="78" width="24" height="38" rx="3" fill="#4b2a1a"/>        <circle cx="76" cy="98" r="2.2" fill="#ffd980"/>        <rect x="36" y="76" width="16" height="16" rx="2" fill="#ffd980"/>        <rect x="88" y="76" width="16" height="16" rx="2" fill="#ffd980"/>        <path d="M44 76 v16 M36 84 h16 M96 76 v16 M88 84 h16" stroke="#4b2a1a" stroke-width="1.6"/>        <rect x="96" y="16" width="13" height="28" rx="2" fill="#4a2416"/>        <rect x="94" y="14" width="17" height="5" rx="2" fill="#eef8ff"/>        <circle class="sh-smoke" cx="103" cy="8" r="4" fill="#cfe0ee" opacity=".65"/>        <circle class="sh-smoke" cx="110" cy="-1" r="5" fill="#cfe0ee" opacity=".35"/>      </svg>';
+
+  function updateGameEntry(scene) {
+    var el = document.querySelector('.game-entry');
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'game-entry';
+      el.addEventListener('click', function () {
+        var sc = document.body.getAttribute('data-scene') || 'night';
+        window.location.href = './game.html?scene=' + encodeURIComponent(sc);
+      });
+      document.body.appendChild(el);
+    }
+    var onTree = (view.route === 'home' || view.route === 'guest') && !!view.payload;
+    el.style.display = onTree ? '' : 'none';
+    var inside = scene === 'cabin';
+    el.classList.toggle('is-fireplace', inside);
+    el.innerHTML = inside ? '' : GAME_ENTRY_SVG + '<span>雪屋</span>';
+    el.title = inside ? '点壁炉进去玩' : '点雪屋进去玩';
+    el.setAttribute('aria-label', inside ? '壁炉' : '雪屋');
+  }
+
   function applyScene() {
     var tree = view.payload && view.payload.tree;
     var scene = (tree && tree.scene) || 'night';
@@ -1533,6 +1558,7 @@
       holder.setAttribute('data-art', scene);
       holder.innerHTML = SCENE_ART[scene] || '';
     }
+    updateGameEntry(scene);
   }
 
   function openScenePanel(tree) {
