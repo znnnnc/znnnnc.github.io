@@ -407,6 +407,12 @@
   .dock-btn b { font-size: 20px; }
   .dock-btn:active { transform: none; opacity: .6; }
 
+
+  /* ===== V1.3 续：去掉胶囊 + 树尺寸按宽度算（等级字贴在树上方） ===== */
+  .tree-art { transition: width .45s cubic-bezier(.2,.9,.3,1.2); }
+  .wx-capsule { display: none !important; }
+  .tree-info { margin-bottom: 4px; }
+
 </style>
 </head>
 <body>
@@ -414,7 +420,6 @@
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
     <div class="brand">圣诞奇妙夜</div>
-    <div class="wx-capsule" aria-hidden="true"><span>•••</span><i></i><span>◎</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -642,7 +647,7 @@
     }
     $('treeSpot').classList.add('hidden');
     $('treeArt').classList.remove('hidden');
-    $('treeArt').style.transform = 'scale(' + treeScale() + ')';
+    $('treeArt').style.width = (treeScale() * 100) + '%'; $('treeArt').style.margin = '0 auto';
     $('treeInfo').classList.remove('hidden');
     var g = Math.max(0, Math.min(100, S.treeGrowth || 0));
     $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' / 100 · 成长 ' + g + ' / 100' + ((S.tier || 0) > 0 ? ' · 阶级' + S.tier : '') +
