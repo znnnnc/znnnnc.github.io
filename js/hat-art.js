@@ -14,6 +14,17 @@
     none: { name: '什么都不戴', body: '#9aa7b4', body2: '#66727e', pom: '#ffffff', shape: 'none' }
   };
 
+function bowSvgBody() {
+    var h = HATS.bow;
+    return (
+      '<path class="bow-tail bow-tail-l" d="M88 74 C74 120, 62 170, 52 236 C70 214, 82 168, 94 96 Z" fill="' + h.body2 + '"/>' +
+      '<path class="bow-tail bow-tail-r" d="M112 74 C126 120, 138 170, 148 236 C130 214, 118 168, 106 96 Z" fill="' + h.body2 + '"/>' +
+      '<path d="M100 66 C62 26, 14 32, 22 66 C28 96, 70 90, 100 72 Z" fill="' + h.body + '"/>' +
+      '<path d="M100 66 C138 26, 186 32, 178 66 C172 96, 130 90, 100 72 Z" fill="' + h.body + '"/>' +
+      '<circle cx="100" cy="66" r="13" fill="' + h.pom + '"/>'
+    );
+  }
+
 function bowDecoHtml(hat, clickable) {
     var h = HATS[hat] || HATS.classic;
     if (h.shape !== 'bow') return '';

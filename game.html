@@ -1016,7 +1016,9 @@
         '<button class="btn" data-sell="' + idx + '" type="button">卖 ' + bagItemPrice(it) + '</button></div>';
     });
     html += '</div>' +
-      '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>';
+      ((!ADMIN && bagCap() >= 100)
+        ? '<button class="btn block" id="bagUpBtn" type="button" disabled>背包已满 100 格（管理员无上限）</button>'
+        : '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>');
     html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
       '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
       (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
@@ -1165,6 +1167,7 @@
     });
     var bu = $('bagUpBtn');
     if (bu) bu.onclick = function () {
+      if (!ADMIN && bagCap() >= 100) return toast('背包上限 100 格');
       var cc = bagNextCost();
       if (S.coins < cc) return toast('雪王币不够');
       S.coins -= cc; S.bagCap = bagCap() + 1;
