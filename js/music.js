@@ -1,11 +1,9 @@
 /**
- * 圣诞背景音乐播放器 v4 —— Web Audio 引擎
+ * 圣诞背景音乐播放器 v5
  *
- * 为什么重写：微信 / iOS 对 <audio> 换 src 卡得很死（上一版只弄得响一首）。
- * 现在用 AudioContext + AudioBuffer 播放：
- *   - 整首歌先 fetch → decodeAudioData 成 PCM 存内存，播放时用 BufferSource，不碰 <audio>
- *   - 在用户点屏幕/点歌的那一下同步 ctx.resume()，之后整个 AudioContext 就解锁了 → 接近自动播放
- *   - 上一首快放完时，下一首已经在内存里：结束的同一时刻开始下一首，中间不断
+ * 结论：微信里 <audio> 用「一首一个独立元素」最稳（不换 src），
+ * 再配合很小的音频文件（32kbps 单声道，最大 1.3MB）+ 边下边播，点击后马上出声。
+ * 上一版用 AudioContext 要先下完整首才能解码（慢网就卡在"正在加载音乐"），所以换回来了。
  *
  * 内置 8 首真实的圣诞颂歌（Kevin MacLeod / incompetech.com，CC BY 4.0）
  * 支持导入自己的歌单：本地音频文件（IndexedDB）或音频直链
@@ -36,24 +34,13 @@
   var KEY_MUTED = 'xmas_music_muted_v3';
   var KEY_URLS = 'xmas_music_urls_v1';
 
-  var AC = window.AudioContext || window.webkitAudioContext;
-  var supported = !!AC;
-
-  var ctx = null;
-  var master = null;
-  var buffers = {};
-  var pending = {};        // id -> Promise<AudioBuffer>
-  var currentSource = null;
-  var fallbackEl = null;   // 直链解码失败时用的 <audio>
-  var startAtCtx = 0;
-  var startOffset = 0;
-
+  var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
+  var players = {}; // id -> Audio
   var listeners = [];
   var playing = false;
   var wantPlaying = false;
   var muted = false;
   var lastError = '';
-  var loadingId = '';
   var allTracks = TRACKS.slice();
   var trackIndex = 0;
   var custom = [];
@@ -79,6 +66,12 @@
     });
   }
 
+  function loadingNow() {
+    var el = players[current().id];
+    if (!wantPlaying || !el) return false;
+    return el.readyState < 3;
+  }
+
   function state() {
     return {
       playing: playing,
@@ -87,7 +80,7 @@
       supported: supported,
       tracks: allTracks.slice(),
       lastError: lastError,
-      loading: !!loadingId && loadingId === current().id
+      loading: loadingNow()
     };
   }
 
@@ -107,214 +100,161 @@
     }
   }
 
-  function ensureCtx() {
-    if (!supported) return null;
-    if (ctx) return ctx;
+  function bindPlayer(el, id) {
+    el.addEventListener('playing', function () {
+      if (current().id !== id) return;
+      playing = true;
+      lastError = '';
+      emit();
+    });
+    el.addEventListener('play', function () {
+      if (current().id !== id) return;
+      playing = true;
+      emit();
+    });
+    el.addEventListener('canplay', function () {
+      if (current().id !== id) return;
+      emit();
+    });
+    el.addEventListener('pause', function () {
+      if (current().id !== id) return;
+      playing = false;
+      emit();
+    });
+    el.addEventListener('ended', function () {
+      if (current().id !== id) return;
+      advance();
+    });
+    el.addEventListener('error', function () {
+      if (current().id !== id) return;
+      playing = false;
+      lastError = '音频加载失败';
+      emit();
+    });
+  }
+
+  // 每首歌自己的 <audio>（不换 src）
+  function getPlayer(t) {
+    if (!t) return null;
+    var el = players[t.id];
+    if (el) return el;
+    el = new Audio();
+    el.preload = 'auto';
+    el.src = t.src;
+    players[t.id] = el;
+    bindPlayer(el, t.id);
     try {
-      ctx = new AC();
+      el.load();
     } catch (e) {
-      supported = false;
-      return null;
+      /* ignore */
     }
-    master = ctx.createGain();
-    master.gain.value = 0.9;
-    master.connect(ctx.destination);
-    ctx.onstatechange = function () {
-      if (ctx.state === 'running' && wantPlaying && !playing && !currentSource) {
-        startNow();
+    return el;
+  }
+
+  function pauseOthers(keepId) {
+    Object.keys(players).forEach(function (id) {
+      if (id === keepId) return;
+      try {
+        players[id].pause();
+      } catch (e) {
+        /* ignore */
       }
-    };
-    return ctx;
+    });
   }
 
-  // ---------- 解码 ----------
-  function ensureBuffer(t) {
-    if (buffers[t.id]) return Promise.resolve(buffers[t.id]);
-    if (pending[t.id]) return pending[t.id];
-    var c = ensureCtx();
-    if (!c) return Promise.reject(new Error('no audio context'));
-    pending[t.id] = fetch(t.src)
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.arrayBuffer();
-      })
-      .then(function (ab) {
-        return new Promise(function (resolve, reject) {
-          var p;
-          try {
-            p = c.decodeAudioData(ab, resolve, reject);
-          } catch (e) {
-            reject(e);
-            return;
-          }
-          if (p && typeof p.then === 'function') p.then(resolve, reject);
-        });
-      })
-      .then(function (buf) {
-        buffers[t.id] = buf;
-        delete pending[t.id];
-        return buf;
-      })
-      .catch(function (err) {
-        delete pending[t.id];
-        throw err;
-      });
-    return pending[t.id];
-  }
-
-  function prefetchNext(t) {
-    var i = allTracks.indexOf(t);
-    if (i < 0) return;
+  // 开始播这一首后，顺手让下一首开始在后台缓冲（不播）
+  function prefetchNext() {
+    var i = allTracks.indexOf(current());
+    if (i < 0 || !allTracks.length) return;
     var next = allTracks[(i + 1) % allTracks.length];
-    if (!next || buffers[next.id] || pending[next.id]) return;
-    ensureBuffer(next).catch(function () {});
-  }
-
-  // ---------- 播放 ----------
-  function stopSource() {
-    if (currentSource) {
-      var s = currentSource;
-      currentSource = null;
-      try {
-        s.onended = null;
-        s.stop(0);
-      } catch (e) {
-        /* ignore */
-      }
-    }
-    if (fallbackEl) {
-      try {
-        fallbackEl.onended = null;
-        fallbackEl.pause();
-      } catch (e) {
-        /* ignore */
-      }
-      fallbackEl = null;
-    }
-  }
-
-  function startBuffer(t) {
-    var buf = buffers[t.id];
-    if (!buf) return false;
-    stopSource();
-    var src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(master);
-    var off = startOffset > 0 ? Math.min(startOffset, Math.max(0, buf.duration - 0.05)) : 0;
-    src.start(0, off);
-    currentSource = src;
-    startAtCtx = ctx.currentTime;
-    startOffset = off;
-    playing = true;
-    lastError = '';
-    emit();
-    src.onended = function () {
-      if (currentSource !== src) return;
-      currentSource = null;
-      playing = false;
-      startOffset = 0;
-      advance();
-    };
-    prefetchNext(t);
-    return true;
-  }
-
-  function fallbackPlay(t) {
-    stopSource();
-    var el = new Audio(t.src);
-    fallbackEl = el;
-    el.onended = function () {
-      if (fallbackEl !== el) return;
-      fallbackEl = null;
-      playing = false;
-      startOffset = 0;
-      advance();
-    };
-    fallbackEl = el;
-    var p;
+    if (!next || players[next.id]) return;
     try {
-      p = el.play();
+      getPlayer(next);
     } catch (e) {
-      lastError = '播放失败';
-      return Promise.resolve(false);
+      /* ignore */
     }
-    playing = true;
-    lastError = '';
-    emit();
-    prefetchNext(t);
-    return Promise.resolve(p).then(function () { return true; }).catch(function (err) {
-      playing = false;
-      lastError = (err && (err.name || err.message)) || '被浏览器拦住了';
-      emit();
-      return false;
-    });
-  }
-
-  function startNow() {
-    var t = current();
-    if (buffers[t.id]) {
-      startBuffer(t);
-      return Promise.resolve(true);
-    }
-    loadingId = t.id;
-    lastError = '';
-    emit();
-    return ensureBuffer(t).then(function () {
-      if (loadingId === t.id) loadingId = '';
-      if (current().id === t.id && wantPlaying) {
-        startBuffer(t);
-      } else {
-        emit();
-      }
-      return true;
-    }).catch(function () {
-      if (loadingId === t.id) loadingId = '';
-      // 直链可能被跨域拦了：退回 <audio> 直接播（更宽松）
-      if (t.link) return fallbackPlay(t);
-      lastError = '音频载入失败';
-      emit();
-      return false;
-    });
   }
 
   function advance() {
     if (!allTracks.length) return;
     trackIndex = (trackIndex + 1) % allTracks.length;
-    startOffset = 0;
     saveTrack();
+    playing = false;
     emit();
-    startNow();
+    play();
   }
 
   function play() {
-    var c = ensureCtx();
-    if (!c) return Promise.resolve(false);
+    if (!supported) return Promise.resolve(false);
+    var t = current();
+    var el = getPlayer(t);
+    if (!el) return Promise.resolve(false);
+    pauseOthers(t.id);
     wantPlaying = true;
-    if (c.state === 'running') {
-      return startNow();
-    }
+    var r;
     try {
-      c.resume();
+      r = el.play();
     } catch (e) {
-      /* ignore */
+      lastError = (e && e.message) || '播放失败';
+      return Promise.resolve(false);
     }
-    // ctx.onstatechange 会接着调 startNow()
+    if (r && typeof r.then === 'function') {
+      return r.then(function () {
+        playing = true;
+        wantPlaying = true;
+        muted = false;
+        lastError = '';
+        saveMuted();
+        emit();
+        prefetchNext();
+        return true;
+      }).catch(function (err) {
+        playing = false;
+        lastError = (err && (err.name || err.message)) || '被浏览器拦住了';
+        emit();
+        return false;
+      });
+    }
+    playing = true;
+    wantPlaying = true;
+    muted = false;
+    lastError = '';
+    saveMuted();
+    emit();
+    prefetchNext();
     return Promise.resolve(true);
   }
 
   function pause() {
-    var off = startOffset + (ctx && currentSource ? ctx.currentTime - startAtCtx : 0);
-    var t = current();
-    if (buffers[t.id]) {
-      startOffset = Math.max(0, Math.min(off, buffers[t.id].duration - 0.05));
-    } else {
-      startOffset = 0;
-    }
-    stopSource();
+    var el = players[current().id];
+    if (el) el.pause();
     playing = false;
     wantPlaying = false;
     muted = true;
     saveMuted();
+    emit();
+  }
+
+  // 切歌并立刻在"点击的同一个调用栈"里开始播放
+  function playTrack(id) {
+    var i = allTracks.findIndex(function (t) {
+      return t.id === id;
+    });
+    if (i >= 0 && i !== trackIndex) {
+      pauseOthers('');
+      trackIndex = i;
+      saveTrack();
+      emit();
+    }
+    return play();
+  }
+
+  // 只是切页面时停一下，不记成"用户手动暂停"
+  function suspend() {
+    var el = players[current().id];
+    if (el) el.pause();
+    playing = false;
+    wantPlaying = false;
     emit();
   }
 
@@ -331,28 +271,6 @@
     return play();
   }
 
-  function playTrack(id) {
-    var i = allTracks.findIndex(function (t) {
-      return t.id === id;
-    });
-    if (i >= 0 && i !== trackIndex) {
-      stopSource();
-      trackIndex = i;
-      startOffset = 0;
-      saveTrack();
-      emit();
-    }
-    return play();
-  }
-
-  function suspend() {
-    stopSource();
-    startOffset = 0;
-    playing = false;
-    wantPlaying = false;
-    emit();
-  }
-
   function setTrack(id) {
     var i = allTracks.findIndex(function (t) {
       return t.id === id;
@@ -362,9 +280,8 @@
     if (i === trackIndex) {
       return wasPlaying ? play().then(function () { return current().id; }) : Promise.resolve(current().id);
     }
-    stopSource();
+    pauseOthers('');
     trackIndex = i;
-    startOffset = 0;
     saveTrack();
     emit();
     if (wasPlaying) {
@@ -555,6 +472,19 @@
     });
   }
 
+  // 切到后台就停，回来时如果之前是播放状态就继续
+  var resumeAfterHidden = false;
+  document.addEventListener('visibilitychange', function () {
+    var el = players[current().id];
+    if (document.hidden && playing) {
+      resumeAfterHidden = true;
+      if (el) el.pause();
+    } else if (!document.hidden && resumeAfterHidden) {
+      resumeAfterHidden = false;
+      play();
+    }
+  });
+
   function init() {
     var saved = '';
     try {
@@ -564,14 +494,13 @@
     }
     var i = TRACKS.findIndex(function (t) { return t.id === saved; });
     if (i >= 0) trackIndex = i;
-    if (supported) ensureCtx();
+    // 只先把当前这首准备好（边下边播，点击立刻能出声）
+    try {
+      getPlayer(current());
+    } catch (e) {
+      /* ignore */
+    }
     loadCustom();
-    // 页面空闲后，悄悄把当前这首先下好（点播放时就不用等）
-    setTimeout(function () {
-      try {
-        if (!buffers[current().id]) ensureBuffer(current()).catch(function () {});
-      } catch (e) { /* ignore */ }
-    }, 1800);
   }
 
   init();
@@ -597,8 +526,6 @@
     addFiles: addFiles,
     addUrl: addUrl,
     removeCustom: removeCustom,
-    credit: CREDIT,
-    // 调试用
-    _ctxState: function () { return ctx ? ctx.state : 'none'; }
+    credit: CREDIT
   };
 })();
