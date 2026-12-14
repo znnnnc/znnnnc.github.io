@@ -212,6 +212,29 @@
   .inside-embers i { position: absolute; bottom: 26%; width: 5px; height: 5px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 8px #ffb347; opacity: 0; animation: emberRise 5s linear infinite; }
   @keyframes emberRise { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px); } }
 
+
+  /* ===== V1.1.7：暂停 ===== */
+  .catch-pause { position: absolute; top: 10px; right: 12px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(20,40,60,.7); color: #fff; font-size: 15px; cursor: pointer; }
+  .catch-pause-over { position: absolute; inset: 0; z-index: 6; background: rgba(2,8,14,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .catch-pause-over.hidden { display: none; }
+  .catch-pause-over h2 { margin: 0 0 6px; font-size: 22px; }
+  .catch-pause-over p { margin: 0 0 16px; color: #cfe3f5; font-size: 14px; }
+  .tree-spot { cursor: pointer; }
+
+
+  /* 圣诞老人动起来 */
+  #santaBtn .santa-arm { transform-box: fill-box; transform-origin: 8% 92%; animation: santaWave 1.5s ease-in-out infinite alternate; }
+  @keyframes santaWave { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+  #santaBtn .santa-eyes { transform-box: fill-box; transform-origin: center; animation: santaBlink 4.2s infinite; }
+  @keyframes santaBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  #santaBtn .santa-pom { animation: pomBob 1.5s ease-in-out infinite alternate; }
+  @keyframes pomBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  .santa-say { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap;
+    font-style: normal; font-size: 10px; color: #ffe4a8; background: rgba(20,40,60,.85);
+    border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 2px 8px; margin-bottom: 4px;
+    animation: sayFade 7s ease-in-out infinite; }
+  @keyframes sayFade { 0%, 10% { opacity: 0; } 20%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
+
 </style>
 </head>
 <body>
@@ -235,7 +258,7 @@
     <div class="tree-wrap">
       <div class="tree-info hidden" id="treeInfo"></div>
       <div class="tree-art hidden" id="treeArt"></div>
-      <div class="tree-spot" id="treeSpot"><b>🌱</b>还没有树<br>下面种一棵吧</div>
+      <div class="tree-spot" id="treeSpot"><b>🌱</b>还没有树<br>点这里种一棵树</div>
     </div>
 
     <div id="pets"></div>
@@ -244,15 +267,22 @@
       <svg viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="60" cy="122" rx="34" ry="6" fill="rgba(0,0,0,.3)"/>
         <path d="M36 106 q24 16 48 0 l10 18 h-68 z" fill="#d94b4b"/>
+        <g class="santa-arm">
+          <path d="M82 100 q16 -4 22 -22" stroke="#d94b4b" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <circle cx="106" cy="76" r="7" fill="#f4c9a4"/>
+        </g>
         <circle cx="60" cy="70" r="25" fill="#f4c9a4"/>
         <path d="M34 58 q26 -46 52 0 z" fill="#d94b4b"/>
         <rect x="28" y="54" width="64" height="11" rx="5.5" fill="#ffffff"/>
-        <circle cx="60" cy="40" r="7" fill="#ffffff"/>
+        <circle class="santa-pom" cx="60" cy="40" r="7" fill="#ffffff"/>
         <path d="M36 78 q24 30 48 0 q-4 28 -24 28 q-20 0 -24 -28 z" fill="#ffffff"/>
-        <circle cx="50" cy="72" r="2.6" fill="#2b3a4a"/><circle cx="70" cy="72" r="2.6" fill="#2b3a4a"/>
+        <g class="santa-eyes">
+          <circle cx="50" cy="72" r="2.6" fill="#2b3a4a"/><circle cx="70" cy="72" r="2.6" fill="#2b3a4a"/>
+        </g>
         <circle cx="60" cy="80" r="4.2" fill="#e88a8a"/>
         <path d="M52 88 q8 6 16 0" stroke="#2b3a4a" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>
+      <em class="santa-say">来一局？</em>
       <span>圣诞老人 · 关卡</span>
     </button>
 
@@ -283,6 +313,13 @@
   <div class="catchgame hidden" id="catchGame">
     <canvas id="catchCanvas"></canvas>
     <div class="catch-hud" id="catchHud"></div>
+    <button class="catch-pause" id="pauseBtn" type="button" aria-label="暂停">⏸</button>
+    <div class="catch-pause-over hidden" id="pauseOver">
+      <h2>已暂停</h2>
+      <p id="pauseInfo"></p>
+      <button class="btn gold" id="resumeBtn" type="button">继续游戏</button>
+      <button class="btn" id="quitBtn" type="button" style="margin-top:8px">退出本局（不算成绩）</button>
+    </div>
     <div class="catch-msg" id="catchMsg"></div>
     <div class="catch-flash" id="catchFlash"></div>
     <div class="catch-over hidden" id="catchOver">
@@ -303,7 +340,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0 };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold' };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -394,14 +431,15 @@
   function paintCoin() { $('coin').textContent = S.coins; }
 
   // ---------- 树 ----------
-  (function initTreeArt() {
-    var inner = window.xmasTreeSvg ? window.xmasTreeSvg('g11', 'normal', 'pine', 'gold') : '';
+  function renderTreeArt() {
+    var inner = window.xmasTreeSvg ? window.xmasTreeSvg('g11', S.treeStyle || 'normal', S.treeColor || 'pine', S.treeGarland || 'gold') : '';
     $('treeArt').innerHTML = '<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
-  })();
+  }
+  renderTreeArt();
 
   function treeScale() {
-    var lv = Math.max(1, Math.min(5, S.treeLevel || 1));
-    return [0, 0.42, 0.56, 0.72, 0.88, 1][lv];
+    var lv = Math.max(1, Math.min(100, S.treeLevel || 1));
+    return 0.4 + 0.6 * ((lv - 1) / 99);
   }
 
   function renderTree() {
@@ -416,25 +454,30 @@
     $('treeArt').style.transform = 'scale(' + treeScale() + ')';
     $('treeInfo').classList.remove('hidden');
     var g = Math.max(0, Math.min(100, S.treeGrowth || 0));
-    $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' · 成长 ' + g + ' / 100' +
+    $('treeInfo').innerHTML = 'Lv.' + S.treeLevel + ' / 100 · 成长 ' + g + ' / 100' +
       '<div class="growbar"><i style="width:' + g + '%"></i></div>';
+  }
+
+  function plantTree() {
+    if (S.treePlanted) return;
+    S.treePlanted = true; S.treeLevel = 1; S.treeGrowth = 0;
+    save(); renderTree(); renderTreeBar();
+    toast('种下了一棵小树苗 🌱');
   }
 
   function renderTreeBar() {
     var bar = $('treeBar');
     if (!S.treePlanted) {
-      bar.innerHTML = '<div class="tb-row"><button class="btn gold" id="plantBtn" type="button">🌱 种一棵树</button></div>';
-      $('plantBtn').onclick = function () {
-        S.treePlanted = true; S.treeLevel = 1; S.treeGrowth = 0;
-        save(); renderTree(); renderTreeBar();
-        toast('种下了一棵小树苗 🌱');
-      };
+      bar.style.display = 'none';
+      bar.innerHTML = '';
       return;
     }
+    bar.style.display = '';
     bar.innerHTML = '<div class="tb-row">' +
       '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + '</span>' +
       '<button class="btn" id="waterBtn" type="button">💧 浇水 +10</button>' +
       '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +30 · 20币</button>' +
+      '<button class="btn" id="diyBtn" type="button">🎨 装扮</button>' +
       '</div>';
     $('waterBtn').onclick = function () {
       S.treeGrowth += 10; checkLevelUp(); save(); renderTree(); renderTreeBar();
@@ -446,14 +489,48 @@
       S.treeGrowth += 30; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
       toast('🧪 施肥 +30 成长（-20 雪王币）');
     };
+    $('diyBtn').onclick = showDiy;
   }
 
   function checkLevelUp() {
-    while (S.treeGrowth >= 100 && S.treeLevel < 5) {
+    while (S.treeGrowth >= 100 && S.treeLevel < 100) {
       S.treeLevel += 1; S.treeGrowth -= 100;
       toast('🎉 升级！Lv.' + S.treeLevel);
     }
-    if (S.treeLevel >= 5) { S.treeLevel = 5; if (S.treeGrowth > 100) S.treeGrowth = 100; }
+    if (S.treeLevel >= 100) { S.treeLevel = 100; if (S.treeGrowth > 100) S.treeGrowth = 100; }
+  }
+
+  // ---------- 树的 DIY（树形 / 树色 / 彩带） ----------
+  var TREE_STYLES = { normal: '标准', slim: '苗条', full: '丰满' };
+  var TREE_COLORS = { pine: '松绿', forest: '墨绿', ice: '冰蓝', silver: '银白' };
+  var TREE_GARLANDS = { gold: '金色彩带', lights: '暖色彩灯', candy: '糖果串', snow: '雪花串', none: '不挂彩带' };
+
+  function showDiy() {
+    var html = '<p class="desc">给你的圣诞树换个样子（和外面一样的 DIY）。</p>';
+    html += '<div class="shop-h">树形（高矮胖瘦）</div><div class="tb-row">';
+    Object.keys(TREE_STYLES).forEach(function (k) {
+      html += '<button class="btn ' + (S.treeStyle === k ? 'gold' : '') + '" data-diy="style:' + k + '" type="button">' + TREE_STYLES[k] + '</button>';
+    });
+    html += '</div><div class="shop-h">树色</div><div class="tb-row">';
+    Object.keys(TREE_COLORS).forEach(function (k) {
+      html += '<button class="btn ' + (S.treeColor === k ? 'gold' : '') + '" data-diy="color:' + k + '" type="button">' + TREE_COLORS[k] + '</button>';
+    });
+    html += '</div><div class="shop-h">彩带</div><div class="tb-row">';
+    Object.keys(TREE_GARLANDS).forEach(function (k) {
+      html += '<button class="btn ' + (S.treeGarland === k ? 'gold' : '') + '" data-diy="garland:' + k + '" type="button">' + TREE_GARLANDS[k] + '</button>';
+    });
+    html += '</div><button class="btn block" id="diyClose" type="button">好了</button>';
+    openSheet('🎨 装扮圣诞树', html);
+    $('diyClose').onclick = closeSheet;
+    $('sheetBody').querySelectorAll('[data-diy]').forEach(function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute('data-diy').split(':');
+        if (v[0] === 'style') S.treeStyle = v[1];
+        if (v[0] === 'color') S.treeColor = v[1];
+        if (v[0] === 'garland') S.treeGarland = v[1];
+        save(); renderTreeArt(); showDiy();
+      };
+    });
   }
 
   // ---------- 宠物 ----------
@@ -534,13 +611,29 @@
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
 
   // ---------- 圣诞老人 · 关卡 ----------
+  var DIFFS = {
+    easy: { name: '简单', mult: 2, speed: 0.14, spawn: 0.78, bomb: 0.05, note: '掉得慢、炸弹少' },
+    normal: { name: '普通', mult: 3, speed: 0.2, spawn: 0.55, bomb: 0.12, note: '正常速度' },
+    hard: { name: '困难', mult: 4, speed: 0.26, spawn: 0.4, bomb: 0.2, note: '掉得快、炸弹多' }
+  };
+
   function showLevels() {
-    openSheet('🎅 圣诞老人 · 关卡',
-      '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。</p>' +
+    var dk = S.difficulty || 'normal';
+    if (!DIFFS[dk]) dk = 'normal';
+    var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。</p>' +
+      '<div class="shop-h">选择难度（奖励不一样）</div><div class="tb-row">';
+    Object.keys(DIFFS).forEach(function (k) {
+      html += '<button class="btn ' + (k === dk ? 'gold' : '') + '" data-diff="' + k + '" type="button">' + DIFFS[k].name + '</button>';
+    });
+    html += '</div>' +
+      '<p class="desc">当前：<b>' + DIFFS[dk].name + '</b> · 每分 <b>' + DIFFS[dk].mult + '</b> 雪王币（' + DIFFS[dk].note + '）</p>' +
       '<button class="hub-btn" data-hub="catch" type="button">🎮 接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹</small></button>' +
       '<p class="desc">最高分：' + (S.best || 0) + ' 分</p>' +
-      '<button class="btn block" id="lvClose" type="button">回去</button>'
-    );
+      '<button class="btn block" id="lvClose" type="button">回去</button>';
+    openSheet('🎅 圣诞老人 · 关卡', html);
+    $('sheetBody').querySelectorAll('[data-diff]').forEach(function (b) {
+      b.onclick = function () { S.difficulty = b.getAttribute('data-diff'); save(); showLevels(); };
+    });
     $('sheetBody').querySelector('[data-hub="catch"]').onclick = function () { openCatch(); };
     $('lvClose').onclick = closeSheet;
   }
@@ -711,7 +804,7 @@
   }
 
   // ---------- 接礼物 ----------
-  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0 };
+  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0, paused: false };
   var ITEMS = [
     ['🎁', 3], ['⭐', 2], ['🔔', 2], ['🍬', 1], ['🧦', 2], ['❄️', 1], ['🍭', 1], ['💣', -2]
   ];
@@ -723,38 +816,45 @@
     var cv = $('catchCanvas');
     cv.width = window.innerWidth * (window.devicePixelRatio || 1);
     cv.height = window.innerHeight * (window.devicePixelRatio || 1);
-    G.on = true; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0; G.floats = []; G.shake = 0;
+    G.on = true; G.paused = false; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0; G.floats = []; G.shake = 0;
+    $('pauseOver').classList.add('hidden');
     var cm = $('catchMsg'); if (cm) cm.classList.remove('show');
     var cf = $('catchFlash'); if (cf) cf.classList.remove('show');
     G.raf = requestAnimationFrame(loop);
   }
 
   function endCatch() {
-    G.on = false;
+    G.on = false; G.paused = false;
     cancelAnimationFrame(G.raf);
+    $('pauseOver').classList.add('hidden');
+    var D = DIFFS[S.difficulty] || DIFFS.normal;
     var mult = S.pets.indexOf('snowman') >= 0 ? 1.2 : 1;
-    var gain = Math.max(0, Math.round(G.score * 3 * mult));
+    var gain = Math.max(0, Math.round(G.score * D.mult * mult));
     if (S.pets.indexOf('deer') >= 0) gain += 5;
     S.coins += gain;
     if (G.score > S.best) S.best = G.score;
     save(); paintCoin();
-    $('catchRes').textContent = '这一局得了 ' + G.score + ' 分';
-    $('catchSub').textContent = '雪王币 +' + gain + (mult > 1 ? '（小雪人加成）' : '') + ' · 最高分 ' + S.best;
+    $('catchRes').textContent = D.name + '难度 · 这一局得了 ' + G.score + ' 分';
+    $('catchSub').textContent = '雪王币 +' + gain + '（' + D.name + ' ×' + D.mult + (mult > 1 ? ' · 小雪人加成' : '') + '）· 最高分 ' + S.best;
     $('catchOver').classList.remove('hidden');
   }
 
   function loop(now) {
     if (!G.on) return;
+    if (G.paused) { G.last = now; G.raf = requestAnimationFrame(loop); return; }
     var dt = Math.min(0.05, (now - G.last) / 1000);
     G.last = now;
     G.t += dt;
     if (G.t >= 30) return endCatch();
+    var D = DIFFS[S.difficulty] || DIFFS.normal;
 
     G.spawnT -= dt;
     if (G.spawnT <= 0) {
-      G.spawnT = G.spawnEvery - Math.min(0.3, G.t * 0.01);
-      var it = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-      G.items.push({ x: 0.08 + Math.random() * 0.84, y: -0.06, vy: 0.18 + Math.random() * 0.16 + G.t * 0.004, ch: it[0], pts: it[1] });
+      G.spawnT = D.spawn - Math.min(0.18, G.t * 0.006);
+      var it;
+      if (Math.random() < D.bomb) it = ITEMS[ITEMS.length - 1];
+      else it = ITEMS[Math.floor(Math.random() * (ITEMS.length - 1))];
+      G.items.push({ x: 0.08 + Math.random() * 0.84, y: -0.06, vy: D.speed + Math.random() * D.speed * 0.8 + G.t * 0.004, ch: it[0], pts: it[1] });
     }
 
     for (var i = G.items.length - 1; i >= 0; i--) {
@@ -775,7 +875,7 @@
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
 
     draw();
-    $('catchHud').textContent = '⏱ ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒　⭐ ' + G.score + ' 分　💣 接到 -2 分';
+    $('catchHud').textContent = '⏱ ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒　⭐ ' + G.score + ' 分　💣 -2　' + D.name + ' ×' + D.mult;
     G.raf = requestAnimationFrame(loop);
   }
 
@@ -827,6 +927,35 @@
       e.preventDefault();
     }
   }, { passive: false });
+
+  // 暂停 / 继续 / 退出本局
+  function pauseGame() {
+    if (!G.on || G.paused) return;
+    G.paused = true;
+    var D = DIFFS[S.difficulty] || DIFFS.normal;
+    $('pauseInfo').textContent = '⏱ 还剩 ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒 · ⭐ ' + G.score + ' 分 · ' + D.name;
+    $('pauseOver').classList.remove('hidden');
+  }
+  function resumeGame() {
+    if (!G.on) return;
+    G.paused = false; G.last = performance.now();
+    $('pauseOver').classList.add('hidden');
+  }
+  function quitRound() {
+    G.on = false; G.paused = false;
+    cancelAnimationFrame(G.raf);
+    $('pauseOver').classList.add('hidden');
+    $('catchGame').classList.add('hidden');
+    showLevels();
+  }
+  $('pauseBtn').onclick = pauseGame;
+  $('resumeBtn').onclick = resumeGame;
+  $('quitBtn').onclick = quitRound;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && G.on && !G.paused) pauseGame();
+  });
+
+  $('treeSpot').onclick = function () { if (!S.treePlanted) plantTree(); };
 
   $('catchAgain').onclick = function () { $('catchOver').classList.add('hidden'); openCatch(); };
   $('catchExit').onclick = function () {
