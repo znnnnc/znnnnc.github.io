@@ -333,6 +333,58 @@
   .diy-thumb { width: 100%; height: 62px; display: flex; align-items: center; justify-content: center; }
   .diy-thumb svg { width: 100%; height: 62px; display: block; }
 
+
+  /* ===== V1.2.4：商店大图卡片 + 动图 ===== */
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  .shop-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); text-align: center; }
+  .shop-card.shop-wide { grid-column: 1 / -1; }
+  .shop-big { font-size: 56px; line-height: 1; height: 74px; display: flex; align-items: center; justify-content: center; }
+  .shop-big svg { height: 74px; width: auto; max-width: 100%; }
+  .sc-name { font-size: 13px; font-weight: 600; }
+  .sc-stars { font-size: 11px; color: #ffe4a8; }
+  .sc-desc { font-size: 10.5px; color: #9db4c8; line-height: 1.4; }
+  .pet-card .btn { font-size: 11px; padding: 6px 10px; }
+  .pet-card .pet-btns { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .fx-grid { grid-template-columns: repeat(3, 1fr); }
+  .fx-grid .shop-big { font-size: 44px; }
+  .fx-grid .btn { font-size: 10px; padding: 6px 6px; }
+
+  .pet-stage-bunny .pet-inner { display: block; animation: bunnyHop 3.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes bunnyHop {
+    0%, 4% { transform: translateY(0) scale(1,1) rotate(0); }
+    8% { transform: translateY(-16px) scale(.95,1.08) rotate(-4deg); }
+    12% { transform: translateY(0) scale(1.08,.92); }
+    18% { transform: translateY(-14px) scale(.95,1.08) rotate(4deg); }
+    24% { transform: translateY(0) scale(1.06,.94); }
+    30% { transform: translateY(-10px) scale(.97,1.05); }
+    36% { transform: translateY(0) scale(1,1); }
+    44%, 62% { transform: none; }
+    66% { transform: rotate(-10deg); }
+    70% { transform: rotate(8deg); }
+    74% { transform: rotate(-6deg); }
+    78% { transform: rotate(4deg); }
+    82%, 100% { transform: none; }
+  }
+  .pet-stage-penguin .pet-inner { display: block; animation: penguWaddle 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes penguWaddle { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-8deg) translateY(-2px); } 50% { transform: rotate(0) translateY(0); } 75% { transform: rotate(8deg) translateY(-2px); } }
+  .pet-stage-deer .pet-inner { display: block; animation: deerHop 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes deerHop { 0%, 55% { transform: translateY(0) rotate(0); } 62% { transform: translateY(-12px) rotate(-4deg); } 72% { transform: translateY(0); } 78% { transform: translateY(-8px); } 86%, 100% { transform: translateY(0); } }
+  .pet-stage-snowman svg { animation: smBob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-snowman .sm-eyes { transform-box: fill-box; transform-origin: center; animation: smBlink 4.2s infinite; }
+  .pet-stage-snowman .sm-arm-l { transform-box: fill-box; transform-origin: 100% 50%; animation: smArmL 2.2s ease-in-out infinite alternate; }
+  .pet-stage-snowman .sm-arm-r { transform-box: fill-box; transform-origin: 0% 50%; animation: smArmR 2.6s ease-in-out infinite alternate; }
+
+  .anim-fw { animation: fwPop 1.2s ease-in-out infinite; }
+  @keyframes fwPop { 0%,100% { transform: scale(.9); opacity: .75; } 50% { transform: scale(1.15); opacity: 1; } }
+  .anim-aur { animation: aurShift 4s ease-in-out infinite; }
+  @keyframes aurShift { 0%,100% { transform: scale(1); filter: hue-rotate(0deg); } 50% { transform: scale(1.08); filter: hue-rotate(40deg); } }
+  .anim-meteor { animation: meteSwing 2.4s ease-in-out infinite; }
+  @keyframes meteSwing { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(-6px,8px) rotate(-10deg); } }
+  .anim-box { animation: boxWiggle 2s ease-in-out infinite; }
+  @keyframes boxWiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  .anim-house { animation: houseBounce 2.4s ease-in-out infinite; }
+  @keyframes houseBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
 </style>
 </head>
 <body>
@@ -964,31 +1016,42 @@
   function showShop() {
     var html = '<p class="desc">用雪王币买东西的地方。</p>';
     var hlv = S.houseLv || 1;
-    html += '<div class="shop-h">🏠 雪屋升级</div>' +
-      '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb">🏠</span><div><div class="nm">雪屋 Lv.' + hlv + '</div><small>可同时上场的宠物：' + Math.max(1, Math.min(10, hlv)) + ' 只</small></div></div>' +
-      (hlv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
-                 : '<button class="btn gold" id="houseUpBtn" type="button">升级 · ' + houseCost() + '币</button>') + '</div>';
+
+    html += '<div class="shop-h">🏠 雪屋升级</div><div class="shop-grid">' +
+      '<div class="shop-card shop-wide">' +
+      '<div class="shop-big anim-house">🏠</div>' +
+      '<div class="sc-name">雪屋 Lv.' + hlv + '</div>' +
+      '<div class="sc-desc">可同时上场的宠物：' + Math.max(1, Math.min(10, hlv)) + ' 只</div>' +
+      (hlv >= 10 ? '<span class="btn pet-max">已满级</span>' : '<button class="btn gold" id="houseUpBtn" type="button">升级 · ' + houseCost() + '币</button>') +
+      '</div></div>';
+
     var poolTotal = 0; BOX_POOL.forEach(function (p) { poolTotal += p.w; });
     var poolText = BOX_POOL.map(function (p) {
       var nm = p.kind === 'orn' ? '挂饰' : (p.kind === 'pet' ? PET_DEFS[p.id].name : FX_NAMES[p.id]);
       return nm + ' ' + (p.w / poolTotal * 100).toFixed(1) + '%';
     }).join(' · ');
     html += '<div class="shop-h">🎁 盲盒（' + BOX_COST + ' 雪王币）</div>' +
+      '<div class="shop-card shop-wide"><div class="shop-big anim-box">🎁</div>' +
       '<button class="btn gold block" id="boxBtn" type="button">开一个盲盒</button>' +
-      '<div id="boxOut">' + lastBoxOut + '</div>' +
+      '<div id="boxOut">' + lastBoxOut + '</div></div>' +
       '<p class="desc"><b>概率：</b>' + poolText + '</p>' +
-      '<p class="desc">可以中：挂饰（10 种随机）· 宠物（小雪人 / 小驯鹿 / 小企鹅 / 雪兔）· 特效（烟花 / 极光 / 流星雨）。抽到已有的返还 20 雪王币。</p>';
-    html += '<div class="shop-h">✨ 特效</div>';
+      '<p class="desc">可以中：挂饰（10 种随机）· 宠物（小雪人 / 小驯鹿 / 小企鹅 / 雪兔）· 特效（烟花 / 极光 / 流星雨）。抽到已有的进背包。</p>';
+
+    html += '<div class="shop-h">✨ 特效</div><div class="shop-grid fx-grid">';
     ['fireworks', 'aurora', 'meteor'].forEach(function (k) {
       var owned = S.fx.indexOf(k) >= 0;
       var on = S.fxOn.indexOf(k) >= 0;
       var fxIcon = k === 'fireworks' ? '🎆' : k === 'aurora' ? '🌌' : '🌠';
-      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb">' + fxIcon + '</span><div><div class="nm">' + FX_NAMES[k] + '</div><small>场景特效</small></div></div>' +
+      var anim = k === 'fireworks' ? 'anim-fw' : k === 'aurora' ? 'anim-aur' : 'anim-meteor';
+      html += '<div class="shop-card"><div class="shop-big ' + anim + '">' + fxIcon + '</div>' +
+        '<div class="sc-name">' + FX_NAMES[k] + '</div>' +
         (owned
           ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
-          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 雪王币 解锁</button>') + '</div>';
+          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 币</button>') + '</div>';
     });
-    html += '<div class="shop-h">🐾 宠物（升级 + 升星）</div>';
+    html += '</div>';
+
+    html += '<div class="shop-h">🐾 宠物（升级 + 升星）</div><div class="shop-grid pet-grid">';
     PET_IDS.forEach(function (id) {
       var d = PET_DEFS[id];
       var owned = S.pets.indexOf(id) >= 0;
@@ -1005,8 +1068,13 @@
       } else {
         btns = '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>';
       }
-      html += '<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="shop-thumb shop-thumb-pet">' + d.art + '</span><div><div class="nm">' + d.name + (owned ? ' · Lv.' + lv + ' ' + stars : '') + '</div><small>' + petEffect(id, owned ? lv : 1) + '</small></div></div>' + btns + '</div>';
+      html += '<div class="shop-card pet-card"><div class="shop-big pet-stage pet-stage-' + id + '">' + d.art + '</div>' +
+        '<div class="sc-name">' + d.name + '</div>' +
+        (owned ? '<div class="sc-stars">Lv.' + lv + ' ' + stars + '</div>' : '') +
+        '<div class="sc-desc">' + petEffect(id, owned ? lv : 1) + '</div>' + btns + '</div>';
     });
+    html += '</div>';
+
     html += '<div class="shop-h">🎒 背包 ' + bagList().length + ' / ' + bagCap() + '</div>' +
       '<p class="desc">盲盒抽到重复的东西会进背包。可以卖掉（原价 30%）。3 只同款宠物可升 1 星。</p>' +
       '<div class="bag-grid">';
@@ -1019,10 +1087,14 @@
       ((!ADMIN && bagCap() >= 100)
         ? '<button class="btn block" id="bagUpBtn" type="button" disabled>背包已满 100 格（管理员无上限）</button>'
         : '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>');
+
     html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
-      '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
-      (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
-      + '</small></div>' + (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') + '</div>';
+      '<div class="shop-card shop-wide"><div class="shop-big anim-house">♻️</div>' +
+      '<div class="sc-name">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div>' +
+      '<div class="sc-desc">' + (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生') + '</div>' +
+      (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') +
+      '</div>';
+
     html += '<p class="desc">已收集挂饰：' + S.orns.length + (ADMIN ? ' · 👑 管理员 ' + ADMIN + '（雪王币无限）' : '') + '</p>' +
       '<button class="btn block" id="shopClose" type="button">回去</button>' +
       '<button class="btn block" id="adminLoginBtn" type="button" style="opacity:.55">👑 管理员登录</button>';
