@@ -222,6 +222,12 @@
   .snowman.jump svg { animation: smJump .5s ease; }
   @keyframes smJump { 0% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(4deg); } 100% { transform: translateY(0); } }
 
+
+  /* ===== 背景用树主人设置的五套（V1.0 scene-art） ===== */
+  .scene-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .scene-art svg { width: 100%; height: 100%; display: block; }
+  .scene.has-art .stars, .scene.has-art .moon, .scene.has-art .ground { display: none; }
+
 </style>
 </head>
 <body>
@@ -232,6 +238,7 @@
   </header>
 
   <main class="scene" id="scene">
+    <div class="scene-art" id="sceneArt"></div>
     <div class="stars"></div>
     <div class="moon"></div>
     <div class="ground"></div>
@@ -287,7 +294,6 @@
       </svg>
       <span>雪屋</span>
     </button>
-    <button id="toggleScene" type="button">进屋看看</button>
     <button id="fireplaceBtn" type="button" aria-label="壁炉" title="点壁炉进去">
       <svg viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">
         <rect x="18" y="18" width="104" height="98" rx="8" fill="#4a2a1c"/>
@@ -322,6 +328,7 @@
   </div>
 </div>
 
+<script src="./js/scene-art.js"></script>
 <script src="./js/tree-art.js"></script>
 <script src="./js/ornaments-art.js"></script>
 <script>
@@ -359,7 +366,6 @@
     Array.prototype.forEach.call(meteors, function (m) {
       m.style.display = (S.fx.indexOf('meteor') >= 0 && S.fxOn.indexOf('meteor') >= 0) ? '' : 'none';
     });
-    $('toggleScene').textContent = S.inside ? '出门看看' : '进屋看看';
   }
 
   // ---------------- sheet ----------------
@@ -399,7 +405,6 @@
 
   $('entryBtn').onclick = showHub;
   $('fireplaceBtn').onclick = showHub;
-  $('toggleScene').onclick = function () { S.inside = !S.inside; save(); paint(); };
 
   // ---------------- 盲盒 ----------------
   var BOX_POOL = [
@@ -655,6 +660,37 @@
     }
   })();
 
+  // 背景 = 树主人设置的那一套场景（night / cabin / snow / aurora / village）
+  var SCENE_KEYS = ['night', 'cabin', 'snow', 'aurora', 'village'];
+  function setScene(key) {
+    if (SCENE_KEYS.indexOf(key) < 0) key = 'night';
+    var art = (window.xmasSceneArt || {})[key] || '';
+    $('sceneArt').innerHTML = art;
+    $('scene').classList.toggle('has-art', !!art);
+    S.inside = key === 'cabin';
+    paint();
+  }
+
+  function initScene() {
+    var q = '';
+    try { q = new URLSearchParams(location.search).get('scene') || ''; } catch (e) { /* ignore */ }
+    if (q) return setScene(q);
+    try {
+      var mine = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]');
+      var id = mine.length ? mine[mine.length - 1].id : '';
+      if (!id) return setScene('night');
+      var url = 'https://eqbutzdxkhcrtpvvszyr.supabase.co';
+      var key2 = 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC';
+      fetch(url + '/functions/v1/tree', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key2, Authorization: 'Bearer ' + key2 },
+        body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        setScene((res && res.tree && res.tree.scene) || 'night');
+      }).catch(function () { setScene('night'); });
+    } catch (e) { setScene('night'); }
+  }
+
   // 用 V1.0 的树 + 卡通挂饰
   (function initTree() {
     var inner = window.xmasTreeSvg ? window.xmasTreeSvg('g11', 'normal', 'pine', 'gold') : '';
@@ -677,7 +713,7 @@
     toast('小雪人：嗨～');
   });
 
-  paint();
+  initScene();
 })();
 </script>
 </body>
