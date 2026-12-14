@@ -288,6 +288,28 @@
     border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
   .shop-thumb svg { width: 36px; height: auto; display: block; }
 
+
+  /* ===== V1.1.12：分享卡片 + 背景缩略图（抄外面的） ===== */
+  .dock { gap: 6px !important; }
+  .dock-btn { width: 54px; height: 54px; font-size: 9px; }
+  .dock-btn b { font-size: 18px; }
+
+  .scene-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .scene-opt { text-align: left; padding: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #f3f7fa; cursor: pointer; }
+  .scene-opt:active { transform: scale(.98); }
+  .scene-opt.is-on { border-color: rgba(245,207,143,.7); box-shadow: inset 0 0 0 1px rgba(245,207,143,.4); }
+  .scene-opt b { display: block; font-size: 12.5px; margin-top: 2px; }
+  .scene-opt small { display: block; font-size: 10.5px; color: #9db4c8; margin-top: 1px; }
+  .scene-swatch { display: block; height: 62px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); }
+  .scene-swatch-night { background: radial-gradient(40% 30% at 50% 0%, rgba(60,140,200,.35), transparent 70%), linear-gradient(180deg,#0a1c2b,#061320); }
+  .scene-swatch-cabin { background: radial-gradient(45% 45% at 18% 92%, rgba(255,138,58,.65), transparent 72%), linear-gradient(180deg,#2e1d13,#150c07); }
+  .scene-swatch-snow { background: radial-gradient(80% 50% at 50% 100%, #dff2ff 0%, transparent 70%), linear-gradient(180deg,#0b3350,#2b7093); }
+  .scene-swatch-aurora { background: radial-gradient(60% 50% at 30% 25%, rgba(64,220,160,.55), transparent 70%), radial-gradient(40% 40% at 70% 30%, rgba(120,120,255,.4), transparent 70%), linear-gradient(180deg,#04101c,#08222c); }
+  .scene-swatch-village { background: radial-gradient(circle, rgba(255,196,110,.8) 0 2px, transparent 3px) 8px 34px / 34px 26px, linear-gradient(180deg,#050f1f 60%,#0f2744 100%); }
+
+  .share-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .share-row input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.25); color: #f3f7fa; font-size: 11px; }
+
 </style>
 </head>
 <body>
@@ -387,6 +409,8 @@
   </div>
 </div>
 
+<script src="./js/qrcode.js"></script>
+<script src="./js/qrcode-utf8.js"></script>
 <script src="./js/music.js"></script>
 <script src="./js/scene-art.js"></script>
 <script src="./js/hat-art.js"></script>
@@ -567,6 +591,7 @@
       '<button class="dock-btn" id="diyBtn" type="button"><b>🎨</b><span>装扮</span></button>' +
       '<button class="dock-btn" id="msgBtn" type="button"><b>📮</b><span>留言</span></button>' +
       '<button class="dock-btn" id="bgBtn" type="button"><b>🖼</b><span>背景</span></button>' +
+      '<button class="dock-btn" id="shareBtn" type="button"><b>📤</b><span>分享</span></button>' +
       '</div>';
     $('waterBtn').onclick = function () {
       if (S.waterDate !== todayStr()) { S.waterDate = todayStr(); S.waterUsed = 0; }
@@ -588,6 +613,7 @@
     $('diyBtn').onclick = showDiy;
     $('msgBtn').onclick = showMessages;
     $('bgBtn').onclick = showBg;
+    $('shareBtn').onclick = shareGame;
   }
 
   function checkLevelUp() {
@@ -1057,16 +1083,15 @@
   var SCENE_DESCS = { night: '星空、月亮、雪地', cabin: '壁炉、木墙、窗外下雪', snow: '远山和雪丘', aurora: '绿色极光下的雪地', village: '远处屋顶的暖灯' };
   var MYTREE = null;
   function showBg() {
-    var html = '<p class="desc">换雪屋的背景——和外面一样的五套。背景要用雪王币解锁。</p>';
+    var html = '<p class="desc">换雪屋的背景——和外面一样的五套（点图换）。</p><div class="scene-grid">';
     SCENE_KEYS.forEach(function (k) {
       var owned = (S.ownedBg || ['night']).indexOf(k) >= 0;
-      html += '<div class="row"><div><div class="nm">' + SCENE_NAMES[k] + '</div><small>' + (SCENE_DESCS[k] || '') + '</small></div>' +
-        (owned
-          ? '<button class="btn ' + (SCENE === k ? 'gold' : '') + '" data-bg="' + k + '" type="button">' + (SCENE === k ? '使用中' : '换上') + '</button>'
-          : '<button class="btn gold" data-buybg="' + k + '" type="button">' + BG_PRICES[k] + ' 雪王币</button>') +
-        '</div>';
+      html += '<button class="scene-opt scene-opt-' + k + (SCENE === k ? ' is-on' : '') + '" data-' + (owned ? 'bg' : 'buybg') + '="' + k + '" type="button">' +
+        '<span class="scene-swatch scene-swatch-' + k + '"></span><b>' + SCENE_NAMES[k] + '</b>' +
+        (owned ? (SCENE === k ? '<small>使用中</small>' : '') : '<small>' + BG_PRICES[k] + ' 雪王币</small>') +
+        '</button>';
     });
-    html += '<button class="btn block" id="bgClose" type="button">好了</button>';
+    html += '</div><button class="btn block" id="bgClose" type="button">好了</button>';
     openSheet('🖼 换背景', html);
     $('bgClose').onclick = closeSheet;
     $('sheetBody').querySelectorAll('[data-bg]').forEach(function (b) {
@@ -1117,6 +1142,76 @@
       openSheet('📮 留言', '<p class="desc">' + (err.message || '加载失败') + '</p><button class="btn block" id="msgClose3" type="button">回去</button>');
       $('msgClose3').onclick = closeSheet;
     });
+  }
+
+  function buildShareCard(cb) {
+    var W = 1080, H = 1440;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    var PAL = { night: ['#081d2f','#061422','#03080f'], cabin: ['#3a2416','#24150c','#140b07'], snow: ['#04121f','#0e3350','#2b7093'], aurora: ['#040f1a','#07202c','#0a2a36'], village: ['#040d1b','#0a1a2e','#122c48'] };
+    var pal = PAL[SCENE] || PAL.night;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, pal[0]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < 90; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.5).toFixed(2) + ')';
+      ctx.fillRect(Math.random() * W, Math.random() * H * 0.55, 2.5, 2.5);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe4a8';
+    ctx.font = 'bold 62px sans-serif';
+    ctx.fillText('圣诞奇妙夜', W / 2, 118);
+    ctx.font = '30px sans-serif';
+    ctx.fillStyle = '#cfe3f5';
+    var who = (MYTREE && MYTREE.tree) ? (MYTREE.tree.ownerName + ' 的「' + (MYTREE.tree.treeName || '圣诞树') + '」') : '我的圣诞树';
+    ctx.fillText(who, W / 2, 172);
+
+    function rest() {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 46px sans-serif';
+      ctx.fillText('Lv.' + S.treeLevel + ' / 100' + ((S.tier || 0) > 0 ? ' · 阶级 ' + S.tier : ''), W / 2, 1010);
+      ctx.font = '28px sans-serif';
+      ctx.fillStyle = '#cfe3f5';
+      ctx.fillText('🐾 宠物 ' + S.pets.length + ' 只 · 💰 雪王币 ' + S.coins + ' · 🎁 礼物 ' + (MYTREE && MYTREE.ornaments ? MYTREE.ornaments.length : 0), W / 2, 1064);
+      try {
+        var url = 'https://znnnnc.github.io/game.html?scene=' + SCENE;
+        var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+        var n = qr.getModuleCount();
+        var size = 220, x = (W - size) / 2, y = 1100, cell = size / n;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 14, y - 14, size + 28, size + 28);
+        ctx.fillStyle = '#0a1520';
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(x + c * cell, y + r * cell, Math.ceil(cell) + 0.5, Math.ceil(cell) + 0.5);
+        ctx.fillStyle = '#cfe3f5';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('扫码来我的雪屋看看', W / 2, y + size + 52);
+      } catch (e) { /* ignore */ }
+      try { cb(cv.toDataURL('image/png')); } catch (e) { cb(''); }
+    }
+
+    var inner = window.xmasTreeSvg ? window.xmasTreeSvg('card', S.treeStyle || 'normal', S.treeColor || 'pine', S.treeGarland || 'gold') : '';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="560" height="700">' + inner + '</svg>';
+    var img = new Image();
+    img.onload = function () { try { ctx.drawImage(img, (W - 560) / 2, 230, 560, 700); } catch (e) { /* ignore */ } rest(); };
+    img.onerror = function () { rest(); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function shareGame() {
+    var url = 'https://znnnnc.github.io/game.html?scene=' + SCENE;
+    openSheet('📤 分享我的雪屋',
+      '<p class="desc">朋友扫码 / 打开链接，就能来我的雪屋看看。长按图片可保存卡片。</p>' +
+      '<img id="shareImg" alt="分享卡片" style="width:100%;border-radius:14px;display:block;margin:0 auto 12px">' +
+      '<div class="share-row"><input id="shareUrlInput" readonly value="' + url + '"><button class="btn" id="shareCopy" type="button">复制</button></div>' +
+      '<button class="btn block" id="shareClose" type="button">回去</button>');
+    $('shareClose').onclick = closeSheet;
+    $('shareCopy').onclick = function () {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { toast('链接已复制'); }).catch(function () { toast('长按输入框复制'); });
+        else toast('长按输入框复制');
+      } catch (e) { toast('长按输入框复制'); }
+    };
+    buildShareCard(function (dataUrl) { var im = $('shareImg'); if (im && dataUrl) im.src = dataUrl; });
   }
 
   $('santaBtn').onclick = showLevels;
