@@ -3033,6 +3033,7 @@
       '<div class="panel-head"><span class="panel-title">圣诞音乐</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
       '<p class="panel-desc">8 首真实的圣诞颂歌，加上你自己的歌单。放完自动下一首。</p>' +
+      (st.lastError ? '<p class="msg-hint music-err">播放没成功：' + esc(st.lastError) + '。再点一首试试，或者退回重进。</p>' : '') +
       '<div class="track-list">' + rows + '</div>' +
       '<div class="diy-group">' +
       '<span class="diy-title">我的歌单</span>' +

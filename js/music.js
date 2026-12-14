@@ -41,6 +41,7 @@
   var trackIndex = 0;
   var custom = [];
   var currentSrc = '';
+  var lastError = '';
 
   try {
     muted = localStorage.getItem(KEY_MUTED) === '1';
@@ -69,7 +70,8 @@
       muted: muted,
       track: current(),
       supported: supported,
-      tracks: allTracks.slice()
+      tracks: allTracks.slice(),
+      lastError: lastError
     };
   }
 
@@ -89,44 +91,35 @@
     }
   }
 
-  // 两个 <audio> 轮着用：一个在放，另一个提前把下一首载进来 → 放完直接接力，不空档
-  var spare = null;
-
   function bindAudio(el) {
     el.addEventListener('play', function () {
-      if (el !== audio) return;
       playing = true;
       emit();
     });
     el.addEventListener('playing', function () {
-      if (el !== audio) return;
       playing = true;
       emit();
     });
     el.addEventListener('pause', function () {
-      if (el !== audio) return;
       playing = false;
       emit();
     });
     el.addEventListener('ended', function () {
-      if (el !== audio) return;
       onEnded();
     });
     el.addEventListener('error', function () {
-      if (el !== audio) return;
       playing = false;
+      lastError = '音频加载失败';
       emit();
     });
   }
 
+  // 只用一个 <audio>（微信里多个 audio 会打架，之前就是这么坏的）
   function ensureAudio() {
     if (!supported || audio) return;
     audio = new Audio();
-    spare = new Audio();
     audio.preload = 'auto';
-    spare.preload = 'auto';
     bindAudio(audio);
-    bindAudio(spare);
   }
 
   function setSrc(t) {
@@ -139,17 +132,13 @@
     audio.load();
   }
 
-  // 把下一首悄悄塞进备用播放器（不发声）
-  function preloadNext() {
-    ensureAudio();
-    if (!spare || !allTracks.length) return;
-    var next = allTracks[(trackIndex + 1) % allTracks.length];
-    if (!next || next.src === currentSrc) return;
-    if (spare.getAttribute('data-preload') === next.src) return;
-    spare.setAttribute('data-preload', next.src);
+  // 下一首提前用 fetch 下载进浏览器缓存（不用第二个 audio 元素）
+  function warmNext() {
     try {
-      spare.src = next.src;
-      spare.load();
+      var next = allTracks[(trackIndex + 1) % allTracks.length];
+      if (!next || !next.src) return;
+      if (next.src === currentSrc) return;
+      if (window.fetch) fetch(next.src, { cache: 'force-cache' }).catch(function () {});
     } catch (e) {
       /* ignore */
     }
@@ -157,35 +146,12 @@
 
   function onEnded() {
     if (!allTracks.length) return;
-    var nextIdx = (trackIndex + 1) % allTracks.length;
-    var next = allTracks[nextIdx];
-    var pre = spare;
-
-    // 备用播放器已经预载好下一首 → 直接换过来播，不用等网络
-    if (pre && pre.getAttribute('data-preload') === next.src && pre.readyState >= 2) {
-      var old = audio;
-      try { old.pause(); } catch (e) { /* ignore */ }
-      audio = pre;
-      spare = old;
-      trackIndex = nextIdx;
-      currentSrc = next.src;
-      saveTrack();
-      try { audio.currentTime = 0; } catch (e) { /* ignore */ }
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-      playing = true;
-      wantPlaying = true;
-      emit();
-      preloadNext();
-      return;
-    }
-
-    // 没预载成功 → 走老路：切到下一首再播
-    trackIndex = nextIdx;
+    trackIndex = (trackIndex + 1) % allTracks.length;
     currentSrc = '';
     saveTrack();
+    playing = false;
     emit();
-    play().then(preloadNext);
+    play();
   }
 
   function play() {
@@ -197,6 +163,7 @@
     try {
       r = audio.play();
     } catch (e) {
+      lastError = (e && e.message) || '播放失败';
       return Promise.resolve(false);
     }
     if (r && typeof r.then === 'function') {
@@ -204,12 +171,14 @@
         playing = true;
         wantPlaying = true;
         muted = false;
+        lastError = '';
         saveMuted();
         emit();
-        preloadNext();
+        warmNext();
         return true;
-      }).catch(function () {
+      }).catch(function (err) {
         playing = false;
+        lastError = (err && (err.name || err.message)) || '被浏览器拦住了';
         emit();
         return false;
       });
@@ -217,9 +186,10 @@
     playing = true;
     wantPlaying = true;
     muted = false;
+    lastError = '';
     saveMuted();
     emit();
-    preloadNext();
+    warmNext();
     return Promise.resolve(true);
   }
 
