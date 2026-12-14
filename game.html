@@ -372,7 +372,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: '' };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: '', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'] };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -515,27 +515,32 @@
     }
     bar.style.display = '';
     bar.innerHTML = '<div class="tb-row">' +
-      '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + '</span>' +
+      '<span class="tb-title">你的圣诞树 · Lv.' + S.treeLevel + ((S.tier || 0) > 0 ? ' · 阶级' + S.tier : '') + '</span>' +
       '<button class="btn" id="waterBtn" type="button">💧 浇水 +' + waterGain() + '（剩' + waterLeft() + '）</button>' +
-      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +' + fertGain() + ' · 20币</button>' +
+      '<button class="btn gold" id="fertBtn" type="button">🧪 施肥 +' + fertGain() + ' · 30币</button>' +
       '<button class="btn" id="diyBtn" type="button">🎨 装扮</button>' +
+      '<button class="btn" id="msgBtn" type="button">📮 留言</button>' +
       '</div>';
     $('waterBtn').onclick = function () {
       if (S.waterDate !== todayStr()) { S.waterDate = todayStr(); S.waterUsed = 0; }
       if ((S.waterUsed || 0) >= WATER_LIMIT) { toast('今天的浇水次数用完了（' + WATER_LIMIT + ' 次）—— 明天再来，或者去施肥'); return; }
       S.waterUsed = (S.waterUsed || 0) + 1;
+      bumpDaily('water');
       var wg = waterGain();
       S.treeGrowth += wg; checkLevelUp(); save(); renderTree(); renderTreeBar();
       toast('💧 浇水 +' + wg + ' 成长（今天还剩 ' + waterLeft() + ' 次）');
     };
     $('fertBtn').onclick = function () {
-      if (S.coins < 20) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
-      S.coins -= 20;
+      if (S.coins < 30) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
+      S.coins -= 30;
+      bumpDaily('fert');
       var fg = fertGain();
       S.treeGrowth += fg; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
-      toast('🧪 施肥 +' + fg + ' 成长（-20 雪王币）');
+      toast('🧪 施肥 +' + fg + ' 成长（-30 雪王币）');
     };
     $('diyBtn').onclick = showDiy;
+    var mb2 = $('msgBtn');
+    if (mb2) mb2.onclick = showMessages;
   }
 
   function checkLevelUp() {
@@ -550,20 +555,66 @@
   var TREE_STYLES = { normal: '标准', slim: '苗条', full: '丰满' };
   var TREE_COLORS = { pine: '松绿', forest: '墨绿', ice: '冰蓝', silver: '银白' };
   var TREE_GARLANDS = { gold: '金色彩带', lights: '暖色彩灯', candy: '糖果串', snow: '雪花串', none: '不挂彩带' };
-  var COLOR_PRICES = { forest: 60, ice: 100, silver: 160 };
-  var GARLAND_PRICES = { lights: 50, candy: 70, snow: 70 };
+  var COLOR_PRICES = { forest: 100, ice: 180, silver: 300 };
+  var GARLAND_PRICES = { lights: 90, candy: 120, snow: 120 };
   function ownColor(k) { return (S.ownedColors || []).indexOf(k) >= 0; }
   function ownGarland(k) { return (S.ownedGarlands || []).indexOf(k) >= 0; }
   function petLv(id) { return Math.max(1, Math.min(10, (S.petLv && S.petLv[id]) || 1)); }
   function petUpCost(id) { return Math.round(PET_DEFS[id].up * petLv(id)); }
-  function houseCost() { return 120 * (S.houseLv || 1); }
-  function waterGain() { return 10 + (S.pets.indexOf('bunny') >= 0 ? 2 + (petLv('bunny') - 1) : 0); }
-  function fertGain() { return 30 + (S.pets.indexOf('penguin') >= 0 ? 5 + (petLv('penguin') - 1) * 2 : 0); }
-  var TOP_PRICES = { mint: 60, berry: 80, gold: 120, star: 100, bow: 90, heart: 100, halo: 150, flake: 100, spire: 120 };
+  function houseCost() { return 260 * (S.houseLv || 1); }
+  function waterGain() { return Math.round((10 + (S.pets.indexOf('bunny') >= 0 ? 2 + (petLv('bunny') - 1) : 0)) * (S.pets.indexOf('bunny') >= 0 ? tierMult() : 1)); }
+  function fertGain() { return Math.round((30 + (S.pets.indexOf('penguin') >= 0 ? 5 + (petLv('penguin') - 1) * 2 : 0)) * (S.pets.indexOf('penguin') >= 0 ? tierMult() : 1)); }
+  var TOP_PRICES = { mint: 120, berry: 160, gold: 240, star: 200, bow: 180, heart: 200, halo: 300, flake: 200, spire: 240 };
   function ownTop(k) { return (S.ownedTops || []).indexOf(k) >= 0; }
   var WATER_LIMIT = 10;
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function waterLeft() { return S.waterDate === todayStr() ? Math.max(0, WATER_LIMIT - (S.waterUsed || 0)) : WATER_LIMIT; }
+
+  var MAX_TIER = 20;
+  var BOX_COST = 80;
+  var FX_PRICE = 260;
+  var BG_PRICES = { night: 0, snow: 100, aurora: 200, village: 260, cabin: 320 };
+  var SEEDS = [
+    { id: 'xmas', name: '圣诞树', tier: 0, style: 'normal', color: 'pine' },
+    { id: 'snowpine', name: '雪松', tier: 1, style: 'slim', color: 'ice' },
+    { id: 'emerald', name: '翡翠松', tier: 2, style: 'full', color: 'forest' },
+    { id: 'silver', name: '银月树', tier: 3, style: 'slim', color: 'silver' },
+    { id: 'aurora', name: '极光树', tier: 5, style: 'full', color: 'ice' },
+    { id: 'starcrown', name: '星冠树', tier: 8, style: 'full', color: 'silver' },
+    { id: 'golden', name: '黄金树', tier: 12, style: 'normal', color: 'forest' },
+    { id: 'legend', name: '传说之树', tier: 16, style: 'full', color: 'pine' }
+  ];
+  var DAILY_TASKS = [
+    { id: 'play', name: '玩 1 局接礼物', goal: 1, reward: 30 },
+    { id: 'water', name: '浇水 3 次', goal: 3, reward: 20 },
+    { id: 'fert', name: '施肥 1 次', goal: 1, reward: 20 },
+    { id: 'box', name: '开 1 个盲盒', goal: 1, reward: 25 }
+  ];
+
+  function tierMult() { return 1 + (S.tier || 0) * 0.1; }
+  function ensureDaily() {
+    if (!S.daily || S.daily.date !== todayStr()) S.daily = { date: todayStr(), prog: {}, claimed: {} };
+  }
+  function bumpDaily(id) {
+    ensureDaily();
+    S.daily.prog[id] = (S.daily.prog[id] || 0) + 1;
+    save();
+  }
+  function canRebirth() {
+    return (S.tier || 0) < MAX_TIER && (S.treeLevel || 0) >= 100 && (S.houseLv || 0) >= 10;
+  }
+  function doRebirth() {
+    if (!canRebirth()) return;
+    S.tier = (S.tier || 0) + 1;
+    S.coins = 0; S.pets = []; S.petLv = {}; S.houseLv = 1; S.treeLevel = 1; S.treeGrowth = 0;
+    S.fx = []; S.fxOn = []; S.orns = [];
+    S.ownedColors = ['pine']; S.ownedGarlands = ['gold', 'none']; S.ownedTops = ['classic', 'none'];
+    S.treeTop = 'classic'; S.treeStyle = 'normal'; S.treeColor = 'pine'; S.treeGarland = 'gold';
+    S.treePlanted = false; S.waterUsed = 0; S.waterDate = todayStr(); S.seed = 'xmas';
+    save();
+    paintCoin(); renderTreeArt(); renderTree(); renderTreeBar(); renderPets(); applyFx();
+    toast('♻️ 重生成功！阶级 ' + S.tier + '（宠物加成 +' + (S.tier * 10) + '%）');
+  }
 
   function showDiy() {
     var html = '<p class="desc">树形（高矮胖瘦）免费换；树色 / 彩带要用雪王币解锁。</p>';
@@ -580,6 +631,14 @@
     Object.keys(TREE_GARLANDS).forEach(function (k) {
       var owned = ownGarland(k);
       html += '<button class="btn ' + (S.treeGarland === k ? 'gold' : '') + '" data-' + (owned ? 'diy="garland:' + k + '"' : 'buygarland="' + k + '"') + ' type="button">' + TREE_GARLANDS[k] + (owned ? '' : ' · ' + (GARLAND_PRICES[k] || 0) + '币') + '</button>';
+    });
+    html += '</div><div class="shop-h">🌱 树种子（阶级解锁）</div><div class="tb-row">';
+    SEEDS.forEach(function (sd) {
+      if ((S.tier || 0) >= sd.tier) {
+        html += '<button class="btn ' + (S.seed === sd.id ? 'gold' : '') + '" data-seed="' + sd.id + '" type="button">' + sd.name + '</button>';
+      } else {
+        html += '<button class="btn" type="button" disabled>🔒 ' + sd.name + ' · 阶级' + sd.tier + '</button>';
+      }
     });
     html += '</div><div class="shop-h">树顶饰品（头上的）</div><div class="tb-row">';
     Object.keys(window.xmasHats || {}).forEach(function (k) {
@@ -618,6 +677,15 @@
         save(); paintCoin(); renderTreeArt(); showDiy(); toast('解锁了彩带：' + TREE_GARLANDS[k]);
       };
     });
+    $('sheetBody').querySelectorAll('[data-seed]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-seed');
+        var sd = SEEDS.filter(function (x) { return x.id === id; })[0];
+        if (!sd || (S.tier || 0) < sd.tier) return;
+        S.seed = sd.id; S.treeStyle = sd.style; S.treeColor = sd.color;
+        save(); renderTreeArt(); showDiy(); toast('种下了：' + sd.name);
+      };
+    });
     $('sheetBody').querySelectorAll('[data-buytop]').forEach(function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-buytop');
@@ -647,18 +715,19 @@
     '</svg>';
 
   var PET_DEFS = {
-    snowman: { name: '小雪人', price: 200, up: 60, art: SNOWMAN_SVG },
-    deer: { name: '小驯鹿', price: 300, up: 80, art: '<span class="pet-inner">🦌</span>' },
-    penguin: { name: '小企鹅', price: 300, up: 80, art: '<span class="pet-inner">🐧</span>' },
-    bunny: { name: '雪兔', price: 250, up: 70, art: '<span class="pet-inner">🐰</span>' }
+    snowman: { name: '小雪人', price: 400, up: 120, art: SNOWMAN_SVG },
+    deer: { name: '小驯鹿', price: 600, up: 160, art: '<span class="pet-inner">🦌</span>' },
+    penguin: { name: '小企鹅', price: 600, up: 160, art: '<span class="pet-inner">🐧</span>' },
+    bunny: { name: '雪兔', price: 500, up: 140, art: '<span class="pet-inner">🐰</span>' }
   };
   var PET_IDS = ['snowman', 'deer', 'penguin', 'bunny'];
 
   function petEffect(id, lv) {
-    if (id === 'snowman') return '接礼物雪王币 +' + (20 + (lv - 1) * 5) + '%';
-    if (id === 'deer') return '每局额外 +' + (5 + (lv - 1) * 3) + ' 雪王币';
-    if (id === 'bunny') return '浇水额外 +' + (2 + (lv - 1)) + ' 成长';
-    if (id === 'penguin') return '施肥额外 +' + (5 + (lv - 1) * 2) + ' 成长';
+    var tm = tierMult();
+    if (id === 'snowman') return '接礼物雪王币 +' + Math.round((20 + (lv - 1) * 5) * tm) + '%';
+    if (id === 'deer') return '每局额外 +' + Math.round((5 + (lv - 1) * 3) * tm) + ' 雪王币';
+    if (id === 'bunny') return '浇水额外 +' + Math.round((2 + (lv - 1)) * tm) + ' 成长';
+    if (id === 'penguin') return '施肥额外 +' + Math.round((5 + (lv - 1) * 2) * tm) + ' 成长';
     return '';
   }
 
@@ -725,6 +794,7 @@
     var dk = S.difficulty || 'normal';
     if (!DIFFS[dk]) dk = 'normal';
     var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。</p>' +
+      '<button class="hub-btn" id="dailyBtn" type="button">📋 每日任务 <small>完成领雪王币 · 每天 0 点刷新</small></button>' +
       '<div class="shop-h">选择难度（奖励不一样）</div><div class="tb-row">';
     Object.keys(DIFFS).forEach(function (k) {
       html += '<button class="btn ' + (k === dk ? 'gold' : '') + '" data-diff="' + k + '" type="button">' + DIFFS[k].name + '</button>';
@@ -738,6 +808,7 @@
     $('sheetBody').querySelectorAll('[data-diff]').forEach(function (b) {
       b.onclick = function () { S.difficulty = b.getAttribute('data-diff'); save(); showLevels(); };
     });
+    $('dailyBtn').onclick = showDaily;
     $('sheetBody').querySelector('[data-hub="catch"]').onclick = function () { openCatch(); };
     $('lvClose').onclick = closeSheet;
   }
@@ -777,7 +848,7 @@
       var nm = p.kind === 'orn' ? '挂饰' : (p.kind === 'pet' ? PET_DEFS[p.id].name : FX_NAMES[p.id]);
       return nm + ' ' + (p.w / poolTotal * 100).toFixed(1) + '%';
     }).join(' · ');
-    html += '<div class="shop-h">🎁 盲盒（50 雪王币）</div>' +
+    html += '<div class="shop-h">🎁 盲盒（' + BOX_COST + ' 雪王币）</div>' +
       '<button class="btn gold block" id="boxBtn" type="button">开一个盲盒</button>' +
       '<div id="boxOut">' + lastBoxOut + '</div>' +
       '<p class="desc"><b>概率：</b>' + poolText + '</p>' +
@@ -789,7 +860,7 @@
       html += '<div class="row"><div><div class="nm">' + FX_NAMES[k] + '</div><small>场景特效</small></div>' +
         (owned
           ? '<button class="btn" data-fxtoggle="' + k + '" type="button">' + (on ? '已开 · 点关' : '已关 · 点开') + '</button>'
-          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">120 雪王币 解锁</button>') + '</div>';
+          : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 雪王币 解锁</button>') + '</div>';
     });
     html += '<div class="shop-h">🐾 宠物（升级更厉害）</div>';
     PET_IDS.forEach(function (id) {
@@ -801,15 +872,25 @@
           ? (lv >= 10 ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已满级</span>'
                       : '<button class="btn gold" data-petup="' + id + '" type="button">升级 · ' + petUpCost(id) + '币</button>')
           : '<button class="btn gold" data-petbuy="' + id + '" type="button">' + d.price + ' 雪王币</button>') + '</div>';
-    });    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
+    });    html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
+      '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
+      (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
+      + '</small></div>' + (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') + '</div>';
+    html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
       '<button class="btn block" id="shopClose" type="button">回去</button>';
     openSheet('❄ 雪堆 · 商店', html);
 
     $('shopClose').onclick = closeSheet;
+    var rb = $('rebirthBtn');
+    if (rb) rb.onclick = function () {
+      if (!canRebirth()) return;
+      if (!window.confirm('确定要重生吗？雪王币、宠物、装扮都会清空，阶级 +1（永久加成更高）')) return;
+      doRebirth(); showShop();
+    };
 
     $('boxBtn').onclick = function () {
-      if (S.coins < 50) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
-      S.coins -= 50;
+      if (S.coins < BOX_COST) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
+      S.coins -= BOX_COST;
       var got = pickWeighted(BOX_POOL);
       var out = '';
       if (got.kind === 'orn') {
@@ -841,6 +922,7 @@
         }
       }
       save(); paintCoin(); renderPets(); applyFx();
+      bumpDaily('box');
       lastBoxOut = out;
       $('boxOut').innerHTML = out;
     };
@@ -856,9 +938,9 @@
     });
     $('sheetBody').querySelectorAll('[data-fxbuy]').forEach(function (b) {
       b.onclick = function () {
-        if (S.coins < 120) { toast('雪王币不够'); return; }
+        if (S.coins < FX_PRICE) { toast('雪王币不够'); return; }
         var k = b.getAttribute('data-fxbuy');
-        S.coins -= 120; S.fx.push(k); if (S.fxOn.indexOf(k) < 0) S.fxOn.push(k);
+        S.coins -= FX_PRICE; S.fx.push(k); if (S.fxOn.indexOf(k) < 0) S.fxOn.push(k);
         save(); paintCoin(); applyFx(); showShop(); toast('解锁了：' + FX_NAMES[k]);
       };
     });
@@ -889,11 +971,41 @@
     });
   }
 
+  function showDaily() {
+    ensureDaily();
+    var html = '<p class="desc">今天的任务（每天 0 点刷新）。完成点「领取」拿雪王币。</p>';
+    DAILY_TASKS.forEach(function (t) {
+      var pr = Math.min(t.goal, (S.daily.prog[t.id] || 0));
+      var done = pr >= t.goal;
+      var claimed = !!S.daily.claimed[t.id];
+      html += '<div class="row"><div><div class="nm">' + t.name + '</div><small>进度 ' + pr + ' / ' + t.goal + ' · 奖励 ' + t.reward + ' 雪王币</small></div>' +
+        (claimed ? '<span class="btn" style="border-color:rgba(111,227,180,.5);color:#6fe3b4">已领取</span>'
+                 : '<button class="btn ' + (done ? 'gold' : '') + '" data-claim="' + t.id + '" type="button"' + (done ? '' : ' disabled') + '>' + (done ? '领取' : '未完成') + '</button>') + '</div>';
+    });
+    html += '<button class="btn block" id="dailyClose" type="button">回去</button>';
+    openSheet('📋 每日任务', html);
+    $('dailyClose').onclick = showLevels;
+    $('sheetBody').querySelectorAll('[data-claim]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-claim');
+        var t = DAILY_TASKS.filter(function (x) { return x.id === id; })[0];
+        if (!t || S.daily.claimed[id]) return;
+        if ((S.daily.prog[id] || 0) < t.goal) return;
+        S.daily.claimed[id] = true;
+        S.coins += t.reward;
+        save(); paintCoin(); showDaily();
+        toast('领到 ' + t.reward + ' 雪王币');
+      };
+    });
+  }
+
   var SCENE_NAMES = { night: '星夜雪松', cabin: '温馨小屋', snow: '雪原', aurora: '极光雪原', village: '圣诞小镇' };
   function showBg() {
-    var html = '<p class="desc">换雪屋的背景——和外面一样的五套。</p><div class="tb-row">';
+    var html = '<p class="desc">换雪屋的背景——和外面一样的五套。背景要用雪王币解锁。</p><div class="tb-row">';
     SCENE_KEYS.forEach(function (k) {
-      html += '<button class="btn ' + (SCENE === k ? 'gold' : '') + '" data-bg="' + k + '" type="button">' + SCENE_NAMES[k] + '</button>';
+      var owned = (S.ownedBg || ['night']).indexOf(k) >= 0;
+      if (owned) html += '<button class="btn ' + (SCENE === k ? 'gold' : '') + '" data-bg="' + k + '" type="button">' + SCENE_NAMES[k] + '</button>';
+      else html += '<button class="btn gold" data-buybg="' + k + '" type="button">' + SCENE_NAMES[k] + ' · ' + BG_PRICES[k] + '币</button>';
     });
     html += '</div><button class="btn block" id="bgClose" type="button">好了</button>';
     openSheet('🖼 换背景', html);
@@ -904,8 +1016,50 @@
         S.scene = k; save(); setScene(k); showBg();
       };
     });
+    $('sheetBody').querySelectorAll('[data-buybg]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-buybg');
+        var pr = BG_PRICES[k] || 0;
+        if (S.coins < pr) return toast('雪王币不够，去圣诞老人那里玩一局');
+        S.coins -= pr; if (!S.ownedBg) S.ownedBg = ['night']; S.ownedBg.push(k);
+        S.scene = k; save(); paintCoin(); setScene(k); showBg(); toast('解锁了背景：' + SCENE_NAMES[k]);
+      };
+    });
   }
   $('bgBtn').onclick = showBg;
+
+  function showMessages() {
+    var id = '';
+    try { var a = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]'); id = a.length ? a[a.length - 1].id : ''; } catch (e) { /* ignore */ }
+    if (!id) { toast('还没在树页种过树，先去外面种一棵'); return; }
+    openSheet('📮 留言', '<p class="desc">正在取留言…</p>');
+    fetch('https://eqbutzdxkhcrtpvvszyr.supabase.co/functions/v1/tree', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC', Authorization: 'Bearer sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC' },
+      body: JSON.stringify({ path: 'tree', method: 'POST', body: { treeId: id } })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.msg) || '打开失败');
+      var t = res.tree || {};
+      var html = '<p class="desc">' + (t.treeName || '我的圣诞树') + ' · 收到 ' + ((res.ornaments || []).length) + ' 份礼物' + (res.isOwner ? '（你的树）' : '') + '</p>';
+      if (res.messages && res.messages.length) {
+        html += res.messages.slice(0, 30).map(function (m) {
+          var who = m.nickname || '匿名朋友';
+          var txt = String(m.content || '').replace(/</g, '&lt;');
+          return '<div class="row" style="display:block"><div class="nm">' + who + '</div><small>' + txt + '</small></div>';
+        }).join('');
+      } else {
+        html += '<p class="desc">留言还没开启（平安夜 8 点后）或还没有人留言。也可以去树页看看～</p>';
+      }
+      html += '<button class="btn block" id="msgGoTree" type="button">去我的树页看全部</button>' +
+        '<button class="btn block" id="msgClose2" type="button">回去</button>';
+      openSheet('📮 留言', html);
+      $('msgClose2').onclick = closeSheet;
+      $('msgGoTree').onclick = function () { location.href = './#/t/' + id; };
+    }).catch(function (err) {
+      openSheet('📮 留言', '<p class="desc">' + (err.message || '加载失败') + '</p><button class="btn block" id="msgClose3" type="button">回去</button>');
+      $('msgClose3').onclick = closeSheet;
+    });
+  }
 
   $('santaBtn').onclick = showLevels;
   $('snowpileBtn').onclick = showShop;
@@ -980,14 +1134,15 @@
     cancelAnimationFrame(G.raf);
     $('pauseOver').classList.add('hidden');
     var D = DIFFS[S.difficulty] || DIFFS.normal;
-    var snowPct = S.pets.indexOf('snowman') >= 0 ? (20 + (petLv('snowman') - 1) * 5) : 0;
+    var snowPct = S.pets.indexOf('snowman') >= 0 ? Math.round((20 + (petLv('snowman') - 1) * 5) * tierMult()) : 0;
     var mult = 1 + snowPct / 100;
     var gain = Math.max(0, Math.round(G.score * D.mult * mult));
-    var deerBonus = S.pets.indexOf('deer') >= 0 ? (5 + (petLv('deer') - 1) * 3) : 0;
+    var deerBonus = S.pets.indexOf('deer') >= 0 ? Math.round((5 + (petLv('deer') - 1) * 3) * tierMult()) : 0;
     if (deerBonus) gain += deerBonus;
     S.coins += gain;
     if (G.score > S.best) S.best = G.score;
     save(); paintCoin();
+    bumpDaily('play');
     $('catchRes').textContent = D.name + '难度 · 这一局得了 ' + G.score + ' 分';
     $('catchSub').textContent = '雪王币 +' + gain + '（' + D.name + ' ×' + D.mult + (mult > 1 ? ' · 小雪人加成' : '') + '）· 最高分 ' + S.best;
     $('catchOver').classList.remove('hidden');
