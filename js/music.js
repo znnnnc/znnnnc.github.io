@@ -36,6 +36,9 @@
 
   var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
   var players = {}; // id -> Audio
+  var blobUrls = {}; // id -> blob: URL（后台提前下好的）
+  var warming = {};
+  var warmRunning = false;
   var listeners = [];
   var playing = false;
   var wantPlaying = false;
@@ -133,6 +136,53 @@
     });
   }
 
+  // 后台下载成 Blob：点歌时不用等网络（用 blob URL）
+  function warmTrack(t) {
+    if (!t || blobUrls[t.id] || warming[t.id]) return;
+    warming[t.id] = true;
+    fetch(t.src)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      })
+      .then(function (b) {
+        blobUrls[t.id] = URL.createObjectURL(b);
+      })
+      .catch(function () {})
+      .then(function () {
+        delete warming[t.id];
+      });
+  }
+
+  // 页面空闲后，一首一首把剩下的歌都下好（不抢当前播放的）
+  function warmAll() {
+    if (warmRunning) return;
+    warmRunning = true;
+    var i = 1;
+    function next() {
+      if (i >= allTracks.length) {
+        warmRunning = false;
+        return;
+      }
+      var t = allTracks[(trackIndex + i) % allTracks.length];
+      i++;
+      if (!t || blobUrls[t.id] || warming[t.id]) {
+        setTimeout(next, 120);
+        return;
+      }
+      warming[t.id] = true;
+      fetch(t.src)
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (b) { if (b) blobUrls[t.id] = URL.createObjectURL(b); })
+        .catch(function () {})
+        .then(function () {
+          delete warming[t.id];
+          setTimeout(next, 150);
+        });
+    }
+    next();
+  }
+
   // 每首歌自己的 <audio>（不换 src）
   function getPlayer(t) {
     if (!t) return null;
@@ -140,7 +190,7 @@
     if (el) return el;
     el = new Audio();
     el.preload = 'auto';
-    el.src = t.src;
+    el.src = blobUrls[t.id] || t.src;
     players[t.id] = el;
     bindPlayer(el, t.id);
     try {
@@ -206,7 +256,6 @@
         lastError = '';
         saveMuted();
         emit();
-        prefetchNext();
         return true;
       }).catch(function (err) {
         playing = false;
@@ -221,7 +270,6 @@
     lastError = '';
     saveMuted();
     emit();
-    prefetchNext();
     return Promise.resolve(true);
   }
 
@@ -501,6 +549,10 @@
       /* ignore */
     }
     loadCustom();
+    // 页面打开 1.2 秒后，后台把这首歌以外的也慢慢下好（用完即弃的内存 blob）
+    setTimeout(function () {
+      try { warmAll(); } catch (e) { /* ignore */ }
+    }, 1200);
   }
 
   init();
