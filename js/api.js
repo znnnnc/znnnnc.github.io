@@ -729,6 +729,11 @@
 
     forgetTree: forgetTree,
 
+    adminCall: function (path, body, adminKey) {
+      if (isRemote()) return request(path, { method: 'POST', body: body || {}, adminKey: adminKey });
+      return Promise.reject(new Error('只有线上版才有管理接口'));
+    },
+
     state: function (treeId) {
       if (isRemote()) return request('state', { method: 'POST', treeId: treeId, body: { treeId: treeId } });
       return Promise.resolve({ ok: true, tree: null });

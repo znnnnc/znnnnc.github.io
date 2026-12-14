@@ -1615,12 +1615,20 @@
       '<p>树和所有留言、图片都会一起删掉，删了找不回来。</p>' +
       '<div class="danger-row"><input class="field-input" id="delConfirm" placeholder="输入「删除」两个字">' +
       '<button class="btn btn-danger" data-delete-tree type="button">删除</button></div>' +
+      '</div>' +
+      '<div class="admin-entry">' +
+      '<button class="btn btn-ghost btn-block" data-admin-open type="button" style="margin-top:18px;opacity:.72">🔧 管理员入口</button>' +
       '</div>'
     );
 
     var panel = document.querySelector('.panel-mask');
     panel.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) return closePanel();
+
+      if (e.target.closest('[data-admin-open]')) {
+        openAdminGate();
+        return;
+      }
 
       if (e.target.closest('[data-save-names]')) {
         var ownerName = (document.getElementById('setOwner').value || '').trim();
@@ -1661,6 +1669,39 @@
           });
         return;
       }
+    });
+  }
+
+  // 管理员入口：输口令 → 存到 sessionStorage → 进控制台
+  function openAdminGate() {
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">管理员入口</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">进入控制台（调试 / 数据 / 树管理）。</p>' +
+      '<div class="field"><label class="field-label" for="adminKeyInput">口令</label>' +
+      '<input class="field-input" id="adminKeyInput" type="password" autocomplete="off" placeholder="请输入口令"></div>' +
+      '<button class="btn btn-gold btn-block" data-admin-login type="button">进入控制台</button>' +
+      '<p class="msg-hint">没有口令进不去；普通访客只能看到这个入口。</p>'
+    );
+
+    var panel = document.querySelector('.panel-mask');
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+      if (!e.target.closest('[data-admin-login]')) return;
+      var key = (document.getElementById('adminKeyInput').value || '').trim();
+      if (!key) return toast('先输入口令');
+      Store.adminCall('admin', {}, key)
+        .then(function () {
+          try {
+            sessionStorage.setItem('xmas_admin_key', key);
+          } catch (err) {
+            /* ignore */
+          }
+          location.href = './admin.html';
+        })
+        .catch(function (err) {
+          toast(err.message || '口令不对');
+        });
     });
   }
 

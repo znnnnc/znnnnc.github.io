@@ -284,6 +284,26 @@
       </div>
 
       <div class="panel">
+        <h3>调试工具 · 接口调试</h3>
+        <p class="hint">选一个管理接口，填参数（JSON），点发送。返回显示在下面（最多 4000 字）。</p>
+        <div class="ta-actions">
+          <select id="dbgPath" style="height:38px;border-radius:10px;padding:0 10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa">
+            <option value="admin">admin · 数据总览</option>
+            <option value="admin_trees">admin_trees · 所有树</option>
+            <option value="snapshots">snapshots · 快照列表</option>
+            <option value="snapshot">snapshot · 立刻打快照</option>
+            <option value="export">export · 导出全部数据</option>
+            <option value="get_settings">get_settings · 通知设置</option>
+            <option value="admin_update_tree">admin_update_tree · 改树装饰</option>
+          </select>
+          <button class="primary" id="dbgSend" type="button">发送</button>
+          <button id="dbgFill" type="button">填示例</button>
+        </div>
+        <textarea id="dbgBody" spellcheck="false" style="width:100%;box-sizing:border-box;min-height:64px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa;font-size:12px">{"treeId":""}</textarea>
+        <pre id="dbgOut" class="muted" style="margin-top:8px;white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto"></pre>
+      </div>
+
+      <div class="panel">
         <h3>所有留言 · 含文字和图片</h3>
         <div class="feed-filters" id="feedFilters">
           <button class="on" data-filter="all" type="button">全部</button>
@@ -826,6 +846,42 @@
     reader.readAsText(f);
     this.value = '';
   });
+
+  // ---- 调试工具：直接调管理接口 ----
+  (function initDebug() {
+    var send = $('dbgSend');
+    if (!send) return;
+    var examples = {
+      admin: '{}',
+      admin_trees: '{}',
+      snapshots: '{}',
+      snapshot: '{}',
+      export: '{}',
+      get_settings: '{}',
+      admin_update_tree: '{"treeId":"在这里填树id","hat":"star"}'
+    };
+    $('dbgFill').addEventListener('click', function () {
+      $('dbgBody').value = examples[$('dbgPath').value] || '{}';
+    });
+    send.addEventListener('click', function () {
+      var path = $('dbgPath').value;
+      var body;
+      try {
+        body = JSON.parse($('dbgBody').value || '{}');
+      } catch (e) {
+        $('dbgOut').textContent = 'JSON 格式不对：' + e.message;
+        return;
+      }
+      $('dbgOut').textContent = '发送中…';
+      callApi(path, body)
+        .then(function (res) {
+          $('dbgOut').textContent = JSON.stringify(res, null, 2).slice(0, 4000);
+        })
+        .catch(function (err) {
+          $('dbgOut').textContent = '出错：' + err.message;
+        });
+    });
+  })();
 
   $('refreshBtn').addEventListener('click', function () { load(false); });
   $('logoutBtn').addEventListener('click', function () {
