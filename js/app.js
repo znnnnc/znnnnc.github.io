@@ -1689,7 +1689,11 @@
       if (e.target.closest('[data-close]')) return closePanel();
       if (!e.target.closest('[data-admin-login]')) return;
       var key = (document.getElementById('adminKeyInput').value || '').trim();
-      if (!key) return toast('先输入口令');
+      if (!key) {
+        try { document.getElementById('adminKeyInput').blur(); } catch (err) { /* ignore */ }
+        fixViewportHeight();
+        return toast('先输入口令');
+      }
       Store.adminCall('admin', {}, key)
         .then(function () {
           try {
@@ -3188,6 +3192,25 @@
   // ------------------------------------------------------------ 启动
   // 方便调试：页面里可以直接查看/改状态
   window.__xmas = { view: view, store: Store };
+
+  // 微信 / iOS 软键盘收起后，innerHeight 可能不还原 → 下半屏灰掉不渲染。
+  // 用 JS 量到的实际高度写进 --app-h，CSS 里 .bg / .panel-mask 用它兜底。
+  function fixViewportHeight() {
+    var h = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+  }
+
+  window.addEventListener('resize', fixViewportHeight);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(fixViewportHeight, 300);
+  });
+  document.addEventListener('focusout', function () {
+    setTimeout(function () {
+      fixViewportHeight();
+      try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    }, 200);
+  });
+  fixViewportHeight();
 
   function boot() {
     // Netlify 免费版右下角有水印，给底部留出空间，避免挡住按钮

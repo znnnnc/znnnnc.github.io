@@ -3678,3 +3678,17 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
   width: 16%;
   filter: drop-shadow(0 0 18px rgba(242, 139, 163, 0.55));
 }
+
+
+/* 视口高度兜底：微信里输入框收起键盘后，下半屏可能灰掉 */
+html, body { height: 100%; }
+
+.bg {
+  height: var(--app-h, 100vh);
+  bottom: auto;
+}
+
+.panel-mask {
+  height: var(--app-h, 100vh);
+  bottom: auto;
+}

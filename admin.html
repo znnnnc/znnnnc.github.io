@@ -237,6 +237,21 @@
     .msgs { max-height: 60vh; }
     .msg { padding: 10px; }
   }
+
+  /* 小屏 / 平板补充适配 */
+  @media (max-width: 380px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi .num { font-size: 18px; }
+    .panel { padding: 10px; }
+    h1 { font-size: 16px; }
+    th, td { padding: 6px 3px; }
+    .msg-image { max-width: 100%; }
+  }
+  @media (min-width: 561px) and (max-width: 900px) {
+    body { padding: 20px 16px 48px; }
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+  }
+  img { max-width: 100%; }
 </style>
 </head>
 <body>
