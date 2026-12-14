@@ -1,9 +1,12 @@
 /**
- * 圣诞背景音乐播放器
+ * 圣诞背景音乐播放器 v3
+ *
+ * 微信 / iOS 的坑：同一个 <audio> 换 src 再 play 经常不出声（只认第一次激活的那个源）。
+ * 现在改成「一首歌一个 Audio 实例」：每首歌有自己的播放器，点歌时直接调它的 play()，
+ * 不换 src。
  *
  * - 内置 8 首真实的圣诞颂歌录音（Kevin MacLeod / incompetech.com，CC BY 4.0）
- * - 支持导入自己的歌单：本地音频文件（存 IndexedDB）或音频直链
- * - 同一时间只播一首；切歌 / 暂停 / 播放都走同一个 <audio>
+ * - 支持导入自己的歌单：本地音频文件（IndexedDB）或音频直链
  */
 (function () {
   'use strict';
@@ -32,16 +35,15 @@
   var KEY_URLS = 'xmas_music_urls_v1';
 
   var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
-  var audio = null;
+  var players = {}; // id -> Audio
   var listeners = [];
   var playing = false;
   var wantPlaying = false;
   var muted = false;
+  var lastError = '';
   var allTracks = TRACKS.slice();
   var trackIndex = 0;
   var custom = [];
-  var currentSrc = '';
-  var lastError = '';
 
   try {
     muted = localStorage.getItem(KEY_MUTED) === '1';
@@ -91,63 +93,66 @@
     }
   }
 
-  function bindAudio(el) {
+  function bindPlayer(el, id) {
     el.addEventListener('play', function () {
+      if (current().id !== id) return;
       playing = true;
       emit();
     });
     el.addEventListener('playing', function () {
+      if (current().id !== id) return;
       playing = true;
       emit();
     });
     el.addEventListener('pause', function () {
+      if (current().id !== id) return;
       playing = false;
       emit();
     });
     el.addEventListener('ended', function () {
+      if (current().id !== id) return;
       onEnded();
     });
     el.addEventListener('error', function () {
+      if (current().id !== id) return;
       playing = false;
       lastError = '音频加载失败';
       emit();
     });
   }
 
-  // 只用一个 <audio>（微信里多个 audio 会打架，之前就是这么坏的）
-  function ensureAudio() {
-    if (!supported || audio) return;
-    audio = new Audio();
-    audio.preload = 'auto';
-    bindAudio(audio);
-  }
-
-  function setSrc(t) {
-    ensureAudio();
-    if (!audio || !t) return;
-    if (currentSrc === t.src) return;
-    currentSrc = t.src;
-    audio.pause();
-    audio.src = t.src;
-    audio.load();
-  }
-
-  // 下一首提前用 fetch 下载进浏览器缓存（不用第二个 audio 元素）
-  function warmNext() {
+  // 每首歌自己的播放器（只建一次，不换 src）
+  function getPlayer(t) {
+    if (!t) return null;
+    var el = players[t.id];
+    if (el) return el;
+    el = new Audio();
+    el.preload = 'metadata';
+    el.src = t.src;
+    players[t.id] = el;
+    bindPlayer(el, t.id);
     try {
-      var next = allTracks[(trackIndex + 1) % allTracks.length];
-      if (!next || !next.src) return;
-      if (next.src === currentSrc) return;
-      if (window.fetch) fetch(next.src, { cache: 'force-cache' }).catch(function () {});
+      el.load();
     } catch (e) {
       /* ignore */
     }
+    return el;
+  }
+
+  function pauseOthers(keepId) {
+    Object.keys(players).forEach(function (id) {
+      if (id === keepId) return;
+      try {
+        players[id].pause();
+      } catch (e) {
+        /* ignore */
+      }
+    });
   }
 
   function onEnded() {
     if (!allTracks.length) return;
     trackIndex = (trackIndex + 1) % allTracks.length;
-    currentSrc = '';
     saveTrack();
     playing = false;
     emit();
@@ -156,12 +161,14 @@
 
   function play() {
     if (!supported) return Promise.resolve(false);
-    ensureAudio();
     var t = current();
-    setSrc(t);
+    var el = getPlayer(t);
+    if (!el) return Promise.resolve(false);
+    pauseOthers(t.id);
+    try { el.preload = 'auto'; } catch (e) { /* ignore */ }
     var r;
     try {
-      r = audio.play();
+      r = el.play();
     } catch (e) {
       lastError = (e && e.message) || '播放失败';
       return Promise.resolve(false);
@@ -174,7 +181,6 @@
         lastError = '';
         saveMuted();
         emit();
-        warmNext();
         return true;
       }).catch(function (err) {
         playing = false;
@@ -189,12 +195,12 @@
     lastError = '';
     saveMuted();
     emit();
-    warmNext();
     return Promise.resolve(true);
   }
 
   function pause() {
-    if (audio) audio.pause();
+    var el = players[current().id];
+    if (el) el.pause();
     playing = false;
     wantPlaying = false;
     muted = true;
@@ -203,15 +209,13 @@
   }
 
   // 切歌并立刻在"点击的同一个调用栈"里开始播放
-  // （iOS / 微信要求 audio.play() 必须发生在用户点击的同步流程里，不能等 Promise）
   function playTrack(id) {
     var i = allTracks.findIndex(function (t) {
       return t.id === id;
     });
     if (i >= 0 && i !== trackIndex) {
-      if (audio) audio.pause();
+      pauseOthers('');
       trackIndex = i;
-      currentSrc = '';
       saveTrack();
       emit();
     }
@@ -220,7 +224,8 @@
 
   // 只是切页面时停一下，不记成"用户手动暂停"
   function suspend() {
-    if (audio) audio.pause();
+    var el = players[current().id];
+    if (el) el.pause();
     playing = false;
     wantPlaying = false;
     emit();
@@ -250,9 +255,8 @@
     if (i === trackIndex) {
       return wasPlaying ? play().then(function () { return current().id; }) : Promise.resolve(current().id);
     }
-    if (audio) audio.pause();
+    pauseOthers('');
     trackIndex = i;
-    currentSrc = '';
     saveTrack();
     emit();
     if (wasPlaying) {
@@ -350,6 +354,13 @@
     }
     var i = allTracks.findIndex(function (t) { return t.id === saved; });
     trackIndex = i >= 0 ? i : 0;
+    // 删掉不存在的播放器
+    Object.keys(players).forEach(function (id) {
+      if (!allTracks.some(function (t) { return t.id === id; })) {
+        try { players[id].pause(); } catch (e) { /* ignore */ }
+        delete players[id];
+      }
+    });
   }
 
   var customLoaded = false;
@@ -375,7 +386,6 @@
           /* ignore */
         }
       });
-      // 链接类
       loadUrls().forEach(function (u) {
         if (!u || !u.url) return;
         list.push({
@@ -433,24 +443,24 @@
     if (!t) return Promise.resolve();
     if (t.link) {
       saveUrls(loadUrls().filter(function (u) { return u.id !== id; }));
-    } else {
-      return dbDelete(id).then(function () {
-        try { URL.revokeObjectURL(t.src); } catch (e) { /* ignore */ }
-      }).then(function () {
-        customLoaded = false;
-        return loadCustom();
-      });
+      customLoaded = false;
+      return loadCustom();
     }
-    customLoaded = false;
-    return loadCustom();
+    return dbDelete(id).then(function () {
+      try { URL.revokeObjectURL(t.src); } catch (e) { /* ignore */ }
+    }).then(function () {
+      customLoaded = false;
+      return loadCustom();
+    });
   }
 
   // 切到后台就停，回来时如果之前是播放状态就继续
   var resumeAfterHidden = false;
   document.addEventListener('visibilitychange', function () {
+    var el = players[current().id];
     if (document.hidden && playing) {
       resumeAfterHidden = true;
-      if (audio) audio.pause();
+      if (el) el.pause();
     } else if (!document.hidden && resumeAfterHidden) {
       resumeAfterHidden = false;
       play();
@@ -458,7 +468,6 @@
   });
 
   function init() {
-    ensureAudio();
     var saved = '';
     try {
       saved = localStorage.getItem(KEY_TRACK) || '';
@@ -467,6 +476,10 @@
     }
     var i = TRACKS.findIndex(function (t) { return t.id === saved; });
     if (i >= 0) trackIndex = i;
+    // 预先把内置曲目的播放器建好（只取元数据，不下载整首）
+    TRACKS.forEach(function (t) {
+      try { getPlayer(t); } catch (e) { /* ignore */ }
+    });
     loadCustom();
   }
 
