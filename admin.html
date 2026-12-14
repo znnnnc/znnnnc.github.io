@@ -290,11 +290,17 @@
       </div>
 
       <div class="panel">
-        <h3>留言最多的树</h3>
+        <h3>树列表</h3>
+        <div class="feed-filters" id="treeSortTabs">
+          <button class="on" data-tree-sort="hot" type="button">留言最多</button>
+          <button data-tree-sort="new" type="button">最近建的</button>
+          <button data-tree-sort="old" type="button">最远建的</button>
+        </div>
         <table>
           <thead><tr><th>树</th><th>主人</th><th>留言</th><th>状态</th></tr></thead>
           <tbody id="treesBody"></tbody>
         </table>
+        <p class="hint" id="treeSortNote"></p>
       </div>
 
       <div class="panel">
@@ -458,6 +464,43 @@
     return Math.floor(d / 86400000) + ' 天前';
   }
 
+  var treeSortMode = 'hot';
+  var lastAdminData = null;
+
+  function renderTreeTable() {
+    var data = lastAdminData;
+    if (!data) return;
+    var list = [];
+    if (treeSortMode === 'hot') {
+      list = (data.topTrees || []).map(function (t2) {
+        return { treeName: t2.treeName, ownerName: t2.ownerName, messages: t2.messages, createdAt: t2.createdAt, revealed: t2.revealed };
+      });
+    } else {
+      list = taTrees.slice().sort(function (a, b) {
+        return treeSortMode === 'new' ? Number(b.created_at) - Number(a.created_at) : Number(a.created_at) - Number(b.created_at);
+      }).slice(0, 20).map(function (t) {
+        return { treeName: t.tree_name, ownerName: t.owner_name, messages: t.message_count || 0, createdAt: t.created_at, revealed: Number(t.reveal_at || 0) <= Date.now() };
+      });
+    }
+    if (!list.length) {
+      $('treesBody').innerHTML = '<tr><td colspan="4" class="empty">还没有树</td></tr>';
+    } else {
+      $('treesBody').innerHTML = list.map(function (t2) {
+        return '<tr><td>' + esc(t2.treeName) + '<br><span class="muted" style="font-size:10px" title="创建时间">' + fmtTime(t2.createdAt) + ' 建</span></td><td>' + esc(t2.ownerName) + '</td>' +
+          '<td class="num">' + fmt(t2.messages) + '</td>' +
+          '<td><span class="tag ' + (t2.revealed ? 'on' : '') + '">' + (t2.revealed ? '已开启' : '等待中') + '</span></td></tr>';
+      }).join('');
+    }
+    var note = $('treeSortNote');
+    if (note) {
+      note.textContent = treeSortMode === 'hot'
+        ? '按留言数从多到少（前 10 棵）'
+        : treeSortMode === 'new'
+          ? '按创建时间：最近建的在前'
+          : '按创建时间：最早建的在前';
+    }
+  }
+
   function render(data) {
     var t = data.totals;
     var td = data.today;
@@ -486,15 +529,8 @@
       return '<span>' + d.date.slice(5) + '</span>';
     }).join('');
 
-    if (!data.topTrees.length) {
-      $('treesBody').innerHTML = '<tr><td colspan="4" class="empty">还没有树</td></tr>';
-    } else {
-      $('treesBody').innerHTML = data.topTrees.map(function (t2) {
-        return '<tr><td>' + esc(t2.treeName) + '<br><span class="muted" style="font-size:10px" title="创建时间">' + fmtTime(t2.createdAt) + ' 建</span></td><td>' + esc(t2.ownerName) + '</td>' +
-          '<td class="num">' + fmt(t2.messages) + '</td>' +
-          '<td><span class="tag ' + (t2.revealed ? 'on' : '') + '">' + (t2.revealed ? '已开启' : '等待中') + '</span></td></tr>';
-      }).join('');
-    }
+    lastAdminData = data;
+    renderTreeTable();
 
     feedData = data.lastMessages || [];
     renderFeed();
@@ -642,6 +678,7 @@
           ' · ' + (t.message_count || 0) + ' 条 · ' + fmtTime(t.created_at) + ' 建</option>';
       }).join('') || '<option value="">还没有树</option>';
       fillTreeAdminForm();
+      try { renderTreeTable(); } catch (e) { /* ignore */ }
     }).catch(function () {
       $('taMsg').textContent = '树列表加载失败';
     });
@@ -922,6 +959,20 @@
         .catch(function (err) {
           $('dbgOut').textContent = '出错：' + err.message;
         });
+    });
+  })();
+
+  (function () {
+    var tabs = $('treeSortTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tree-sort]');
+      if (!b) return;
+      treeSortMode = b.getAttribute('data-tree-sort');
+      Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      renderTreeTable();
     });
   })();
 
