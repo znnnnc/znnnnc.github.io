@@ -385,18 +385,41 @@
   .anim-house { animation: houseBounce 2.4s ease-in-out infinite; }
   @keyframes houseBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
+
+  /* ===== V1.3：小程序风 UI 精修 ===== */
+  .hud { position: relative; z-index: 20; display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 10px;
+    background: rgba(6,16,26,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .hud .brand { font-size: 17px; font-weight: 600; letter-spacing: .5px; flex: none; }
+  .hud .brand small { display: none; }
+  .nav-back { position: absolute; left: 4px; top: 3px; width: 40px; height: 40px; border: none; background: none; color: #fff; font-size: 30px; line-height: 1; padding: 0; cursor: pointer; }
+  .wx-capsule { position: absolute; right: 10px; top: 8px; width: 76px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: space-evenly; font-size: 12px; color: #fff; }
+  .wx-capsule i { display: block; width: 1px; height: 16px; background: rgba(255,255,255,.22); }
+  .subhud { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 0; }
+  .subhud .coin { background: rgba(8,16,26,.5); border: 1px solid rgba(255,255,255,.12); font-size: 12px; padding: 4px 10px; border-radius: 999px; color: #ffe4a8; display: flex; align-items: center; gap: 4px; }
+  .subhud .coin b { font-size: 14px; }
+  .subhud .round-btn { width: 34px; height: 34px; }
+
+  .treebar { left: 0; right: 0; bottom: 0; padding: 0; }
+  .treebar .dock { display: flex; gap: 0; background: rgba(8,16,26,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255,255,255,.08); padding: 5px 2px calc(6px + env(safe-area-inset-bottom)); }
+  .dock-btn { flex: 1; width: auto; height: 46px; border-radius: 0; border: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+    font-size: 10px; color: #9db4c8; }
+  .dock-btn b { font-size: 20px; }
+  .dock-btn:active { transform: none; opacity: .6; }
+
 </style>
 </head>
 <body>
 <div id="app">
   <header class="hud">
-    <button id="backBtn" class="round-btn" type="button" aria-label="出去" title="出去">←</button>
-    <div class="brand">🎄 圣诞奇妙夜 <small>V1.2 · 🏠Lv.<b id="houseLv">1</b></small></div>
-    <div class="hud-right">
-      <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
-      <div class="coin">💰 <b id="coin">0</b> 雪王币</div>
-    </div>
+    <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
+    <div class="brand">圣诞奇妙夜</div>
+    <div class="wx-capsule" aria-hidden="true"><span>•••</span><i></i><span>◎</span></div>
   </header>
+  <div class="subhud">
+    <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
+    <button id="musicBtn" class="round-btn" type="button" aria-label="音乐">🔇</button>
+  </div>
 
   <main class="scene" id="scene">
     <div class="scene-art" id="sceneArt"></div>
@@ -834,7 +857,7 @@
     });
     html += '</div>';
     html += '<button class="btn block" id="diyClose" type="button">好了</button>';
-    openSheet('🎨 装扮圣诞树', html);
+    openSheet('装扮圣诞树', html);
     $('diyClose').onclick = closeSheet;
     $('sheetBody').querySelectorAll('[data-diy]').forEach(function (b) {
       b.onclick = function () {
@@ -971,17 +994,17 @@
     var dk = S.difficulty || 'normal';
     if (!DIFFS[dk]) dk = 'normal';
     var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。</p>' +
-      '<button class="hub-btn" id="dailyBtn" type="button">📋 每日任务 <small>完成领雪王币 · 每天 0 点刷新</small></button>' +
+      '<button class="hub-btn" id="dailyBtn" type="button">每日任务 <small>完成领雪王币 · 每天 0 点刷新</small></button>' +
       '<div class="shop-h">选择难度（奖励不一样）</div><div class="tb-row">';
     Object.keys(DIFFS).forEach(function (k) {
       html += '<button class="btn ' + (k === dk ? 'gold' : '') + '" data-diff="' + k + '" type="button">' + DIFFS[k].name + '</button>';
     });
     html += '</div>' +
       '<p class="desc">当前：<b>' + DIFFS[dk].name + '</b> · 每分 <b>' + DIFFS[dk].mult + '</b> 雪王币（' + DIFFS[dk].note + '）</p>' +
-      '<button class="hub-btn" data-hub="catch" type="button">🎮 接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹</small></button>' +
+      '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹</small></button>' +
       '<p class="desc">最高分：' + (S.best || 0) + ' 分</p>' +
       '<button class="btn block" id="lvClose" type="button">回去</button>';
-    openSheet('🎅 圣诞老人 · 关卡', html);
+    openSheet('关卡', html);
     $('sheetBody').querySelectorAll('[data-diff]').forEach(function (b) {
       b.onclick = function () { S.difficulty = b.getAttribute('data-diff'); save(); showLevels(); };
     });
@@ -1030,7 +1053,7 @@
       var nm = p.kind === 'orn' ? '挂饰' : (p.kind === 'pet' ? PET_DEFS[p.id].name : FX_NAMES[p.id]);
       return nm + ' ' + (p.w / poolTotal * 100).toFixed(1) + '%';
     }).join(' · ');
-    html += '<div class="shop-h">🎁 盲盒（' + BOX_COST + ' 雪王币）</div>' +
+    html += '<div class="shop-h">盲盒（' + BOX_COST + ' 雪王币）</div>' +
       '<div class="shop-card shop-wide"><div class="shop-big anim-box">🎁</div>' +
       '<button class="btn gold block" id="boxBtn" type="button">开一个盲盒</button>' +
       '<div id="boxOut">' + lastBoxOut + '</div></div>' +
@@ -1075,7 +1098,7 @@
     });
     html += '</div>';
 
-    html += '<div class="shop-h">🎒 背包 ' + bagList().length + ' / ' + bagCap() + '</div>' +
+    html += '<div class="shop-h">背包 ' + bagList().length + ' / ' + bagCap() + '</div>' +
       '<p class="desc">盲盒抽到重复的东西会进背包。可以卖掉（原价 30%）。3 只同款宠物可升 1 星。</p>' +
       '<div class="bag-grid">';
     if (!bagList().length) html += '<p class="desc" style="grid-column:1/-1">背包是空的</p>';
@@ -1088,7 +1111,7 @@
         ? '<button class="btn block" id="bagUpBtn" type="button" disabled>背包已满 100 格（管理员无上限）</button>'
         : '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>');
 
-    html += '<div class="shop-h">♻️ 重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
+    html += '<div class="shop-h">重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
       '<div class="shop-card shop-wide"><div class="shop-big anim-house">♻️</div>' +
       '<div class="sc-name">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div>' +
       '<div class="sc-desc">' + (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生') + '</div>' +
@@ -1268,7 +1291,7 @@
                  : '<button class="btn ' + (done ? 'gold' : '') + '" data-claim="' + t.id + '" type="button"' + (done ? '' : ' disabled') + '>' + (done ? '领取' : '未完成') + '</button>') + '</div>';
     });
     html += '<button class="btn block" id="dailyClose" type="button">回去</button>';
-    openSheet('📋 每日任务', html);
+    openSheet('每日任务', html);
     $('dailyClose').onclick = showLevels;
     $('sheetBody').querySelectorAll('[data-claim]').forEach(function (b) {
       b.onclick = function () {
@@ -1297,7 +1320,7 @@
         '</button>';
     });
     html += '</div><button class="btn block" id="bgClose" type="button">好了</button>';
-    openSheet('🖼 换背景', html);
+    openSheet('换背景', html);
     $('bgClose').onclick = closeSheet;
     $('sheetBody').querySelectorAll('[data-bg]').forEach(function (b) {
       b.onclick = function () {
@@ -1320,7 +1343,7 @@
     var id = '';
     try { var a = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]'); id = a.length ? a[a.length - 1].id : ''; } catch (e) { /* ignore */ }
     if (!id) { toast('还没在树页种过树，先去外面种一棵'); return; }
-    openSheet('📮 留言', '<p class="desc">正在取留言…</p>');
+    openSheet('留言', '<p class="desc">正在取留言…</p>');
     fetch('https://eqbutzdxkhcrtpvvszyr.supabase.co/functions/v1/tree', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC', Authorization: 'Bearer sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC' },
@@ -1340,11 +1363,11 @@
       }
       html += '<button class="btn block" id="msgGoTree" type="button">去我的树页看全部</button>' +
         '<button class="btn block" id="msgClose2" type="button">回去</button>';
-      openSheet('📮 留言', html);
+      openSheet('留言', html);
       $('msgClose2').onclick = closeSheet;
       $('msgGoTree').onclick = function () { location.href = './#/t/' + id; };
     }).catch(function (err) {
-      openSheet('📮 留言', '<p class="desc">' + (err.message || '加载失败') + '</p><button class="btn block" id="msgClose3" type="button">回去</button>');
+      openSheet('留言', '<p class="desc">' + (err.message || '加载失败') + '</p><button class="btn block" id="msgClose3" type="button">回去</button>');
       $('msgClose3').onclick = closeSheet;
     });
   }
@@ -1404,7 +1427,7 @@
 
   function shareGame() {
     var url = 'https://znnnnc.github.io/game.html?scene=' + SCENE;
-    openSheet('📤 分享我的雪屋',
+    openSheet('分享我的雪屋',
       '<p class="desc">朋友扫码 / 打开链接，就能来我的雪屋看看。长按图片可保存卡片。</p>' +
       '<img id="shareImg" alt="分享卡片" style="width:100%;border-radius:14px;display:block;margin:0 auto 12px">' +
       '<div class="share-row"><input id="shareUrlInput" readonly value="' + url + '"><button class="btn" id="shareCopy" type="button">复制</button></div>' +
