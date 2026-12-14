@@ -1557,12 +1557,13 @@
     var fx = st.fx || [], fxOn = st.fxOn || [];
     function on(k) { return fx.indexOf(k) >= 0 && fxOn.indexOf(k) >= 0; }
     var indoor = scene === 'cabin';
+    var active = (view.route === 'home' || view.route === 'guest') && !!view.payload;
     var b = document.body;
-    b.classList.toggle('v11-fx-aurora', on('aurora') && !indoor);
-    b.classList.toggle('v11-fx-lights', on('aurora') && indoor);
-    b.classList.toggle('v11-fx-meteor', on('meteor') && !indoor);
-    b.classList.toggle('v11-fx-ember', on('meteor') && indoor);
-    b.classList.toggle('v11-fx-fireworks', on('fireworks'));
+    b.classList.toggle('v11-fx-aurora', active && on('aurora') && !indoor);
+    b.classList.toggle('v11-fx-lights', active && on('aurora') && indoor);
+    b.classList.toggle('v11-fx-meteor', active && on('meteor') && !indoor);
+    b.classList.toggle('v11-fx-ember', active && on('meteor') && indoor);
+    b.classList.toggle('v11-fx-fireworks', active && on('fireworks'));
 
     var wrap = document.getElementById('v11Fx');
     if (!wrap) {
@@ -1578,7 +1579,7 @@
       document.body.appendChild(wrap);
     }
 
-    if (on('fireworks')) {
+    if (active && on('fireworks')) {
       if (!v11FwTimer) {
         v11FwTimer = setInterval(function () {
           var wr = document.getElementById('v11Fx');
