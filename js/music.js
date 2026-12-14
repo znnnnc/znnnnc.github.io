@@ -1,12 +1,14 @@
 /**
- * 圣诞背景音乐播放器 v3
+ * 圣诞背景音乐播放器 v4 —— Web Audio 引擎
  *
- * 微信 / iOS 的坑：同一个 <audio> 换 src 再 play 经常不出声（只认第一次激活的那个源）。
- * 现在改成「一首歌一个 Audio 实例」：每首歌有自己的播放器，点歌时直接调它的 play()，
- * 不换 src。
+ * 为什么重写：微信 / iOS 对 <audio> 换 src 卡得很死（上一版只弄得响一首）。
+ * 现在用 AudioContext + AudioBuffer 播放：
+ *   - 整首歌先 fetch → decodeAudioData 成 PCM 存内存，播放时用 BufferSource，不碰 <audio>
+ *   - 在用户点屏幕/点歌的那一下同步 ctx.resume()，之后整个 AudioContext 就解锁了 → 接近自动播放
+ *   - 上一首快放完时，下一首已经在内存里：结束的同一时刻开始下一首，中间不断
  *
- * - 内置 8 首真实的圣诞颂歌录音（Kevin MacLeod / incompetech.com，CC BY 4.0）
- * - 支持导入自己的歌单：本地音频文件（IndexedDB）或音频直链
+ * 内置 8 首真实的圣诞颂歌（Kevin MacLeod / incompetech.com，CC BY 4.0）
+ * 支持导入自己的歌单：本地音频文件（IndexedDB）或音频直链
  */
 (function () {
   'use strict';
@@ -34,13 +36,24 @@
   var KEY_MUTED = 'xmas_music_muted_v3';
   var KEY_URLS = 'xmas_music_urls_v1';
 
-  var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
-  var players = {}; // id -> Audio
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var supported = !!AC;
+
+  var ctx = null;
+  var master = null;
+  var buffers = {};
+  var pending = {};        // id -> Promise<AudioBuffer>
+  var currentSource = null;
+  var fallbackEl = null;   // 直链解码失败时用的 <audio>
+  var startAtCtx = 0;
+  var startOffset = 0;
+
   var listeners = [];
   var playing = false;
   var wantPlaying = false;
   var muted = false;
   var lastError = '';
+  var loadingId = '';
   var allTracks = TRACKS.slice();
   var trackIndex = 0;
   var custom = [];
@@ -73,7 +86,8 @@
       track: current(),
       supported: supported,
       tracks: allTracks.slice(),
-      lastError: lastError
+      lastError: lastError,
+      loading: !!loadingId && loadingId === current().id
     };
   }
 
@@ -93,141 +107,214 @@
     }
   }
 
-  function bindPlayer(el, id) {
-    el.addEventListener('play', function () {
-      if (current().id !== id) return;
-      playing = true;
-      emit();
-    });
-    el.addEventListener('playing', function () {
-      if (current().id !== id) return;
-      playing = true;
-      emit();
-    });
-    el.addEventListener('pause', function () {
-      if (current().id !== id) return;
-      playing = false;
-      emit();
-    });
-    el.addEventListener('ended', function () {
-      if (current().id !== id) return;
-      onEnded();
-    });
-    el.addEventListener('error', function () {
-      if (current().id !== id) return;
-      playing = false;
-      lastError = '音频加载失败';
-      emit();
-    });
-  }
-
-  // 每首歌自己的播放器（只建一次，不换 src）
-  function getPlayer(t) {
-    if (!t) return null;
-    var el = players[t.id];
-    if (el) return el;
-    el = new Audio();
-    el.preload = 'metadata';
-    el.src = t.src;
-    players[t.id] = el;
-    bindPlayer(el, t.id);
+  function ensureCtx() {
+    if (!supported) return null;
+    if (ctx) return ctx;
     try {
-      el.load();
+      ctx = new AC();
     } catch (e) {
-      /* ignore */
+      supported = false;
+      return null;
     }
-    return el;
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    ctx.onstatechange = function () {
+      if (ctx.state === 'running' && wantPlaying && !playing && !currentSource) {
+        startNow();
+      }
+    };
+    return ctx;
   }
 
-  function pauseOthers(keepId) {
-    Object.keys(players).forEach(function (id) {
-      if (id === keepId) return;
+  // ---------- 解码 ----------
+  function ensureBuffer(t) {
+    if (buffers[t.id]) return Promise.resolve(buffers[t.id]);
+    if (pending[t.id]) return pending[t.id];
+    var c = ensureCtx();
+    if (!c) return Promise.reject(new Error('no audio context'));
+    pending[t.id] = fetch(t.src)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (ab) {
+        return new Promise(function (resolve, reject) {
+          var p;
+          try {
+            p = c.decodeAudioData(ab, resolve, reject);
+          } catch (e) {
+            reject(e);
+            return;
+          }
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
+      })
+      .then(function (buf) {
+        buffers[t.id] = buf;
+        delete pending[t.id];
+        return buf;
+      })
+      .catch(function (err) {
+        delete pending[t.id];
+        throw err;
+      });
+    return pending[t.id];
+  }
+
+  function prefetchNext(t) {
+    var i = allTracks.indexOf(t);
+    if (i < 0) return;
+    var next = allTracks[(i + 1) % allTracks.length];
+    if (!next || buffers[next.id] || pending[next.id]) return;
+    ensureBuffer(next).catch(function () {});
+  }
+
+  // ---------- 播放 ----------
+  function stopSource() {
+    if (currentSource) {
+      var s = currentSource;
+      currentSource = null;
       try {
-        players[id].pause();
+        s.onended = null;
+        s.stop(0);
       } catch (e) {
         /* ignore */
       }
+    }
+    if (fallbackEl) {
+      try {
+        fallbackEl.onended = null;
+        fallbackEl.pause();
+      } catch (e) {
+        /* ignore */
+      }
+      fallbackEl = null;
+    }
+  }
+
+  function startBuffer(t) {
+    var buf = buffers[t.id];
+    if (!buf) return false;
+    stopSource();
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(master);
+    var off = startOffset > 0 ? Math.min(startOffset, Math.max(0, buf.duration - 0.05)) : 0;
+    src.start(0, off);
+    currentSource = src;
+    startAtCtx = ctx.currentTime;
+    startOffset = off;
+    playing = true;
+    lastError = '';
+    emit();
+    src.onended = function () {
+      if (currentSource !== src) return;
+      currentSource = null;
+      playing = false;
+      startOffset = 0;
+      advance();
+    };
+    prefetchNext(t);
+    return true;
+  }
+
+  function fallbackPlay(t) {
+    stopSource();
+    var el = new Audio(t.src);
+    fallbackEl = el;
+    el.onended = function () {
+      if (fallbackEl !== el) return;
+      fallbackEl = null;
+      playing = false;
+      startOffset = 0;
+      advance();
+    };
+    fallbackEl = el;
+    var p;
+    try {
+      p = el.play();
+    } catch (e) {
+      lastError = '播放失败';
+      return Promise.resolve(false);
+    }
+    playing = true;
+    lastError = '';
+    emit();
+    prefetchNext(t);
+    return Promise.resolve(p).then(function () { return true; }).catch(function (err) {
+      playing = false;
+      lastError = (err && (err.name || err.message)) || '被浏览器拦住了';
+      emit();
+      return false;
     });
   }
 
-  function onEnded() {
+  function startNow() {
+    var t = current();
+    if (buffers[t.id]) {
+      startBuffer(t);
+      return Promise.resolve(true);
+    }
+    loadingId = t.id;
+    lastError = '';
+    emit();
+    return ensureBuffer(t).then(function () {
+      if (loadingId === t.id) loadingId = '';
+      if (current().id === t.id && wantPlaying) {
+        startBuffer(t);
+      } else {
+        emit();
+      }
+      return true;
+    }).catch(function () {
+      if (loadingId === t.id) loadingId = '';
+      // 直链可能被跨域拦了：退回 <audio> 直接播（更宽松）
+      if (t.link) return fallbackPlay(t);
+      lastError = '音频载入失败';
+      emit();
+      return false;
+    });
+  }
+
+  function advance() {
     if (!allTracks.length) return;
     trackIndex = (trackIndex + 1) % allTracks.length;
+    startOffset = 0;
     saveTrack();
-    playing = false;
     emit();
-    play();
+    startNow();
   }
 
   function play() {
-    if (!supported) return Promise.resolve(false);
-    var t = current();
-    var el = getPlayer(t);
-    if (!el) return Promise.resolve(false);
-    pauseOthers(t.id);
-    try { el.preload = 'auto'; } catch (e) { /* ignore */ }
-    var r;
-    try {
-      r = el.play();
-    } catch (e) {
-      lastError = (e && e.message) || '播放失败';
-      return Promise.resolve(false);
-    }
-    if (r && typeof r.then === 'function') {
-      return r.then(function () {
-        playing = true;
-        wantPlaying = true;
-        muted = false;
-        lastError = '';
-        saveMuted();
-        emit();
-        return true;
-      }).catch(function (err) {
-        playing = false;
-        lastError = (err && (err.name || err.message)) || '被浏览器拦住了';
-        emit();
-        return false;
-      });
-    }
-    playing = true;
+    var c = ensureCtx();
+    if (!c) return Promise.resolve(false);
     wantPlaying = true;
-    muted = false;
-    lastError = '';
-    saveMuted();
-    emit();
+    if (c.state === 'running') {
+      return startNow();
+    }
+    try {
+      c.resume();
+    } catch (e) {
+      /* ignore */
+    }
+    // ctx.onstatechange 会接着调 startNow()
     return Promise.resolve(true);
   }
 
   function pause() {
-    var el = players[current().id];
-    if (el) el.pause();
+    var off = startOffset + (ctx && currentSource ? ctx.currentTime - startAtCtx : 0);
+    var t = current();
+    if (buffers[t.id]) {
+      startOffset = Math.max(0, Math.min(off, buffers[t.id].duration - 0.05));
+    } else {
+      startOffset = 0;
+    }
+    stopSource();
     playing = false;
     wantPlaying = false;
     muted = true;
     saveMuted();
-    emit();
-  }
-
-  // 切歌并立刻在"点击的同一个调用栈"里开始播放
-  function playTrack(id) {
-    var i = allTracks.findIndex(function (t) {
-      return t.id === id;
-    });
-    if (i >= 0 && i !== trackIndex) {
-      pauseOthers('');
-      trackIndex = i;
-      saveTrack();
-      emit();
-    }
-    return play();
-  }
-
-  // 只是切页面时停一下，不记成"用户手动暂停"
-  function suspend() {
-    var el = players[current().id];
-    if (el) el.pause();
-    playing = false;
-    wantPlaying = false;
     emit();
   }
 
@@ -241,9 +328,29 @@
 
   function tryAutoplay() {
     if (muted) return Promise.resolve(false);
-    return play().catch(function () {
-      return false;
+    return play();
+  }
+
+  function playTrack(id) {
+    var i = allTracks.findIndex(function (t) {
+      return t.id === id;
     });
+    if (i >= 0 && i !== trackIndex) {
+      stopSource();
+      trackIndex = i;
+      startOffset = 0;
+      saveTrack();
+      emit();
+    }
+    return play();
+  }
+
+  function suspend() {
+    stopSource();
+    startOffset = 0;
+    playing = false;
+    wantPlaying = false;
+    emit();
   }
 
   function setTrack(id) {
@@ -255,8 +362,9 @@
     if (i === trackIndex) {
       return wasPlaying ? play().then(function () { return current().id; }) : Promise.resolve(current().id);
     }
-    pauseOthers('');
+    stopSource();
     trackIndex = i;
+    startOffset = 0;
     saveTrack();
     emit();
     if (wasPlaying) {
@@ -354,13 +462,6 @@
     }
     var i = allTracks.findIndex(function (t) { return t.id === saved; });
     trackIndex = i >= 0 ? i : 0;
-    // 删掉不存在的播放器
-    Object.keys(players).forEach(function (id) {
-      if (!allTracks.some(function (t) { return t.id === id; })) {
-        try { players[id].pause(); } catch (e) { /* ignore */ }
-        delete players[id];
-      }
-    });
   }
 
   var customLoaded = false;
@@ -454,19 +555,6 @@
     });
   }
 
-  // 切到后台就停，回来时如果之前是播放状态就继续
-  var resumeAfterHidden = false;
-  document.addEventListener('visibilitychange', function () {
-    var el = players[current().id];
-    if (document.hidden && playing) {
-      resumeAfterHidden = true;
-      if (el) el.pause();
-    } else if (!document.hidden && resumeAfterHidden) {
-      resumeAfterHidden = false;
-      play();
-    }
-  });
-
   function init() {
     var saved = '';
     try {
@@ -476,10 +564,7 @@
     }
     var i = TRACKS.findIndex(function (t) { return t.id === saved; });
     if (i >= 0) trackIndex = i;
-    // 预先把内置曲目的播放器建好（只取元数据，不下载整首）
-    TRACKS.forEach(function (t) {
-      try { getPlayer(t); } catch (e) { /* ignore */ }
-    });
+    if (supported) ensureCtx();
     loadCustom();
   }
 
@@ -506,6 +591,8 @@
     addFiles: addFiles,
     addUrl: addUrl,
     removeCustom: removeCustom,
-    credit: CREDIT
+    credit: CREDIT,
+    // 调试用
+    _ctxState: function () { return ctx ? ctx.state : 'none'; }
   };
 })();
