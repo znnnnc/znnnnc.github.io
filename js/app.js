@@ -1535,7 +1535,7 @@
       el.className = 'game-entry';
       el.addEventListener('click', function () {
         var sc = document.body.getAttribute('data-scene') || 'night';
-        window.location.href = './game.html?scene=' + encodeURIComponent(sc);
+        window.location.href = './game.html?scene=' + encodeURIComponent(sc) + '&t=' + Date.now();
       });
       document.body.appendChild(el);
     }
