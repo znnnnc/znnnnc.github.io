@@ -876,11 +876,17 @@
       '<div class="row"><div><div class="nm">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div><small>' +
       (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生')
       + '</small></div>' + (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') + '</div>';
+    html += '<button class="btn block" id="devMaxBtn" type="button" style="opacity:.55">⚡ 测试用：树 Lv.100 + 雪屋 Lv.10</button>';
     html += '<p class="desc">已收集挂饰：' + S.orns.length + '</p>' +
       '<button class="btn block" id="shopClose" type="button">回去</button>';
     openSheet('❄ 雪堆 · 商店', html);
 
     $('shopClose').onclick = closeSheet;
+    var dm = $('devMaxBtn');
+    if (dm) dm.onclick = function () {
+      S.treePlanted = true; S.treeLevel = 100; S.houseLv = 10; save();
+      renderTreeArt(); renderTree(); renderTreeBar(); toast('测试：已满级'); showShop();
+    };
     var rb = $('rebirthBtn');
     if (rb) rb.onclick = function () {
       if (!canRebirth()) return;
