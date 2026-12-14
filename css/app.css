@@ -3590,3 +3590,30 @@ body[data-scene="cabin"] .tree-mound { opacity: 0; }
    3) 动画层提升到合成层，不再每帧重排
    ============================================================ */
 
+
+/* 音乐面板：我的歌单 / 导入 */
+.track-row { cursor: pointer; }
+.track-row[role="button"]:focus-visible { outline: 2px solid rgba(245,207,143,.6); outline-offset: 2px; }
+.track-del {
+  border: none;
+  background: transparent;
+  color: #ff9b9b;
+  font-size: 14px;
+  padding: 6px 8px;
+  cursor: pointer;
+  flex: none;
+}
+.music-import { margin-top: 10px; }
+.music-pick { cursor: pointer; text-align: center; display: block; }
+.music-url-row { display: flex; gap: 8px; margin-top: 8px; }
+.music-url-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.05);
+  color: var(--text);
+  font-size: 13px;
+}

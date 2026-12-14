@@ -2889,42 +2889,71 @@
     musicBtn.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
     musicBtn.title = s.playing ? '正在播放：' + s.track.name : '背景音乐';
     musicOff.hidden = s.playing;
-    if (!s.supported) musicBtn.title = '这个浏览器不支持 WebAudio';
+    if (!s.supported) musicBtn.title = '这个浏览器不支持播放音频';
   });
 
   musicBtn.addEventListener('click', function () {
     openMusicPanel();
   });
 
+  function musicRowHtml(t, st) {
+    var on = st.track && st.track.id === t.id;
+    return (
+      '<div class="track-row' + (on ? ' is-on' : '') + '" data-track="' + esc(t.id) + '" role="button" tabindex="0">' +
+      '<span class="track-check">' + (on ? '✓' : '') + '</span>' +
+      '<span class="track-meta"><b>' + esc(t.name) + '</b><small>' + esc(t.desc || '') + '</small></span>' +
+      (t.custom ? '<button class="track-del" data-music-remove="' + esc(t.id) + '" type="button" title="从歌单移除">✕</button>' : '') +
+      '<span class="track-play">' + (on && st.playing ? '❚❚' : '▶') + '</span>' +
+      '</div>'
+    );
+  }
+
   function openMusicPanel() {
+    MusicBox.loadCustom().catch(function () {});
     var st = MusicBox.state();
-    var rows = MusicBox.tracks
-      .map(function (t) {
-        var on = st.track.id === t.id ? ' is-on' : '';
-        return (
-          '<button class="track-row' + on + '" data-track="' + t.id + '" type="button">' +
-          '<span class="track-check">' + (st.track.id === t.id ? '✓' : '') + '</span>' +
-          '<span class="track-meta"><b>' + t.name + '</b><small>' + t.desc + '</small></span>' +
-          '<span class="track-play">' + (st.track.id === t.id && st.playing ? '❚❚' : '▶') + '</span>' +
-          '</button>'
-        );
-      })
-      .join('');
+    var all = MusicBox.allTracks();
+    var builtin = all.filter(function (t) { return !t.custom; });
+    var mine = all.filter(function (t) { return t.custom; });
+    var rows = builtin.map(function (t) { return musicRowHtml(t, st); }).join('');
+    var mineRows = mine.length
+      ? mine.map(function (t) { return musicRowHtml(t, st); }).join('')
+      : '<p class="msg-hint">还没有导入音乐。可以从手机 / 电脑里选音频文件，或者粘贴一个音频直链。</p>';
 
     openPanel(
       '<div class="panel-head"><span class="panel-title">圣诞音乐</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
-      '<p class="panel-desc">都是现场合成的，没有音频文件。换一首试试？</p>' +
+      '<p class="panel-desc">8 首真实的圣诞颂歌，加上你自己的歌单。放完自动下一首。</p>' +
       '<div class="track-list">' + rows + '</div>' +
+      '<div class="diy-group">' +
+      '<span class="diy-title">我的歌单</span>' +
+      '<div class="track-list" id="myTrackList">' + mineRows + '</div>' +
+      '<div class="music-import">' +
+      '<label class="btn btn-ghost btn-block music-pick">＋ 选本地音乐（mp3 / m4a / wav…）<input id="musicFile" type="file" accept="audio/*" multiple hidden></label>' +
+      '<div class="music-url-row"><input id="musicUrl" placeholder="或粘贴音频直链 https://…" autocomplete="off">' +
+      '<button class="btn btn-ghost" data-music-add-url type="button">添加</button></div>' +
+      '<p class="msg-hint">本地文件只存在你这台设备上，不会上传；下次打开还在。</p>' +
+      '</div></div>' +
       '<button class="btn btn-ghost btn-block" data-music-off type="button">' +
       (st.playing ? '暂停音乐' : '播放音乐') +
       '</button>' +
-      '<p class="msg-hint">浏览器要求先点一下页面才能出声，点过就会记住。</p>'
+      '<p class="msg-hint">' + MusicBox.credit + '</p>'
     );
 
     var panel = document.querySelector('.panel-mask');
     panel.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) return closePanel();
+
+      var del = e.target.closest('[data-music-remove]');
+      if (del) {
+        e.stopPropagation();
+        var rid = del.getAttribute('data-music-remove');
+        MusicBox.removeCustom(rid).then(function () {
+          openMusicPanel();
+          toast('已从歌单移除');
+        });
+        return;
+      }
+
       var row = e.target.closest('[data-track]');
       if (row) {
         var id = row.getAttribute('data-track');
@@ -2935,12 +2964,39 @@
         });
         return;
       }
+
       if (e.target.closest('[data-music-off]')) {
         MusicBox.toggle().then(function () {
           refreshMusicPanel();
         });
+        return;
+      }
+
+      if (e.target.closest('[data-music-add-url]')) {
+        var u = (document.getElementById('musicUrl').value || '').trim();
+        MusicBox.addUrl(u, '').then(function () {
+          openMusicPanel();
+          toast('加进歌单了');
+        }).catch(function (err) {
+          toast(err.message || '链接不对');
+        });
       }
     });
+
+    var fileInput = document.getElementById('musicFile');
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        var files = fileInput.files;
+        if (!files || !files.length) return;
+        toast('正在加入歌单…');
+        MusicBox.addFiles(files).then(function (added) {
+          openMusicPanel();
+          toast('加了 ' + (added ? added.length : 0) + ' 首');
+        }).catch(function () {
+          toast('导入失败');
+        });
+      });
+    }
   }
 
   // 只更新面板里的文字和图标，不重新打开面板（避免闪一下、页面跳动）
@@ -2950,7 +3006,7 @@
     var st = MusicBox.state();
     Array.prototype.forEach.call(mask.querySelectorAll('.track-row'), function (row) {
       var id = row.getAttribute('data-track');
-      var isCur = st.track.id === id;
+      var isCur = st.track && st.track.id === id;
       row.classList.toggle('is-on', isCur);
       var check = row.querySelector('.track-check');
       if (check) check.textContent = isCur ? '✓' : '';
