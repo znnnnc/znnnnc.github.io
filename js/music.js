@@ -478,7 +478,7 @@
     var added = [];
     return files.reduce(function (chain, f) {
       return chain.then(function () {
-        if (!f || !/^audio\//.test(f.type || '') && !/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name || '')) return;
+        if (!f || !/^(audio|video)\//.test(f.type || '') && !/\.(mp3|m4a|aac|wav|ogg|flac|mp4|mov|m4v|webm)$/i.test(f.name || '')) return;
         var id = 'file_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
         return dbPut({ id: id, name: f.name.replace(/\.[^.]+$/, ''), blob: f, addedAt: Date.now() }).then(function () {
           added.push(id);
@@ -504,6 +504,37 @@
     saveUrls(list);
     customLoaded = false;
     return loadCustom();
+  }
+
+  // 粘贴抖音 / 快手分享链接 → 云端解析出视频地址 → 加进歌单（当背景音播）
+  function addVideoLink(text) {
+    var m = String(text || '').match(/https?:\/\/[^\s"'<>，。]+/);
+    if (!m) return Promise.reject(new Error('先粘贴一条抖音 / 快手分享链接'));
+    var u = m[0];
+    if (!/(douyin\.com|iesdouyin\.com|kuaishou\.com|chenzhongtech\.com|gifshow\.com)/i.test(u)) {
+      return Promise.reject(new Error('只支持抖音 / 快手链接'));
+    }
+    var cfg = window.CLOUD || {};
+    var base = cfg.supabaseUrl || 'https://eqbutzdxkhcrtpvvszyr.supabase.co';
+    var key = cfg.supabaseAnonKey || 'sb_publishable_t1lEt92VHAbbsb6YCdsiBA_0M_hfpXC';
+    return fetch(base + '/functions/v1/tree', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ path: 'resolveVideo', method: 'POST', body: { url: u } })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok || !res.videoUrl) throw new Error((res && res.msg) || '没解析出来，换个链接试试');
+        var list = loadUrls();
+        list.push({
+          id: 'vid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+          name: String(res.title || '视频背景音').slice(0, 20),
+          url: res.videoUrl
+        });
+        saveUrls(list);
+        customLoaded = false;
+        return loadCustom();
+      });
   }
 
   function removeCustom(id) {
@@ -579,6 +610,7 @@
     loadCustom: loadCustom,
     addFiles: addFiles,
     addUrl: addUrl,
+    addVideoLink: addVideoLink,
     removeCustom: removeCustom,
     credit: CREDIT
   };

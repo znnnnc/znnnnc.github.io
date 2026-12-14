@@ -3091,9 +3091,12 @@
       '<span class="diy-title">我的歌单</span>' +
       '<div class="track-list" id="myTrackList">' + mineRows + '</div>' +
       '<div class="music-import">' +
-      '<label class="btn btn-ghost btn-block music-pick">＋ 选本地音乐（mp3 / m4a / wav…）<input id="musicFile" type="file" accept="audio/*" multiple hidden></label>' +
+      '<label class="btn btn-ghost btn-block music-pick">＋ 选本地音乐 / 视频（mp3 / m4a / wav / mp4…）<input id="musicFile" type="file" accept="audio/*,video/*" multiple hidden></label>' +
       '<div class="music-url-row"><input id="musicUrl" placeholder="或粘贴音频直链 https://…" autocomplete="off">' +
       '<button class="btn btn-ghost" data-music-add-url type="button">添加</button></div>' +
+      '<div class="music-url-row"><input id="musicVideoLink" placeholder="粘贴抖音 / 快手视频分享链接" autocomplete="off">' +
+      '<button class="btn btn-ghost" data-music-add-video type="button">提取背景音</button></div>' +
+      '<p class="msg-hint">抖音 / 快手：把分享链接整段粘贴进来，自动把视频里的声音提出来加进歌单。</p>' +
       '<p class="msg-hint">本地文件只存在你这台设备上，不会上传；下次打开还在。</p>' +
       '</div></div>' +
       '<button class="btn btn-ghost btn-block" data-music-off type="button">' +
@@ -3130,6 +3133,19 @@
       if (e.target.closest('[data-music-off]')) {
         MusicBox.toggle().then(function () {
           refreshMusicPanel();
+        });
+        return;
+      }
+
+      if (e.target.closest('[data-music-add-video]')) {
+        var vlink = (document.getElementById('musicVideoLink').value || '').trim();
+        if (!vlink) { toast('先把视频链接粘贴进来'); return; }
+        toast('正在提取视频里的声音…');
+        MusicBox.addVideoLink(vlink).then(function () {
+          openMusicPanel();
+          toast('提取好了，已加进歌单');
+        }).catch(function (err) {
+          toast(err.message || '提取失败');
         });
         return;
       }
