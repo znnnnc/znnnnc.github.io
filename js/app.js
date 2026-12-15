@@ -800,6 +800,18 @@
     if (co) co.textContent = gameCoins() + ' 雪王币';
   }
 
+  // V1.8.5：从雪屋回来（bfcache 恢复 / 切回本页 / 别的标签页改了存档）时，
+  // 雪地互动栏、我的雪屋收藏、小铺、挂饰、特效都要按最新存档立刻刷新。
+  function refreshAfterGameReturn() {
+    updateCoinPill();
+    if (!view.payload) return;
+    refreshSnowPlay();
+    if (document.getElementById('sfPanelBody')) refreshSfPanel();
+    if (document.getElementById('shopBody')) refreshShopBody();
+    if (document.getElementById('hangBody')) refreshHangPanel();
+    if (view.payload.tree) applyScene();
+  }
+
   function spawnFx(kind) {
     var scene = document.querySelector('.scene');
     if (!scene) return;
@@ -873,7 +885,7 @@
   function doPlay(kind) {
     if (!PLAY_COST[kind]) return;
     if (!view.payload || !view.treeId) return;
-    if (playBusy) { toast('雪球还没落地，慢一点～'); return; }
+    if (playBusy) { toast('别急，上一份心意还在路上～'); return; }
     var cost = PLAY_COST[kind];
     if (gameCoins() < cost) { toast('雪王币不够了，去雪屋玩一局赚一点吧'); return; }
     if (!spendGameCoins(cost)) { toast('雪王币不够了，去雪屋玩一局赚一点吧'); return; }
@@ -966,7 +978,10 @@
   function refreshSfPanel() {
     var body = document.getElementById('sfPanelBody');
     if (!body) return;
-    body.innerHTML = sfPanelBody();
+    var html = sfPanelBody();
+    if (body._sfHtml === html) return;   // 内容没变就别重建（不打断滚动）
+    body._sfHtml = html;
+    body.innerHTML = html;
     drawSfPanelCanvases(body);
   }
 
@@ -1090,7 +1105,11 @@
 
   function refreshShopBody() {
     var el = document.getElementById('shopBody');
-    if (el) el.innerHTML = shopBody();
+    if (!el) return;
+    var html = shopBody();
+    if (el._shopHtml === html) return;
+    el._shopHtml = html;
+    el.innerHTML = html;
   }
 
   function buyShopItem(kind, key) {
@@ -1207,7 +1226,10 @@
   function refreshHangPanel() {
     var body = document.getElementById('hangBody');
     if (!body) return;
-    body.innerHTML = hangBodyHtml();
+    var html = hangBodyHtml();
+    if (body._hangHtml === html) return;
+    body._hangHtml = html;
+    body.innerHTML = html;
   }
 
   function openHangPanel(tree) {
@@ -4643,10 +4665,10 @@
     initSoundCenter();
     initTutorialEntry();
     updateCoinPill();
-    window.addEventListener('pageshow', updateCoinPill);
-    window.addEventListener('focus', updateCoinPill);
-    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xmas_v11_state') updateCoinPill(); });
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updateCoinPill(); });
+    window.addEventListener('pageshow', refreshAfterGameReturn);
+    window.addEventListener('focus', refreshAfterGameReturn);
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xmas_v11_state') refreshAfterGameReturn(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshAfterGameReturn(); });
     // Netlify 免费版右下角有水印，给底部留出空间，避免挡住按钮
     try {
       if (/\.netlify\.app$/i.test(location.hostname)) {
