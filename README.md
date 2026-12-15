@@ -247,3 +247,12 @@ python scripts/snapshot.py
 - **接礼物结算换行**：`endCatch` 的 `catchRes` 改 innerHTML，加成时插 `<br><span class="catch-res2">加成后 X 分</span>`；`.catch-over h2/p` 加 `max-width:100%`、`padding`、居中 `line-height`；`ciRender` 的 `ciNote` 追加 `signBuff('aim')/signBuff('coin')` 提示。
 - **教程**：`tutorial.js` `VERSION` → 1.8.4；`b-signin` 重写（7 天礼物表、今日生效、连签之星、重复送盲盒、背包满格提示）；`b-enter` / `c-spend` 等同步。顶栏 `.ver` → `V1.8.4`。
 - **回归 / 发布**：本地无头 Edge 39/39 PASS（见 更新日志 V1.8.4）；`node scripts/deploy.mjs v1.8.4` → commit `c6897e4c6971aec1ee1b1b72f47dcf0b1ae3caf7`（短 `c6897e4`）；tag `v1.8.4` + backup。
+
+
+## V1.8.5（2026-12-16，bug 修复）
+
+- `web/public/js/app.js`：新增 `refreshAfterGameReturn()`（`updateCoinPill` → `refreshSnowPlay` → 打开中的 `#sfPanelBody` / `#shopBody` / `#hangBody` 各自 refresh → `applyScene`）；`boot()` 里的 `pageshow` / `focus` / `storage`（`xmas_v11_state`）/ `visibilitychange` 事件改为调用它（原来只调 `updateCoinPill`）。
+- `refreshSfPanel()` / `refreshShopBody()` / `refreshHangPanel()` 加内容签名去重（`_sfHtml` / `_shopHtml` / `_hangHtml`），内容没变不重建 DOM。
+- `doPlay()` 的 `playBusy` 冷却提示：`雪球还没落地，慢一点～` → `别急，上一份心意还在路上～`。
+- `game.html` 顶栏 `.ver` → `V1.8.5`（`tutorial.js` VERSION 未变 1.8.4，教程文案未改）。
+- 发布：`node scripts/deploy.mjs v1.8.5` → commit d07a00b；tag v1.8.5 + backup。
