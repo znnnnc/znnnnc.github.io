@@ -232,5 +232,80 @@
     '<path d="M27 35 q5 5 10 0" stroke="#6b2a3a" stroke-width="2" fill="none"/>' +
     '</svg>';
 
+
+  A.gingerhouse =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M32 5 L59 27 L56 33 H8 L5 27 Z" fill="#c98247" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M10 29 q5 6 10 0 q5 6 10 0 q5 6 10 0 q5 6 10 0 q3 4 6 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+    '<rect x="14" y="32" width="36" height="25" rx="4" fill="#b5713d" stroke="#fff" stroke-width="3"/>' +
+    '<rect x="26" y="41" width="12" height="16" rx="5" fill="#7b4a2c" stroke="#fff" stroke-width="2.2"/>' +
+    '<circle cx="35" cy="50" r="1.8" fill="#ffe4a8"/>' +
+    '<circle cx="20" cy="41" r="4" fill="#f28ba3" stroke="#fff" stroke-width="2"/>' +
+    '<circle cx="44" cy="41" r="4" fill="#6fe3c0" stroke="#fff" stroke-width="2"/>' +
+    '<circle cx="32" cy="14" r="3.4" fill="#f28ba3" stroke="#fff" stroke-width="2"/>' +
+    '</svg>';
+
+  A.snowglobe =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="32" cy="28" r="22" fill="#bfe3f5" stroke="#fff" stroke-width="3"/>' +
+    '<path d="M12 32 q20 10 40 0 v14 q-20 10 -40 0 Z" fill="#eaf7ff" opacity=".9"/>' +
+    '<circle cx="32" cy="37" r="6.4" fill="#fff" stroke="#cfe6f5" stroke-width="1.4"/>' +
+    '<circle cx="32" cy="28.4" r="4.6" fill="#fff" stroke="#cfe6f5" stroke-width="1.2"/>' +
+    '<circle cx="32" cy="22" r="3.4" fill="#fff" stroke="#cfe6f5" stroke-width="1.2"/>' +
+    '<circle cx="30.6" cy="27.6" r="0.9" fill="#22303c"/><circle cx="33.4" cy="27.6" r="0.9" fill="#22303c"/>' +
+    '<rect x="26" y="16.5" width="12" height="4.4" rx="1.6" fill="#e34b4b" stroke="#fff" stroke-width="1.4"/>' +
+    '<path d="M32 12 q3 2 2 4" stroke="#fff" stroke-width="1.6" fill="none"/>' +
+    '<circle cx="16" cy="22" r="1.5" fill="#fff"/><circle cx="48" cy="18" r="1.3" fill="#fff"/><circle cx="45" cy="36" r="1.6" fill="#fff"/><circle cx="19" cy="38" r="1.2" fill="#fff"/><circle cx="50" cy="28" r="1.1" fill="#fff"/>' +
+    '<rect x="16" y="48" width="32" height="10" rx="4.5" fill="#8a5433" stroke="#fff" stroke-width="3"/>' +
+    '<circle cx="22" cy="53" r="1.6" fill="#ffe4a8"/>' +
+    '</svg>';
+
+  A.aurora =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="32" cy="32" r="24" fill="#12324a" stroke="#fff" stroke-width="3"/>' +
+    '<path d="M13 31 Q24 13 35 24 Q43 32 53 17" stroke="#6fe3b4" stroke-width="4.4" fill="none" stroke-linecap="round" opacity=".9"/>' +
+    '<path d="M15 41 Q26 27 38 35 Q46 41 52 29" stroke="#b48cff" stroke-width="3.6" fill="none" stroke-linecap="round" opacity=".8"/>' +
+    '<circle cx="22" cy="44" r="1.4" fill="#fff"/><circle cx="40" cy="18" r="1.2" fill="#fff"/><circle cx="46" cy="45" r="1.3" fill="#ffe4a8"/><circle cx="26" cy="15" r="1.1" fill="#fff"/>' +
+    '<ellipse cx="22" cy="20" rx="3.4" ry="2" fill="#fff" opacity=".3" transform="rotate(-30 22 20)"/>' +
+    '</svg>';
+
+  A.cocoa =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M20 23 h27 v22 a9 9 0 0 1 -9 9 h-9 a9 9 0 0 1 -9 -9 Z" fill="#e34b4b" stroke="#fff" stroke-width="3"/>' +
+    '<path d="M47 29 q10 -1 10 8 q0 9 -10 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M47 29 q10 -1 10 8 q0 9 -10 8" fill="none" stroke="#e34b4b" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<ellipse cx="33.5" cy="23" rx="14" ry="4.2" fill="#7b4a2c" stroke="#fff" stroke-width="2.6"/>' +
+    '<circle cx="27" cy="22.4" r="2.8" fill="#fff"/><circle cx="35" cy="21.6" r="2.5" fill="#fff"/><circle cx="41" cy="22.6" r="2.1" fill="#ffe4a8"/>' +
+    '<path d="M26 15 q-3 -4 0 -7 M33 14 q-3 -4 0 -7 M40 15 q-3 -4 0 -7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>' +
+    '<path d="M24 33 q9 3 19 0" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>' +
+    '</svg>';
+
+  A.sleigh =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M7 47 q-2 -6 6 -6 h26 q10 0 10 7 v4" stroke="#8a5433" stroke-width="4.4" fill="none" stroke-linecap="round"/>' +
+    '<rect x="14" y="27" width="32" height="8" rx="4" fill="#c45159"/>' +
+    '<path d="M20 35 v12 M35 35 v12 M45 35 v12" stroke="#8a5433" stroke-width="3.6" stroke-linecap="round"/>' +
+    '<path d="M15 31 h30" stroke="#ffe4a8" stroke-width="1.8" stroke-dasharray="4 4"/>' +
+    '<rect x="20" y="13" width="20" height="15" rx="3" fill="#3aa377" stroke="#fff" stroke-width="2.6"/>' +
+    '<rect x="28.5" y="13" width="3.6" height="15" fill="#ffe4a8"/><rect x="20" y="18" width="20" height="3.6" fill="#ffe4a8"/>' +
+    '<path d="M30 13 q-8 -8 -7 -2 q0 3 7 2 Z" fill="#ffe4a8"/><path d="M30 13 q8 -8 7 -2 q0 3 -7 2 Z" fill="#ffe4a8"/>' +
+    '<circle cx="48" cy="48" r="1.8" fill="#ffe4a8"/>' +
+    '</svg>';
+
+  A.nutcracker =
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+    '<rect x="23" y="4" width="18" height="17" rx="3" fill="#2b3a4a" stroke="#fff" stroke-width="3"/>' +
+    '<rect x="23" y="15" width="18" height="4" fill="#f2c14e"/>' +
+    '<circle cx="32" cy="24" r="12" fill="#f4c9a4" stroke="#fff" stroke-width="3"/>' +
+    '<circle cx="27.5" cy="23" r="1.8" fill="#22303c"/><circle cx="36.5" cy="23" r="1.8" fill="#22303c"/>' +
+    '<path d="M22 29 q10 11 20 0 q-3 13 -10 13 q-7 0 -10 -13 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>' +
+    '<path d="M32 30 l4 2 l-4 2 Z" fill="#e88a8a"/>' +
+    '<rect x="21" y="38" width="22" height="21" rx="5" fill="#d94b4b" stroke="#fff" stroke-width="3"/>' +
+    '<circle cx="32" cy="45" r="1.8" fill="#ffe4a8"/><circle cx="32" cy="52" r="1.8" fill="#ffe4a8"/>' +
+    '<rect x="21" y="49" width="22" height="3.2" fill="#2b3a4a"/>' +
+    '<rect x="14" y="43" width="7" height="11" rx="3" fill="#3aa377" stroke="#fff" stroke-width="2.4"/>' +
+    '<rect x="43" y="43" width="7" height="11" rx="3" fill="#3aa377" stroke="#fff" stroke-width="2.4"/>' +
+    '</svg>';
+
   window.ORNAMENT_ART = A;
 })();

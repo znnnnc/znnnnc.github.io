@@ -49,7 +49,14 @@
     { key: 'chestnut', name: '栗子', emoji: '🌰', shape: 'ball' },
     { key: 'chime', name: '风铃', emoji: '🎐', shape: 'ball' },
     { key: 'cat', name: '圣诞猫', emoji: '🐱', shape: 'ball' },
-    { key: 'heart', name: '爱心', emoji: '💗', shape: 'ball' }
+    { key: 'heart', name: '爱心', emoji: '💗', shape: 'ball' },
+    // V1.5 雪王币限定挂饰（在雪屋「雪堆・商店」用雪王币换）
+    { key: 'cocoa', name: '热可可', emoji: '☕', shape: 'ball', limited: 150 },
+    { key: 'sleigh', name: '小雪橇', emoji: '🛷', shape: 'ball', limited: 220 },
+    { key: 'gingerhouse', name: '姜饼屋', emoji: '🏠', shape: 'ball', limited: 260 },
+    { key: 'snowglobe', name: '雪花球', emoji: '🔮', shape: 'ball', limited: 320 },
+    { key: 'aurora', name: '极光球', emoji: '🌌', shape: 'ball', limited: 380 },
+    { key: 'nutcracker', name: '胡桃夹子', emoji: '🎖', shape: 'ball', limited: 420 }
   ];
   var ORNAMENT_MAP = {};
   ORNAMENT_LIST.forEach(function (o) {
@@ -301,6 +308,7 @@
   }
 
   function publicTree(tree) {
+    var ex = normalizeExtras(tree.extras);
     return {
       id: tree.id,
       ownerName: tree.ownerName,
@@ -308,8 +316,56 @@
       hat: tree.hat,
       createdAt: tree.createdAt,
       revealAt: tree.revealAt,
-      messageCount: tree.messageCount || 0
+      messageCount: tree.messageCount || 0,
+      extras: ex
     };
+  }
+
+  // V1.5/V1.6 extras：雪地布置 sf / 主人无留言挂饰 hang / 互动计数 c.at（ball,cocoa,fw,wish）
+  function normalizeExtras(raw) {
+    var x = raw && typeof raw === 'object' ? raw : {};
+    var c = x.c && typeof x.c === 'object' ? x.c : {};
+    var at = x.at && typeof x.at === 'object' ? x.at : {};
+    function num(v) {
+      v = Number(v);
+      return isFinite(v) && v > 0 ? Math.round(v) : 0;
+    }
+    var hang = (Array.isArray(x.hang) ? x.hang : [])
+      .filter(function (k) {
+        return typeof k === 'string' && !!ORNAMENT_MAP[k];
+      })
+      .filter(function (k, i, arr) {
+        return arr.indexOf(k) === i;
+      })
+      .slice(0, LIMITS.maxOrnaments);
+    return {
+      sf: Array.isArray(x.sf) ? x.sf : [],
+      hang: hang,
+      c: { ball: num(c.ball), cocoa: num(c.cocoa), fw: num(c.fw), wish: num(c.wish) },
+      at: { ball: num(at.ball), cocoa: num(at.cocoa), fw: num(at.fw), wish: num(at.wish) }
+    };
+  }
+
+  // 本地模式：留言挂饰（新→旧）+ 主人挂的无留言挂饰，共用 maxOrnaments 个树位
+  function localOrnaments(db, tree) {
+    var mine = isMine(tree.id);
+    var ex = normalizeExtras(tree.extras);
+    var room = Math.max(0, LIMITS.maxOrnaments - ex.hang.length);
+    var fromMsgs = db.messages
+      .filter(function (m) {
+        return m.treeId === tree.id && (mine || (m.visibility || 'public') === 'public');
+      })
+      .sort(function (a, b) {
+        return b.createdAt - a.createdAt;
+      })
+      .slice(0, room)
+      .map(function (m) {
+        return Object.assign({ id: m.id, key: ornamentKey(m.ornament), ornament: ornamentKey(m.ornament), name: m.nickname }, ORNAMENT_MAP[ornamentKey(m.ornament)]);
+      });
+    var fromHang = ex.hang.map(function (key, i) {
+      return { id: 'hang-' + i, key: key, ornament: key, name: '' };
+    });
+    return fromMsgs.concat(fromHang);
   }
 
   function publicMessage(m) {
@@ -337,7 +393,8 @@
       createdAt: Date.now(),
       revealAt: nextRevealAt(),
       messageCount: 0,
-      readAt: 0
+      readAt: 0,
+      extras: normalizeExtras()
     };
     db.trees.push(tree);
     saveLocal(db);
@@ -359,17 +416,7 @@
       revealed: revealed,
       locked: !revealed,
       stats: statsOf(db, tree.id, !mine),
-      ornaments: db.messages
-        .filter(function (m) {
-          return m.treeId === tree.id && (mine || (m.visibility || 'public') === 'public');
-        })
-        .sort(function (a, b) {
-          return b.createdAt - a.createdAt;
-        })
-        .slice(0, LIMITS.maxOrnaments)
-        .map(function (m) {
-          return Object.assign({ id: m.id, key: ornamentKey(m.ornament) }, ORNAMENT_MAP[ornamentKey(m.ornament)]);
-        }),
+      ornaments: localOrnaments(db, tree),
       serverTime: now(),
       messages: []
     };
@@ -455,6 +502,37 @@
     tree.hat = body.hat;
     saveLocal(db);
     return Promise.resolve({ tree: publicTree(tree) });
+  }
+
+  // V1.6：本地模式挂 / 清空「无留言」挂饰（只有树主人能改）
+  function localSetHang(treeId, keys) {
+    var db = localDb();
+    var tree = db.trees.find(function (t) {
+      return t.id === treeId;
+    });
+    if (!tree) return Promise.reject(Object.assign(new Error('这棵树已经不在雪地里了'), { code: 404 }));
+    if (!isMine(tree.id)) return Promise.reject(Object.assign(new Error('只有树主人能挂挂饰'), { code: 403 }));
+    var ex = normalizeExtras(tree.extras);
+    ex.hang = normalizeExtras({ hang: keys || [] }).hang;
+    tree.extras = ex;
+    saveLocal(db);
+    return Promise.resolve({ ok: true, tree: publicTree(tree), extras: ex, ornaments: localOrnaments(db, tree), serverTime: now() });
+  }
+
+  // V1.5/V1.6：本地模式互动计数（ball / cocoa / wish；fw 保留兼容）
+  function localInteract(treeId, kind) {
+    var db = localDb();
+    var tree = db.trees.find(function (t) {
+      return t.id === treeId;
+    });
+    if (!tree) return Promise.reject(Object.assign(new Error('这棵树已经不在雪地里了'), { code: 404 }));
+    if (['ball', 'cocoa', 'fw', 'wish'].indexOf(kind) < 0) return Promise.reject(Object.assign(new Error('不知道这个互动'), { code: 400 }));
+    var ex = normalizeExtras(tree.extras);
+    ex.c[kind] = Math.min(99999, (Number(ex.c[kind]) || 0) + 1);
+    ex.at[kind] = now();
+    tree.extras = ex;
+    saveLocal(db);
+    return Promise.resolve({ ok: true, extras: ex, serverTime: now() });
   }
 
   // ------------------------------------------------------------ 远端
@@ -762,6 +840,30 @@
     markRead: function (treeId) {
       if (isRemote()) return request('read', { method: 'POST', treeId: treeId, body: { treeId: treeId } });
       return Promise.resolve({ ok: true });
+    },
+
+    // V1.5：我的树页雪地布置（主人）
+    setSnowfield: function (treeId, items) {
+      if (isRemote()) return request('snowfield', { method: 'POST', treeId: treeId, body: { treeId: treeId, items: items || [] } });
+      return Promise.resolve({ ok: true, extras: { sf: items || [] } });
+    },
+
+    // V1.6：主人挂「无留言」挂饰（只有装饰、没有留言；与留言挂饰共用 14 个树位）
+    setHang: function (treeId, keys) {
+      var list = Array.isArray(keys) ? keys.slice(0, LIMITS.maxOrnaments) : [];
+      if (isRemote()) return request('hang', { method: 'POST', treeId: treeId, body: { treeId: treeId, ornaments: list } });
+      return localSetHang(treeId, list);
+    },
+
+    // V1.5/V1.6：给树送热可可 / 扔雪球 / 许愿（wish；fw 仅旧数据兼容）
+    interact: function (treeId, kind) {
+      if (isRemote()) return request('interact', { method: 'POST', body: { treeId: treeId, kind: kind } });
+      return localInteract(treeId, kind);
+    },
+
+    // V1.6：许愿（替代手动烟花）
+    wish: function (treeId) {
+      return window.Store.interact(treeId, 'wish');
     }
   };
 })();

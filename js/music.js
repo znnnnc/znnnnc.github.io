@@ -33,6 +33,8 @@
   var KEY_TRACK = 'xmas_music_track_v2';
   var KEY_MUTED = 'xmas_music_muted_v3';
   var KEY_URLS = 'xmas_music_urls_v1';
+  var KEY_VOLUME = 'xmas_music_volume_v1';
+  var DUCK_FACTOR = 0.4; // 音效/BGM 让位时 BGM 降到用户音量的 40%
 
   var supported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
   var players = {}; // id -> Audio
@@ -53,6 +55,18 @@
   } catch (e) {
     /* ignore */
   }
+  // 用户手动音量（0~1）。duck 只做乘数，不改写它，所以不会覆盖用户设置。
+  var userVolume = 1;
+  try {
+    var savedVolume = parseFloat(localStorage.getItem(KEY_VOLUME));
+    if (isFinite(savedVolume)) userVolume = Math.max(0, Math.min(1, savedVolume));
+  } catch (e) {
+    /* ignore */
+  }
+  var duckActive = false;
+  var duckUntil = 0;
+  var duckTimer = null;
+  var volTimer = null;
 
   function current() {
     return allTracks[trackIndex] || allTracks[0] || TRACKS[0];
@@ -79,6 +93,10 @@
     return {
       playing: playing,
       muted: muted,
+      enabled: !muted,
+      volume: userVolume,
+      effectiveVolume: effectiveVolume(),
+      ducking: duckActive,
       track: current(),
       supported: supported,
       tracks: allTracks.slice(),
@@ -101,6 +119,115 @@
     } catch (e) {
       /* ignore */
     }
+  }
+
+  // ---------------- 音量 / duck（BGM 给音效让位） ----------------
+  function clampVolume(v) {
+    v = Number(v);
+    if (!isFinite(v)) return 1;
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function eachPlayer(fn) {
+    Object.keys(players).forEach(function (id) {
+      var el = players[id];
+      if (!el) return;
+      try { fn(el); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function setElVolume(el, v) {
+    try { el.volume = clampVolume(v); } catch (e) { /* ignore */ }
+  }
+
+  function effectiveVolume() {
+    return clampVolume(userVolume) * (duckActive ? DUCK_FACTOR : 1);
+  }
+
+  function setAllVolumes(v) {
+    eachPlayer(function (el) { setElVolume(el, v); });
+  }
+
+  // 每 ~24ms 向目标音量靠近 40%，平滑起落；到达后自动停表。
+  // 用定时器而不是 WebAudio/volumechange，是为了兼容移动端 <audio>。
+  function startVolumeRamp() {
+    if (volTimer) return;
+    if (typeof setInterval !== 'function') {
+      setAllVolumes(effectiveVolume());
+      return;
+    }
+    volTimer = setInterval(function () {
+      var target = effectiveVolume();
+      var left = 0;
+      eachPlayer(function (el) {
+        var cur = typeof el.volume === 'number' ? el.volume : target;
+        var diff = target - cur;
+        if (Math.abs(diff) < 0.012) {
+          if (cur !== target) setElVolume(el, target);
+        } else {
+          setElVolume(el, cur + diff * 0.4);
+          left++;
+        }
+      });
+      if (!left) {
+        clearInterval(volTimer);
+        volTimer = null;
+      }
+    }, 24);
+  }
+
+  function duckTimerTick() {
+    var left = duckUntil - Date.now();
+    if (left > 0) {
+      duckTimer = setTimeout(duckTimerTick, left);
+      return;
+    }
+    duckTimer = null;
+    duckActive = false;
+    startVolumeRamp();
+  }
+
+  // 临时把 BGM 降到用户音量的 ~40%，hold 毫秒后平滑恢复。
+  // 连续调用会延长让位时间（取较晚的结束点）；不修改 userVolume、不持久化、不 emit。
+  function duck(ms) {
+    var hold = Number(ms);
+    if (!isFinite(hold) || hold < 60) hold = 180;
+    var now = Date.now();
+    duckUntil = Math.max(duckUntil, now + hold);
+    duckActive = true;
+    if (duckTimer) clearTimeout(duckTimer);
+    duckTimer = setTimeout(duckTimerTick, Math.max(0, duckUntil - now));
+    startVolumeRamp();
+    return effectiveVolume();
+  }
+
+  function unduck() {
+    if (duckTimer) {
+      clearTimeout(duckTimer);
+      duckTimer = null;
+    }
+    duckUntil = 0;
+    if (!duckActive) return effectiveVolume();
+    duckActive = false;
+    startVolumeRamp();
+    return effectiveVolume();
+  }
+
+  // 手动设置音量：与 duck 相乘，互不覆盖
+  function setVolume(v) {
+    userVolume = clampVolume(v);
+    try { localStorage.setItem(KEY_VOLUME, String(userVolume)); } catch (e) { /* ignore */ }
+    startVolumeRamp();
+    emit();
+    return userVolume;
+  }
+
+  function getVolume() {
+    return userVolume;
+  }
+
+  function isDucking() {
+    return duckActive;
   }
 
   function bindPlayer(el, id) {
@@ -193,6 +320,7 @@
     el = new Audio();
     el.preload = t.builtin ? 'auto' : 'metadata';
     el.src = blobUrls[t.id] || t.src;
+    setElVolume(el, effectiveVolume());
     players[t.id] = el;
     bindPlayer(el, t.id);
     try {
@@ -243,6 +371,7 @@
     if (!el) return Promise.resolve(false);
     pauseOthers(t.id);
     wantPlaying = true;
+    setElVolume(el, effectiveVolume());
     var r;
     try {
       r = el.play();
@@ -316,6 +445,17 @@
     return play();
   }
 
+  // 一致化的 enabled API（与 Sfx.enabled / setEnabled / isEnabled 对齐）
+  function setEnabled(on) {
+    if (on) return play();
+    pause();
+    return Promise.resolve(false);
+  }
+
+  function isEnabled() {
+    return !muted;
+  }
+
   function tryAutoplay() {
     if (muted) return Promise.resolve(false);
     return play();
@@ -345,6 +485,17 @@
   function nextTrack() {
     var i = (trackIndex + 1) % allTracks.length;
     return setTrack(allTracks[i].id);
+  }
+
+  function prevTrack() {
+    if (!allTracks.length) return Promise.resolve(current().id);
+    var i = (trackIndex - 1 + allTracks.length) % allTracks.length;
+    return setTrack(allTracks[i].id);
+  }
+
+  // 停止播放（与 pause 相同，但语义上给"停止"按钮用；不改变当前选中的曲目）
+  function stop() {
+    pause();
   }
 
   function onChange(fn) {
@@ -596,11 +747,21 @@
     play: play,
     pause: pause,
     toggle: toggle,
+    setEnabled: setEnabled,
+    isEnabled: isEnabled,
+    setVolume: setVolume,
+    getVolume: getVolume,
+    getEffectiveVolume: effectiveVolume,
+    duck: duck,
+    unduck: unduck,
+    isDucking: isDucking,
     tryAutoplay: tryAutoplay,
     setTrack: setTrack,
     playTrack: playTrack,
     suspend: suspend,
     nextTrack: nextTrack,
+    prevTrack: prevTrack,
+    stop: stop,
     onChange: onChange,
     current: current,
     isPlaying: function () { return playing; },
@@ -614,4 +775,14 @@
     removeCustom: removeCustom,
     credit: CREDIT
   };
+
+  // 只读属性：MusicBox.enabled === !MusicBox.isMuted()
+  try {
+    Object.defineProperty(window.MusicBox, 'enabled', {
+      get: function () { return !muted; },
+      enumerable: true
+    });
+  } catch (e) {
+    /* ignore */
+  }
 })();

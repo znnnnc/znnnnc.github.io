@@ -39,7 +39,8 @@
   // 挂饰落点（和树形对应）
   var SLOTS = [
     [50, 45], [40, 49], [61, 51], [31, 57], [50, 58], [70, 60],
-    [38, 67], [57, 69], [67, 74], [28, 74], [48, 75]
+    [38, 67], [57, 69], [67, 74], [28, 74], [48, 75],
+    [35, 82], [50, 83], [64, 81]
   ];
 
   var view = {
@@ -118,8 +119,8 @@
       el.classList.add('out');
       setTimeout(function () {
         el.remove();
-      }, 320);
-    }, ms || 2200);
+      }, 200);
+    }, ms || 1900);
   }
 
   function copyText(text) {
@@ -577,33 +578,757 @@
    * 圣诞树场景
    * @param {object} opts { hat, ornaments: [{id, ornament}], uid, clickableHat }
    */
+
+  // ===== V1.5：雪地（雪人 + 小摆设）、雪地互动（雪球 / 热可可 / 烟花） =====
+  var SF_SLOTS = [
+    { l: 0, b: 0, w: 16 }, { l: 17, b: 1.5, w: 15.5 },
+    { l: 34, b: 0, w: 16 }, { l: 51, b: 1.5, w: 15.5 },
+    { l: 67.5, b: 0, w: 16 }, { l: 84, b: 0.5, w: 15.5 }
+  ];
+  var PLAY_COST = { ball: 5, cocoa: 10, wish: 20 };
+  var playBusy = false;
+
+  function playSfx(name) {
+    try {
+      if (typeof window.sfx === 'function') window.sfx(name);
+    } catch (e) { /* 音效不可用时静默 */ }
+  }
+
+  function extrasOf(tree) {
+    var x = tree && tree.extras && typeof tree.extras === 'object' ? tree.extras : {};
+    var c = x.c && typeof x.c === 'object' ? x.c : {};
+    var at = x.at && typeof x.at === 'object' ? x.at : {};
+    var hang = Array.isArray(x.hang)
+      ? x.hang.filter(function (k) { return typeof k === 'string' && k; })
+      : [];
+    return {
+      sf: Array.isArray(x.sf) ? x.sf : [],
+      hang: hang,
+      c: { ball: Number(c.ball) || 0, cocoa: Number(c.cocoa) || 0, fw: Number(c.fw) || 0, wish: Number(c.wish) || 0 },
+      at: { ball: Number(at.ball) || 0, cocoa: Number(at.cocoa) || 0, fw: Number(at.fw) || 0, wish: Number(at.wish) || 0 }
+    };
+  }
+
+  // 合并服务端返回的 extras 片段，避免只返回一部分时把 hang / 互动计数冲掉
+  function mergeExtras(tree, patch) {
+    var cur = extrasOf(tree);
+    var p = patch && typeof patch === 'object' ? patch : {};
+    var pc = p.c && typeof p.c === 'object' ? p.c : null;
+    var pat = p.at && typeof p.at === 'object' ? p.at : null;
+    return {
+      sf: Array.isArray(p.sf) ? p.sf : cur.sf,
+      hang: Array.isArray(p.hang) ? p.hang.filter(function (k) { return typeof k === 'string' && k; }) : cur.hang,
+      c: pc ? {
+        ball: Number(pc.ball) || 0, cocoa: Number(pc.cocoa) || 0,
+        fw: Number(pc.fw) || 0, wish: Number(pc.wish) || 0
+      } : cur.c,
+      at: pat ? {
+        ball: Number(pat.ball) || 0, cocoa: Number(pat.cocoa) || 0,
+        fw: Number(pat.fw) || 0, wish: Number(pat.wish) || 0
+      } : cur.at
+    };
+  }
+
+  function sfPropName(key) {
+    var m = window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP ? SNOWFIELD_ART.PROP_MAP[key] : null;
+    return (m && m.name) || key;
+  }
+
+  function snowfieldHtml(sf) {
+    var list = (sf || []).slice(0, SF_SLOTS.length);
+    var html = '';
+    list.forEach(function (it, i) {
+      if (!it || !it.t) return;
+      var s = SF_SLOTS[i];
+      var st = 'left:' + s.l + '%;bottom:' + s.b + '%;width:' + s.w + '%';
+      if (it.t === 'snowman') {
+        html += '<span class="sf sf-man" data-sfi="' + i + '" style="' + st + '"><canvas width="240" height="320"></canvas>' +
+          (it.n ? '<em class="sf-name">' + esc(it.n) + '</em>' : '') + '</span>';
+      } else if (window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP && SNOWFIELD_ART.PROP_MAP[it.t]) {
+        html += '<span class="sf sf-prop sf-prop-' + esc(it.t) + '" data-sfi="' + i + '" style="' + st + '">' + SNOWFIELD_ART.PROP_MAP[it.t].svg + '</span>';
+      }
+    });
+    return html ? '<div class="snowfield">' + html + '</div>' : '';
+  }
+
+  function mountSnowfield() {
+    if (!view.payload || !view.payload.tree) return;
+    var sf = extrasOf(view.payload.tree).sf;
+    if (!window.SNOWFIELD_ART) return;
+    document.querySelectorAll('.snowfield .sf-man').forEach(function (el) {
+      var cv = el.querySelector('canvas');
+      var idx = Number(el.getAttribute('data-sfi'));
+      if (!cv || !sf[idx] || sf[idx].t !== 'snowman') return;
+      try { SNOWFIELD_ART.drawSnowman(cv, sf[idx].c || {}); } catch (e) {}
+    });
+  }
+
+  function gameStateRaw() {
+    try { return JSON.parse(localStorage.getItem('xmas_v11_state') || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function gameCoins() {
+    var g = gameStateRaw();
+    return typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
+  }
+
+  // V1.6 修订：外面的顶栏也显示雪王币余额（和雪屋共用一个钱包）
+  function updateCoinPill() {
+    var el = document.getElementById('coinNum');
+    if (el) el.textContent = String(gameCoins());
+  }
+
+  function spendGameCoins(n) {
+    var g = gameStateRaw();
+    var cur = typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
+    if (cur < n) return false;
+    g.coins = cur - n;
+    try { localStorage.setItem('xmas_v11_state', JSON.stringify(g)); } catch (e) { return false; }
+    updateCoinPill();
+    return true;
+  }
+
+  function refundGameCoins(n) {
+    var g = gameStateRaw();
+    var cur = typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
+    g.coins = cur + n;
+    try { localStorage.setItem('xmas_v11_state', JSON.stringify(g)); } catch (e) {}
+    updateCoinPill();
+  }
+
+  function snowPlayHtml(tree) {
+    var ex = extrasOf(tree);
+    return '<div class="snowplay" data-snowplay>' +
+      '<div class="snowplay-top"><span>⛄ 雪地互动</span><span class="snowplay-coins" id="spCoins">' + gameCoins() + ' 雪王币</span></div>' +
+      '<div class="snowplay-btns">' +
+      '<button class="sp-btn" data-act="play" data-kind="ball" type="button">❄️ 扔雪球<small>5 雪王币</small></button>' +
+      '<button class="sp-btn" data-act="play" data-kind="cocoa" type="button">☕ 送热可可<small>10 雪王币</small></button>' +
+      '<button class="sp-btn" data-act="play" data-kind="wish" type="button">⭐ 许愿<small>20 雪王币</small></button>' +
+      '</div>' +
+      '<p class="snowplay-stat" id="spStat">' + snowPlayStatText(ex) + '</p>' +
+      '</div>';
+  }
+
+  function snowPlayStatText(ex) {
+    return '这里收到过 ' + ex.c.ball + ' 个雪球 · ' + ex.c.cocoa + ' 杯热可可 · ' + ex.c.wish + ' 个愿望';
+  }
+
+  function refreshSnowPlay() {
+    updateCoinPill();
+    if (!view.payload) return;
+    var ex = extrasOf(view.payload.tree);
+    var stat = document.getElementById('spStat');
+    if (stat) stat.textContent = snowPlayStatText(ex);
+    var co = document.getElementById('spCoins');
+    if (co) co.textContent = gameCoins() + ' 雪王币';
+  }
+
+  function spawnFx(kind) {
+    var scene = document.querySelector('.scene');
+    if (!scene) return;
+    var layer = scene.querySelector('.sfx-layer');
+    if (!layer) { layer = document.createElement('div'); layer.className = 'sfx-layer'; scene.appendChild(layer); }
+    if (kind === 'ball') {
+      scene.classList.add('scene-hit');
+      setTimeout(function () { scene.classList.remove('scene-hit'); }, 700);
+      for (var i = 0; i < 10; i++) {
+        var s = document.createElement('i');
+        s.className = 'sp-snow';
+        s.textContent = '❄';
+        s.style.setProperty('--dx', (Math.random() * 130 - 65).toFixed(0) + 'px');
+        s.style.setProperty('--dy', (40 + Math.random() * 70).toFixed(0) + 'px');
+        s.style.left = (36 + Math.random() * 28) + '%';
+        s.style.top = (30 + Math.random() * 16) + '%';
+        layer.appendChild(s);
+        (function (el) { setTimeout(function () { el.remove(); }, 1000); })(s);
+      }
+    } else if (kind === 'cocoa') {
+      var c = document.createElement('div');
+      c.className = 'sp-cocoa';
+      c.textContent = '☕ 一杯热可可，暖暖的';
+      layer.appendChild(c);
+      setTimeout(function () { c.remove(); }, 1700);
+    } else if (kind === 'wish') {
+      var w = document.createElement('div');
+      w.className = 'sp-wish';
+      w.innerHTML = '<span>⭐ 愿望已经送进平安夜的星空</span>';
+      layer.appendChild(w);
+      setTimeout(function () { w.remove(); }, 2200);
+      var stars = ['✦', '✧', '⭐', '✨', '★'];
+      for (var wi = 0; wi < 12; wi++) {
+        (function (i) {
+          var st = document.createElement('i');
+          st.className = 'sp-star';
+          st.textContent = stars[i % stars.length];
+          st.style.left = (26 + Math.random() * 48) + '%';
+          st.style.top = (30 + Math.random() * 24) + '%';
+          st.style.setProperty('--sx', (Math.random() * 80 - 40).toFixed(0) + 'px');
+          st.style.setProperty('--sy', (-(56 + Math.random() * 84)).toFixed(0) + 'px');
+          st.style.animationDelay = (i * 0.07).toFixed(2) + 's';
+          layer.appendChild(st);
+          setTimeout(function () { st.remove(); }, 1900);
+        })(wi);
+      }
+    } else if (kind === 'fw') {
+      // 旧版「放烟花」仅保留给实时同步到的历史 fw 计数
+      [0, 1, 2].forEach(function (j) {
+        setTimeout(function () {
+          var b = document.createElement('div');
+          b.className = 'sp-fw';
+          b.style.left = (28 + Math.random() * 44) + '%';
+          b.style.top = (18 + Math.random() * 22) + '%';
+          for (var k = 0; k < 16; k++) {
+            var a = (Math.PI * 2 * k) / 16;
+            var r = 26 + Math.random() * 30;
+            var p = document.createElement('i');
+            p.style.setProperty('--x', (Math.cos(a) * r).toFixed(1) + 'px');
+            p.style.setProperty('--y', (Math.sin(a) * r).toFixed(1) + 'px');
+            p.style.setProperty('--c', ['#ffd98a', '#ff9d8a', '#9fe0ff', '#c8ffd9', '#ffb3e6', '#fff2b0'][k % 6]);
+            b.appendChild(p);
+          }
+          layer.appendChild(b);
+          setTimeout(function () { b.remove(); }, 1100);
+        }, j * 240);
+      });
+    }
+  }
+
+  function doPlay(kind) {
+    if (!PLAY_COST[kind]) return;
+    if (!view.payload || !view.treeId) return;
+    if (playBusy) { toast('雪球还没落地，慢一点～'); return; }
+    var cost = PLAY_COST[kind];
+    if (gameCoins() < cost) { toast('雪王币不够了，去雪屋玩一局赚一点吧'); return; }
+    if (!spendGameCoins(cost)) { toast('雪王币不够了，去雪屋玩一局赚一点吧'); return; }
+    playBusy = true;
+    refreshSnowPlay();
+    holdSync(6000);
+    var tree = view.payload.tree;
+    Store.interact(tree.id, kind).then(function (res) {
+      playBusy = false;
+      if (res && res.extras) tree.extras = res.extras;
+      else {
+        var ex = extrasOf(tree);
+        ex.c[kind] += 1; ex.at[kind] = Date.now();
+        tree.extras = { sf: ex.sf, hang: ex.hang, c: ex.c, at: ex.at };
+      }
+      spawnFx(kind);
+      playSfx(kind === 'wish' ? 'wish' : kind === 'ball' ? 'pop' : 'place');
+      refreshSnowPlay();
+      toast(kind === 'ball' ? '❄️ 雪球砸到树上啦' : kind === 'cocoa' ? '☕ 热可可送到啦' : '⭐ 愿望已经送到平安夜啦');
+      holdSync(1500);
+    }).catch(function (err) {
+      playBusy = false;
+      refundGameCoins(cost);
+      refreshSnowPlay();
+      toast((err && err.message) || '没送出去，稍后再试');
+    });
+  }
+
+  var sfDraft = null;
+  var hangDraft = [];
+
+  function sfKey(it) {
+    if (!it || !it.t) return '';
+    if (it.t === 'snowman') return 'sm|' + (it.n || '小雪人') + '|' + JSON.stringify(it.c || {});
+    return 'pr|' + it.t;
+  }
+
+  function sfLib() {
+    var g = gameStateRaw();
+    var out = [];
+    (Array.isArray(g.snowlist) ? g.snowlist : []).forEach(function (m, i) {
+      if (m && m.c) out.push({ t: 'snowman', n: m.n || '小雪人', c: m.c, _k: 'sm' + i });
+    });
+    (Array.isArray(g.props) ? g.props : []).forEach(function (k) {
+      if (window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP && SNOWFIELD_ART.PROP_MAP[k]) out.push({ t: k, _k: 'pr' + k });
+    });
+    return out;
+  }
+
+  function drawSfPanelCanvases(root) {
+    if (!window.SNOWFIELD_ART) return;
+    root.querySelectorAll('canvas[data-sf]').forEach(function (cv) {
+      var tag = cv.getAttribute('data-sf') || '';
+      var cfg = null;
+      if (tag.indexOf('d:') === 0) { var a = sfDraft[Number(tag.slice(2))]; cfg = a && a.c; }
+      else { var b = sfLib()[Number(tag.slice(2))]; cfg = b && b.c; }
+      if (cfg) { try { SNOWFIELD_ART.drawSnowman(cv, cfg); } catch (e) {} }
+    });
+  }
+
+  function sfPanelBody() {
+    var lib = sfLib();
+    var now = sfDraft || [];
+    var nowKeys = now.map(sfKey);
+    var nowHtml = now.length
+      ? now.map(function (it, i) {
+          var nm = it.t === 'snowman' ? (it.n || '小雪人') : sfPropName(it.t);
+          return '<button class="sfp-chip" data-sfp-rm="' + i + '" type="button" title="点一下取下来">' + esc(nm) + ' ✕</button>';
+        }).join('')
+      : '<p class="sfp-empty">雪地上还空着。从下面挑几样摆上去吧。</p>';
+    var libHtml = lib.length
+      ? lib.map(function (it, i) {
+          var on = nowKeys.indexOf(sfKey(it)) >= 0;
+          var nm = it.t === 'snowman' ? (it.n || '小雪人') : sfPropName(it.t);
+          var art = it.t === 'snowman'
+            ? '<canvas data-sf="l:' + i + '" width="120" height="160"></canvas>'
+            : '<span class="sfp-prop">' + SNOWFIELD_ART.PROP_MAP[it.t].svg + '</span>';
+          return '<button class="sfp-item' + (on ? ' is-on' : '') + '" data-sfp-pick="' + i + '" type="button">' +
+            '<span class="sfp-art">' + art + '</span><span class="sfp-name">' + esc(nm) + '</span>' +
+            (on ? '<span class="sfp-tag">已摆上</span>' : '') + '</button>';
+        }).join('')
+      : '<p class="sfp-empty">雪屋收藏还是空的。去雪屋（<a href="./game.html">点这里</a>）堆雪人、逛雪堆商店，就能带回来布置啦。</p>';
+    return '<div class="sfp-sec"><b>现在摆着的（' + now.length + ' / 6）</b><div class="sfp-now" id="sfpNow">' + nowHtml + '</div></div>' +
+      '<div class="sfp-sec"><b>我的雪屋收藏</b><div class="sfp-lib" id="sfpLib">' + libHtml + '</div></div>' +
+      '<div class="sfp-actions"><button class="btn btn-gold btn-block" id="sfpSave" type="button">保存雪地布置</button>' +
+      '<button class="btn btn-ghost btn-block" data-sfp-shop type="button">🛒 去留言处小铺挑摆设</button>' +
+      '<a class="btn btn-ghost btn-block" href="./game.html">去雪屋堆雪人 / 赚雪王币</a></div>';
+  }
+
+  function refreshSfPanel() {
+    var body = document.getElementById('sfPanelBody');
+    if (!body) return;
+    body.innerHTML = sfPanelBody();
+    drawSfPanelCanvases(body);
+  }
+
+  function openSnowfieldPanel() {
+    if (!view.payload || !view.payload.tree) return;
+    sfDraft = extrasOf(view.payload.tree).sf.map(function (it) {
+      if (it.t === 'snowman') return { t: 'snowman', n: it.n || '小雪人', c: JSON.parse(JSON.stringify(it.c || {})), p: it.p || 0 };
+      return { t: it.t, p: it.p || 0 };
+    });
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">⛄ 雪地布置</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">把雪屋里堆的雪人、换来的小摆设摆到这棵树的雪地上，最多 6 样。摆好后，来这棵树的人都能看见，还能扔雪球、送热可可、许个愿。</p>' +
+      '<div id="sfPanelBody">' + sfPanelBody() + '</div>'
+    );
+    var panel = document.querySelector('.panel-mask');
+    if (!panel) return;
+    drawSfPanelCanvases(panel);
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+      if (e.target.closest('[data-sfp-shop]')) { closePanel(true); openShopPanel(); return; }
+
+      var rm = e.target.closest('[data-sfp-rm]');
+      if (rm) {
+        sfDraft.splice(Number(rm.getAttribute('data-sfp-rm')), 1);
+        refreshSfPanel();
+        return;
+      }
+      var pick = e.target.closest('[data-sfp-pick]');
+      if (pick) {
+        var lib = sfLib();
+        var it = lib[Number(pick.getAttribute('data-sfp-pick'))];
+        if (!it) return;
+        var k = sfKey(it);
+        var at = -1;
+        sfDraft.forEach(function (d, i) { if (sfKey(d) === k) at = i; });
+        if (at >= 0) sfDraft.splice(at, 1);
+        else {
+          if (sfDraft.length >= 6) { toast('雪地上最多摆 6 样，先取下一件吧'); return; }
+          if (it.t === 'snowman') sfDraft.push({ t: 'snowman', n: it.n, c: JSON.parse(JSON.stringify(it.c)), p: 0 });
+          else sfDraft.push({ t: it.t, p: 0 });
+        }
+        refreshSfPanel();
+        return;
+      }
+      if (e.target.closest('#sfpSave')) {
+        var btn = e.target.closest('#sfpSave');
+        if (btn.disabled) return;
+        btn.disabled = true;
+        var items = sfDraft.map(function (it) {
+          if (it.t === 'snowman') return { t: 'snowman', n: it.n || '小雪人', c: it.c || {}, p: it.p || 0 };
+          return { t: it.t, p: it.p || 0 };
+        });
+        holdSync(6000);
+        Store.setSnowfield(view.treeId, items).then(function (res) {
+          view.payload.tree.extras = mergeExtras(view.payload.tree, res && res.extras ? res.extras : { sf: items });
+          repaintScene();
+          refreshSnowPlay();
+          toast('雪地布置好啦');
+          holdSync(1500);
+          closePanel();
+        }).catch(function (err) {
+          btn.disabled = false;
+          toast((err && err.message) || '没保存上，稍后再试');
+        });
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ 留言处小铺（主站留言处）
+  function limitedOrnList() {
+    return (Store.ORNAMENTS || []).filter(function (o) { return o && o.limited; });
+  }
+
+  function ownedShopState() {
+    var g = gameStateRaw();
+    return {
+      g: g,
+      coins: typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120,
+      props: Array.isArray(g.props) ? g.props : [],
+      lorns: Array.isArray(g.limitedOrns) ? g.limitedOrns : []
+    };
+  }
+
+  function shopBody() {
+    var st = ownedShopState();
+    var props = (window.SNOWFIELD_ART && SNOWFIELD_ART.PROPS) || [];
+    var propsHtml = props.map(function (p) {
+      var owned = st.props.indexOf(p.key) >= 0;
+      return '<div class="shop-item' + (owned ? ' is-owned' : '') + '">' +
+        '<span class="shop-art shop-art-prop">' + (p.svg || '') + '</span>' +
+        '<span class="shop-name">' + esc(p.name) + '</span>' +
+        '<span class="shop-sub">' + esc(p.desc || '') + '</span>' +
+        (owned
+          ? '<span class="shop-owned">✓ 已拥有</span>'
+          : '<button class="shop-buy' + (st.coins >= p.price ? '' : ' is-poor') + '" type="button" data-shop-buy="prop:' + esc(p.key) + '">' + p.price + ' 雪王币 购买</button>') +
+        '</div>';
+    }).join('');
+    var lornsHtml = limitedOrnList().map(function (o) {
+      var owned = st.lorns.indexOf(o.key) >= 0;
+      var art = (window.ORNAMENT_ART || {})[o.key];
+      return '<div class="shop-item shop-item-orn' + (owned ? ' is-owned' : '') + '">' +
+        '<span class="shop-art shop-art-orn">' + (art ? '<span class="shop-orn-art">' + art + '</span>' : esc(o.emoji || '🎁')) + '</span>' +
+        '<span class="shop-name">' + esc(o.name) + '</span>' +
+        '<span class="shop-sub">雪屋限定挂饰</span>' +
+        (owned
+          ? '<span class="shop-owned">✓ 已拥有</span>'
+          : '<button class="shop-buy' + (st.coins >= o.limited ? '' : ' is-poor') + '" type="button" data-shop-buy="lorn:' + esc(o.key) + '">' + o.limited + ' 雪王币 购买</button>') +
+        '</div>';
+    }).join('');
+    return '<div class="shop-top"><span class="shop-coins">我的雪王币 <b id="shopCoins">' + st.coins + '</b></span>' +
+      '<a class="shop-go" href="./game.html">去雪屋赚雪王币 →</a></div>' +
+      '<div class="shop-sec"><b>雪地摆设 <em>摆在树下雪地上（最多 6 样）</em></b><div class="shop-grid">' + propsHtml + '</div></div>' +
+      '<div class="shop-sec"><b>限定挂饰 <em>留言或主人挂饰时可选</em></b><div class="shop-grid">' + lornsHtml + '</div></div>' +
+      '<p class="shop-tip">留言处小铺只卖留言处用的摆设和挂饰；雪屋和圣诞树的用品去雪屋商店买。雪王币两边共用同一个钱包，买完立刻到账。</p>';
+  }
+
+  function refreshShopBody() {
+    var el = document.getElementById('shopBody');
+    if (el) el.innerHTML = shopBody();
+  }
+
+  function buyShopItem(kind, key) {
+    var st = ownedShopState();
+    var g = st.g;
+    var price = 0;
+    var name = '';
+    if (kind === 'prop') {
+      var pm = window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP ? SNOWFIELD_ART.PROP_MAP[key] : null;
+      if (!pm) return false;
+      if (st.props.indexOf(key) >= 0) { toast('这个摆设已经拥有啦'); return false; }
+      price = Number(pm.price) || 0;
+      name = pm.name || key;
+      g.props = st.props.slice();
+      g.props.push(key);
+      g.limitedOrns = st.lorns.slice();
+    } else if (kind === 'lorn') {
+      var lo = null;
+      limitedOrnList().forEach(function (o) { if (o.key === key) lo = o; });
+      if (!lo) return false;
+      if (st.lorns.indexOf(key) >= 0) { toast('这个挂饰已经拥有啦'); return false; }
+      price = Number(lo.limited) || 0;
+      name = lo.name || key;
+      g.limitedOrns = st.lorns.slice();
+      g.limitedOrns.push(key);
+      g.props = st.props.slice();
+    } else {
+      return false;
+    }
+    if (st.coins < price) {
+      playSfx('bad');
+      toast('雪王币不够，去雪屋玩一局赚一点吧');
+      return false;
+    }
+    // 只改 coins / props / limitedOrns，其它字段原样保留
+    g.coins = st.coins - price;
+    try {
+      localStorage.setItem('xmas_v11_state', JSON.stringify(g));
+    } catch (e) {
+      toast('没买成，稍后再试');
+      return false;
+    }
+    playSfx('coin');
+    updateCoinPill();
+    toast(kind === 'prop'
+      ? '买到啦：' + name + ' · 去「⛄ 雪地」摆上它'
+      : '解锁限定挂饰：' + name + ' · 去「🎀 挂饰」挂到树上');
+    return true;
+  }
+
+  function openShopPanel() {
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">🛒 留言处小铺</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">留言处用的雪地摆设、树上的限定挂饰都在这里卖，用雪王币就能买，买完马上能摆上树、挂上树。雪屋和圣诞树的用品，请去雪屋「❄ 雪堆 · 商店」买。</p>' +
+      '<div id="shopBody" class="shop-body">' + shopBody() + '</div>'
+    );
+    var panel = document.querySelector('.panel-mask');
+    if (!panel) return;
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+      var buy = e.target.closest('[data-shop-buy]');
+      if (!buy || buy.disabled) return;
+      var raw = buy.getAttribute('data-shop-buy') || '';
+      var cut = raw.indexOf(':');
+      if (cut < 0) return;
+      var kind = raw.slice(0, cut);
+      var key = raw.slice(cut + 1);
+      if (buyShopItem(kind, key)) {
+        refreshShopBody();
+        refreshSnowPlay();
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ 主人无留言挂饰
+  function hangBodyHtml() {
+    var tree = view.payload && view.payload.tree;
+    if (!tree) return '';
+    var owned = ownedShopState().lorns;
+    var normal = (Store.ORNAMENTS || []).filter(function (o) { return o && !o.limited; });
+    var limited = (Store.ORNAMENTS || []).filter(function (o) { return o && o.limited && owned.indexOf(o.key) >= 0; });
+    var msgCount = (view.payload.ornaments || []).filter(function (o) { return !ornIsHang(o); }).length;
+    function itemHtml(o) {
+      var on = hangDraft.indexOf(o.key) >= 0;
+      var art = (window.ORNAMENT_ART || {})[o.key];
+      return '<button class="hang-item' + (on ? ' is-on' : '') + '" data-hang-pick="' + esc(o.key) + '" type="button" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="hang-art">' + (art || ('<span class="hang-emoji">' + o.emoji + '</span>')) + '</span>' +
+        '<span class="hang-name">' + esc(o.name) + '</span>' +
+        '<span class="hang-check" aria-hidden="true">✓</span>' +
+        '</button>';
+    }
+    var limHtml = limited.length
+      ? limited.map(itemHtml).join('')
+      : '<p class="hang-empty">还没有限定挂饰，可以去「🛒 小铺」换一个。</p>';
+    return '<div class="hang-top"><span>已挂 <b id="hangCount">' + hangDraft.length + '</b> / ' + Store.LIMITS.maxOrnaments + '</span>' +
+      '<span class="hang-msg">留言挂饰 ' + msgCount + ' 个</span></div>' +
+      '<p class="hang-note">和留言挂饰共用 ' + Store.LIMITS.maxOrnaments + ' 个树位，你挂的无留言挂饰优先显示；挂饰不带名字标签，只作为树的装饰。' +
+      (msgCount + hangDraft.length > Store.LIMITS.maxOrnaments ? ' 现在共 ' + (msgCount + hangDraft.length) + ' 个，保存后超出的留言挂饰会暂时收起（留言仍在）。' : '') + '</p>' +
+      '<div class="hang-sec"><b>我的限定挂饰</b><div class="hang-grid">' + limHtml + '</div></div>' +
+      '<div class="hang-sec"><b>普通挂饰</b><div class="hang-grid">' + normal.map(itemHtml).join('') + '</div></div>' +
+      '<div class="sfp-actions">' +
+      '<button class="btn btn-gold btn-block" id="hangSave" type="button">保存挂饰</button>' +
+      '<div class="hang-actions-row">' +
+      '<button class="btn btn-ghost" id="hangClear" type="button">全部取下</button>' +
+      '<button class="btn btn-ghost" id="hangCancel" type="button">取消</button>' +
+      '</div></div>';
+  }
+
+  function refreshHangPanel() {
+    var body = document.getElementById('hangBody');
+    if (!body) return;
+    body.innerHTML = hangBodyHtml();
+  }
+
+  function openHangPanel(tree) {
+    if (!tree) return;
+    hangDraft = extrasOf(tree).hang.slice(0, Store.LIMITS.maxOrnaments);
+    openPanel(
+      '<div class="panel-head"><span class="panel-title">🎀 树上的挂饰</span>' +
+      '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
+      '<p class="panel-desc">不用留言，也能挑喜欢的挂饰直接挂到树上。选好后点保存，来这棵树的朋友都能看到。</p>' +
+      '<div id="hangBody" class="hang-body">' + hangBodyHtml() + '</div>'
+    );
+    var panel = document.querySelector('.panel-mask');
+    if (!panel) return;
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) return closePanel();
+      if (e.target.closest('#hangCancel')) return closePanel();
+      if (e.target.closest('#hangClear')) {
+        hangDraft = [];
+        refreshHangPanel();
+        return;
+      }
+      var pick = e.target.closest('[data-hang-pick]');
+      if (pick) {
+        var key = pick.getAttribute('data-hang-pick');
+        var at = hangDraft.indexOf(key);
+        if (at >= 0) hangDraft.splice(at, 1);
+        else {
+          if (hangDraft.length >= Store.LIMITS.maxOrnaments) {
+            toast('树上最多挂 ' + Store.LIMITS.maxOrnaments + ' 个挂饰，先取下一个吧');
+            return;
+          }
+          hangDraft.push(key);
+        }
+        refreshHangPanel();
+        return;
+      }
+      if (e.target.closest('#hangSave')) {
+        var btn = e.target.closest('#hangSave');
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        var keys = hangDraft.slice();
+        holdSync(6000);
+        Store.setHang(tree.id, keys).then(function (res) {
+          var t = view.payload.tree;
+          t.extras = mergeExtras(t, res && res.extras ? res.extras : { hang: keys });
+          if (res && Array.isArray(res.ornaments)) {
+            view.payload.ornaments = res.ornaments;
+          } else {
+            var keep = (view.payload.ornaments || [])
+              .filter(function (o) { return !ornIsHang(o); })
+              .slice(0, Math.max(0, Store.LIMITS.maxOrnaments - keys.length));
+            view.payload.ornaments = keep.concat(keys.map(function (k, i) {
+              return { id: 'hang-' + i, key: k, ornament: k, name: '' };
+            }));
+          }
+          repaintScene();
+          refreshSnowPlay();
+          playSfx('place');
+          toast(keys.length ? '挂饰挂好啦' : '树上的无留言挂饰都取下来了');
+          holdSync(1500);
+          closePanel();
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = '保存挂饰';
+          toast((err && err.message) || '没保存上，稍后再试');
+        });
+      }
+    });
+  }
+
+  function ornIsHang(o) {
+    return !!(o && o.id && String(o.id).indexOf('hang-') === 0);
+  }
+
+  // 访客选挂饰时：把预览挂饰放进树上（满 14 个时替换最后一个可替换的树位，避免把预览截掉）
+  function withPreviewOrn(list, key) {
+    var arr = (list || []).slice();
+    if (!key) return arr;
+    if (arr.length < SLOTS.length) {
+      arr.push({ key: key });
+      return arr;
+    }
+    for (var i = arr.length - 1; i >= 0; i--) {
+      if (arr[i] && arr[i].id && !ornIsHang(arr[i])) {
+        arr[i] = { key: key };
+        return arr;
+      }
+    }
+    arr[arr.length - 1] = { key: key };
+    return arr;
+  }
+
+  function ornamentsHtml(list) {
+    return (list || [])
+      .slice(0, SLOTS.length)
+      .map(function (o, i) {
+        var slot = SLOTS[i];
+        var key = o.key || o.ornament;
+        var info = Store.ornamentOf(key);
+        var hang = ornIsHang(o);
+        var real = !!o.id && !hang;
+        var mid = real ? ' data-mid="' + esc(o.id) + '"' : '';
+        var act = real ? ' data-act="open-message"' : '';
+        var art = (window.ORNAMENT_ART || {})[key];
+        // 无留言挂饰（hang）与预览挂饰都不渲染名字标签，也不绑留言弹层
+        var nm = !hang && o.name ? String(o.name) : '';
+        var cls = 'orn orn-shape-' + info.shape + (real ? ' orn-real' : hang ? ' orn-hang' : ' orn-preview');
+        var tip = real ? '点一下看看' : hang ? (info.name || '挂饰') : '你即将挂上的礼物';
+        return (
+          '<span class="' + cls + '" style="left:' + slot[0] + '%;top:' + slot[1] + '%;animation-delay:' + (i * 0.07).toFixed(2) + 's"' + mid + act + ' title="' + esc(tip) + '">' +
+          '<b class="orn-ball' + (art ? ' orn-art' : '') + '">' + (art || ('<span>' + info.emoji + '</span>')) + '</b>' +
+          (nm ? '<em class="orn-name">' + esc(nm) + '</em>' : '') +
+          '</span>'
+        );
+      })
+      .join('');
+  }
+
+  // cabin（雪屋）专属背景装饰：手绘 SVG，位于 .scene 内、树与挂饰之下，只有 cabin 场景渲染
+  function cabinDecoHtml() {
+    var wreath =
+      '<span class="cdeco cdeco-wreath" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="32" cy="30" r="18" fill="none" stroke="#1d5c3d" stroke-width="10"/>' +
+      '<circle cx="32" cy="30" r="18" fill="none" stroke="#2f8f5d" stroke-width="6" stroke-dasharray="2 6" stroke-linecap="round"/>' +
+      '<circle cx="32" cy="30" r="18" fill="none" stroke="#57b97f" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round"/>' +
+      '<g fill="#d6363f"><circle cx="22" cy="14" r="2.4"/><circle cx="43" cy="19" r="2.2"/><circle cx="47" cy="35" r="2.4"/><circle cx="17" cy="34" r="2.2"/><circle cx="30" cy="48" r="2"/></g>' +
+      '<g fill="#f4d58a"><circle cx="35" cy="15" r="1.6"/><circle cx="48" cy="27" r="1.6"/><circle cx="15" cy="26" r="1.6"/></g>' +
+      '<path d="M32 46 L22 60 L32 55 L42 60 Z" fill="#c93a3a"/><circle cx="32" cy="48" r="2.6" fill="#f4d58a"/>' +
+      '</svg></span>';
+    var mistletoe =
+      '<span class="cdeco cdeco-mistletoe" aria-hidden="true"><svg viewBox="0 0 48 70" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M24 0 V26" stroke="#c98a4b" stroke-width="2"/>' +
+      '<path d="M24 26 C14 30 8 42 8 54 C18 52 24 42 24 26Z" fill="#2f8f5d"/>' +
+      '<path d="M24 26 C34 30 40 42 40 54 C30 52 24 42 24 26Z" fill="#26784e"/>' +
+      '<path d="M24 26 C20 32 22 40 24 44 C26 40 28 32 24 26Z" fill="#3fa468"/>' +
+      '<g fill="#f6f1e4"><circle cx="20" cy="36" r="2.2"/><circle cx="28" cy="38" r="2"/><circle cx="24" cy="47" r="2.2"/><circle cx="16" cy="44" r="1.7"/><circle cx="32" cy="46" r="1.7"/></g>' +
+      '</svg></span>';
+    var calendar =
+      '<span class="cdeco cdeco-cal" aria-hidden="true"><svg viewBox="0 0 64 78" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect x="3" y="6" width="58" height="68" rx="6" fill="#5a2a1e" stroke="#c98a4b" stroke-width="2"/>' +
+      '<rect x="7" y="2" width="50" height="9" rx="3" fill="#1f6b46"/>' +
+      '<g fill="#f3e2bd">' +
+      '<rect x="9" y="17" width="12" height="12" rx="2"/><rect x="26" y="17" width="12" height="12" rx="2"/><rect x="43" y="17" width="12" height="12" rx="2"/>' +
+      '<rect x="9" y="34" width="12" height="12" rx="2"/><rect x="26" y="34" width="12" height="12" rx="2"/><rect x="43" y="34" width="12" height="12" rx="2"/>' +
+      '<rect x="9" y="51" width="12" height="12" rx="2"/><rect x="26" y="51" width="12" height="12" rx="2"/>' +
+      '</g>' +
+      '<rect x="43" y="51" width="12" height="12" rx="2" fill="#d6363f"/>' +
+      '<text x="49" y="60" font-size="7" text-anchor="middle" fill="#fff5e0" font-family="Arial,sans-serif">24</text>' +
+      '<path d="M14 17 l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#c98a4b" opacity=".8"/>' +
+      '</svg></span>';
+    var stockings =
+      '<span class="cdeco cdeco-stockings" aria-hidden="true"><svg viewBox="0 0 72 76" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M0 9 H72" stroke="#c98a4b" stroke-width="2"/>' +
+      '<g><path d="M16 10 L32 10 L32 44 Q32 56 22 58 Q10 60 10 48 Q10 40 16 36 Z" fill="#c93a3a"/>' +
+      '<rect x="14" y="6" width="20" height="9" rx="3" fill="#f6f1e4"/>' +
+      '<circle cx="26" cy="24" r="2" fill="#f6f1e4"/><circle cx="20" cy="30" r="2.4" fill="#f6f1e4"/><circle cx="26" cy="37" r="1.8" fill="#f6f1e4"/></g>' +
+      '<g transform="translate(36 3)"><path d="M16 10 L32 10 L32 44 Q32 56 22 58 Q10 60 10 48 Q10 40 16 36 Z" fill="#2f8f5d"/>' +
+      '<rect x="14" y="6" width="20" height="9" rx="3" fill="#f6f1e4"/>' +
+      '<circle cx="25" cy="23" r="2" fill="#f6f1e4"/><circle cx="20" cy="31" r="2.3" fill="#f6f1e4"/><circle cx="27" cy="38" r="1.7" fill="#f6f1e4"/></g>' +
+      '</svg></span>';
+    var candle =
+      '<svg viewBox="0 0 36 72" xmlns="http://www.w3.org/2000/svg">' +
+      '<ellipse cx="18" cy="68" rx="15" ry="4" fill="#3a2418"/>' +
+      '<rect x="11" y="30" width="14" height="38" rx="3" fill="#f6ecd2"/>' +
+      '<rect x="11" y="30" width="14" height="8" rx="3" fill="#e8d5ae"/>' +
+      '<ellipse cx="18" cy="25" rx="9" ry="6" fill="#ffcf6a" opacity=".22"/>' +
+      '<path class="cdeco-flame" d="M18 8 Q24 18 20 26 Q18 30 15 26 Q11 18 18 8Z" fill="#ffcf6a"/>' +
+      '<path d="M18 16 Q20.5 21 19 25 Q18 27 16.5 25 Q14.5 21 18 16Z" fill="#fff3c4"/>' +
+      '</svg>';
+    return wreath + mistletoe + calendar + stockings +
+      '<span class="cdeco cdeco-candle cdeco-candle-l" aria-hidden="true">' + candle + '</span>' +
+      '<span class="cdeco cdeco-candle cdeco-candle-r" aria-hidden="true">' + candle + '</span>';
+  }
+
+  function syncCabinDeco(sceneName) {
+    var scEl = document.querySelector('.scene');
+    if (!scEl) return;
+    var deco = scEl.querySelector('.cabin-deco');
+    if (sceneName === 'cabin') {
+      if (deco) return;
+      deco = document.createElement('div');
+      deco.className = 'cabin-deco';
+      deco.setAttribute('aria-hidden', 'true');
+      deco.innerHTML = cabinDecoHtml();
+      var stage = scEl.querySelector('.tree-stage');
+      if (stage && stage.parentNode === scEl) scEl.insertBefore(deco, stage);
+      else scEl.insertBefore(deco, scEl.firstChild);
+    } else if (deco && deco.parentNode) {
+      deco.parentNode.removeChild(deco);
+    }
+  }
+
   function treeScene(opts) {
     var uid = opts.uid || 'a';
     var hat = opts.hat || 'classic';
     var style = opts.style || 'normal';
     var color = opts.color || 'pine';
     var garland = opts.garland || 'gold';
-    var list = (opts.ornaments || []).slice(0, SLOTS.length);
-    var orns = list
-      .map(function (o, i) {
-        var slot = SLOTS[i];
-        var info = Store.ornamentOf(o.key || o.ornament);
-        var real = !!o.id;
-        var mid = real ? ' data-mid="' + esc(o.id) + '"' : '';
-        var act = real ? ' data-act="open-message"' : '';
-        var art = (window.ORNAMENT_ART || {})[o.key || o.ornament];
-        return (
-          '<span class="orn orn-shape-' + info.shape + '" style="left:' + slot[0] + '%;top:' + slot[1] + '%;animation-delay:' + (i * 0.15).toFixed(2) + 's"' + mid + act + ' title="' + (real ? '点一下看看' : '你即将挂上的礼物') + '">' +
-          '<b class="orn-ball' + (art ? ' orn-art' : '') + '">' + (art || ('<span>' + info.emoji + '</span>')) + '</b>' +
-          (o.name ? '<em class="orn-name">' + esc(o.name) + '</em>' : '') +
-          '</span>'
-        );
-      })
-      .join('');
+    var sceneName = opts.scene || 'night';
+    var orns = ornamentsHtml(opts.ornaments);
 
     return (
-      '<div class="scene">' +
+      '<div class="scene' + ((opts.snowfield && opts.snowfield.length) ? ' has-sf' : '') + '">' +
       '<div class="scene-glow"></div>' +
+      (sceneName === 'cabin' ? '<div class="cabin-deco" aria-hidden="true">' + cabinDecoHtml() + '</div>' : '') +
       '<div class="tree-stage">' +
       // 树尖装饰：星星 / 蝴蝶结（贴在树尖），圣诞帽在下面单独画
       topperHtml(hat, uid, opts.hatClick) +
@@ -628,8 +1353,10 @@
       '<div class="tree-skirt"></div>' +
       '<div class="tree-mound"></div>' +
       '<div class="ornaments">' + orns + '</div>' +
+      snowfieldHtml(opts.snowfield) +
       '<div class="tree-ground"></div>' +
       '</div>' +
+      '<div class="sfx-layer"></div>' +
       '</div>'
     );
   }
@@ -734,14 +1461,18 @@
       '<p class="hero-hello">' + (locked ? '还在等平安夜' : '平安夜到了') + '</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
       '<span class="hero-tag"><i></i>' + (locked ? '正在收集冬天的悄悄话' : '留言已开启') + '</span>' +
-      treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true, style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
+      treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true, style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
       '<div class="hero-actions">' +
       '<button class="chip" data-act="open-hat" type="button">🎄 树顶装饰</button>' +
       '<button class="chip" data-act="open-settings" type="button">⚙️ 设置</button>' +
       '<button class="chip" data-act="open-diy" type="button">🎨 装扮</button>' +
       '<button class="chip" data-act="open-scene" type="button">🖼 背景</button>' +
+      '<button class="chip" data-act="open-snowfield" type="button">⛄ 雪地</button>' +
+      '<button class="chip" data-act="open-hang" type="button">🎀 挂饰</button>' +
+      '<button class="chip" data-act="open-shop" type="button">🛒 小铺</button>' +
       '<button class="chip" data-act="share" type="button">📤 分享 / 二维码</button>' +
       '</div>' +
+      snowPlayHtml(tree) +
       '</section>' +
       (!locked ? revealLettersHtml(payload) : '') +
       '<p class="hero-footnote">' +
@@ -786,7 +1517,7 @@
         var santa = /圣诞老人/.test(m.nickname);
         var anonLetter = m.anonymous || m.nickname === '匿名朋友';
         return (
-          '<article class="letter glass" style="animation-delay:' + (i * 0.08).toFixed(2) + 's">' +
+          '<article class="letter glass" style="animation-delay:' + (i * 0.05).toFixed(2) + 's">' +
           '<div class="letter-top">' +
           '<span class="letter-avatar' + (anonLetter ? ' is-anon' : '') + '">' + (anonLetter ? '🎭' : esc(initialOf(m.nickname))) + '</span>' +
           '<div class="letter-meta"><span class="letter-name">' + esc(m.nickname) +
@@ -815,7 +1546,8 @@
         '<p class="hero-hello">平安夜到了</p>' +
         '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
         '<span class="hero-tag"><i></i>留言已经打开</span>' +
-        treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
+        treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
+        snowPlayHtml(tree) +
         '</section>' +
         statsHtml(payload.stats, 'guest') +
         '<div class="about-back"><a class="btn btn-ghost btn-block" href="#/">也去种一棵自己的树</a></div>' +
@@ -823,12 +1555,17 @@
       );
     }
 
+    // V1.5：雪屋限定挂饰——只有自己在雪屋换到了才能选
+    var ownedLimited = (function () {
+      try { var g = JSON.parse(localStorage.getItem('xmas_v11_state') || '{}'); return Array.isArray(g.limitedOrns) ? g.limitedOrns : []; } catch (e) { return []; }
+    })();
     var ornPicker = Store.ORNAMENTS.map(function (o) {
-      var on = f.ornament === o.key ? ' is-on' : '';
+      var locked = !!o.limited && ownedLimited.indexOf(o.key) < 0;
+      var on = !locked && f.ornament === o.key ? ' is-on' : '';
       return (
-        '<button class="orn-opt orn-shape-' + o.shape + on + '" data-act="orn" data-orn="' + o.key + '" type="button" title="' + o.name + '">' +
+        '<button class="orn-opt orn-shape-' + o.shape + on + (locked ? ' is-locked' : '') + '" data-act="orn" data-orn="' + o.key + '" type="button"' + (locked ? ' disabled' : '') + ' title="' + (locked ? o.name + ' · 雪屋限定，去雪屋的雪堆商店换' : o.name) + '">' +
         '<span class="orn-opt-emoji">' + ((window.ORNAMENT_ART || {})[o.key] || o.emoji) + '</span>' +
-        '<span class="orn-opt-name">' + o.name + '</span>' +
+        '<span class="orn-opt-name">' + (locked ? '🔒 ' : '') + o.name + '</span>' +
         '</button>'
       );
     }).join('');
@@ -840,8 +1577,9 @@
       '<p class="hero-hello">有人邀请你来挂一份礼物</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
       '<span class="hero-tag"><i></i>' + esc(tree.treeName) + '</span>' +
-      treeScene({ hat: tree.hat, ornaments: payload.ornaments.concat([{ key: f.ornament }]), uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland }) +
+      treeScene({ hat: tree.hat, ornaments: withPreviewOrn(payload.ornaments, f.ornament), uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
       '<div class="hero-actions"><button class="chip is-on" data-act="focus-form" type="button">✍️ 写下你的那句话</button></div>' +
+      snowPlayHtml(tree) +
       '</section>' +
       '</div>' +
       '<div class="side">' +
@@ -892,7 +1630,7 @@
     return (
       '<div class="layout"><div class="main">' +
       '<div class="done">' +
-      treeScene({ hat: payload.tree.hat, ornaments: payload.ornaments, uid: 'done', style: payload.tree.treeStyle, color: payload.tree.treeColor, garland: payload.tree.garland }) +
+      treeScene({ hat: payload.tree.hat, ornaments: payload.ornaments, uid: 'done', style: payload.tree.treeStyle, color: payload.tree.treeColor, garland: payload.tree.garland, scene: payload.tree.scene, snowfield: extrasOf(payload.tree).sf }) +
       '<div class="done-badge">✓</div>' +
       '<h1 class="done-title">挂上去了</h1>' +
       '<p class="done-desc">你的' + sentInfo.emoji + ' 已经挂在' + esc(payload.tree.ownerName) + '的树上了。\n平安夜八点，ta 会亲手拆开。</p>' +
@@ -906,21 +1644,15 @@
     );
   }
 
-  function aboutHtml() {
-    return (
-      '<div class="about">' +
-      '<h1>怎么玩</h1>' +
-      '<p class="about-lead">一棵树，几句话，等到平安夜八点。</p>' +
-      '<div class="steps">' +
-      '<div class="step"><span class="step-num"></span><div class="step-body"><b>种一棵树</b><span>留个名字，给树起个名字，挑一顶圣诞帽。</span></div></div>' +
-      '<div class="step"><span class="step-num"></span><div class="step-body"><b>把链接发给朋友</b><span>朋友打开链接，挑一份礼物挂在树上，再写一句话。不用注册，不用登录。</span></div></div>' +
-      '<div class="step"><span class="step-num"></span><div class="step-body"><b>看着礼物慢慢变多</b><span>你能看到几位朋友、一共写了多少字，但看不到内容。朋友也只看得到这些。</span></div></div>' +
-      '<div class="step"><span class="step-num"></span><div class="step-body"><b>平安夜八点，一起拆开</b><span>时间由服务器说了算，改手机时间没用。到点自动开锁，留言一封封展开。</span></div></div>' +
-      '</div>' +
-      '<div class="about-notes"><b>关于这个小东西</b><br>不收钱，没有广告，不卖你的数据。名字是朋友自己填的，没有头像、没有手机号、没有定位。留言只有树主人能在平安夜八点后看到。<br><br>如果你是自己部署的，数据就存在你自己的服务器上。</div>' +
-      '<div class="about-back"><a class="btn btn-ghost btn-block" href="#/">回到我的树</a></div>' +
-      '</div>'
-    );
+  // V1.6：旧「怎么玩」静态页由教程组件替代
+  function openTutorial(section) {
+    if (!window.XmasTutorial) {
+      toast('教程加载中，稍后再试');
+      return;
+    }
+    try {
+      window.XmasTutorial.open(section ? { section: section } : undefined);
+    } catch (e) {}
   }
 
   // ------------------------------------------------------------ 页面渲染
@@ -932,8 +1664,10 @@
     var route = view.route;
 
     if (route === 'about') {
-      app.innerHTML = aboutHtml();
-      setMusicEnabled(true);
+      openTutorial();
+      view.route = 'home';
+      view.payload = null;
+      render();
       return;
     }
 
@@ -949,11 +1683,14 @@
       var payload = view.payload;
       if (!payload) {
         app.innerHTML = welcomeHtml();
+        updateGameEntry();
         setMusicEnabled(false);
         return;
       }
       keepOwnerInHash(payload.tree.id);
       app.innerHTML = ownerTreeCard(payload);
+      updateGameEntry();
+      mountSnowfield();
       startCountdown(payload);
       setMusicEnabled(true);
       maybeCelebrate(payload);
@@ -963,12 +1700,15 @@
     if (route === 'guest') {
       if (!view.payload) {
         app.innerHTML = welcomeHtml();
+        updateGameEntry();
         return;
       }
       // 自己点开自己的分享链接：当成主人视角
       if (view.payload.isOwner) {
         keepOwnerInHash(view.payload.tree.id);
         app.innerHTML = ownerTreeCard(view.payload);
+        updateGameEntry();
+        mountSnowfield();
         startCountdown(view.payload);
         setMusicEnabled(true);
         maybeCelebrate(view.payload);
@@ -976,16 +1716,22 @@
       }
       if (view.payload.revealed) {
         app.innerHTML = guestTreeHtml(view.payload);
+        updateGameEntry();
+        mountSnowfield();
         setMusicEnabled(true);
         addGuestBar();
         return;
       }
       if (view.stage === 'done' && view.lastSent) {
         app.innerHTML = doneHtml();
+        updateGameEntry();
+        mountSnowfield();
         setMusicEnabled(true);
         return;
       }
       app.innerHTML = guestTreeHtml(view.payload);
+      updateGameEntry();
+      mountSnowfield();
       bindForm();
       setMusicEnabled(true);
       addGuestBar();
@@ -1199,7 +1945,7 @@
 
   // ------------------------------------------------------------ 弹层
   function openPanel(html) {
-    closePanel();
+    closePanel(true);
     if (devPanel) devPanel.hidden = true;
     var mask = document.createElement('div');
     mask.className = 'panel-mask';
@@ -1208,12 +1954,30 @@
     mask.addEventListener('click', function (e) {
       if (e.target === mask) closePanel();
     });
+    // 下一帧再加 .is-open，触发「从下到上」弹出过渡
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(function () {
+        if (mask.parentNode) mask.classList.add('is-open');
+      });
+    } else {
+      mask.classList.add('is-open');
+    }
     return mask;
   }
 
-  function closePanel() {
+  function closePanel(immediate) {
     var old = document.querySelector('.panel-mask');
-    if (old) old.remove();
+    if (old) {
+      if (immediate === true || !old.classList.contains('is-open')) {
+        old.remove();
+      } else {
+        old.classList.remove('is-open');
+        old.classList.add('is-closing');
+        setTimeout(function () {
+          if (old.parentNode) old.remove();
+        }, 160);
+      }
+    }
     if (devPanel && devEnabled()) devPanel.hidden = false;
   }
 
@@ -1518,6 +2282,27 @@
             render();
             window.scrollTo(0, y2);
           }
+
+          // V1.5：雪地布置 / 互动数同步
+          var exOld = extrasOf(cur), exNew = extrasOf(t);
+          if (JSON.stringify(exOld) !== JSON.stringify(exNew)) {
+            var oldSf = JSON.stringify(exOld.sf), oldAt = exOld.at || {};
+            var oldHang = JSON.stringify(exOld.hang);
+            cur.extras = t.extras;
+            if (JSON.stringify(exNew.sf) !== oldSf) { repaintScene(); }
+            refreshSnowPlay();
+            ['ball', 'cocoa', 'fw', 'wish'].forEach(function (k) {
+              if ((exNew.at[k] || 0) > (oldAt[k] || 0)) spawnFx(k);
+            });
+            // 主人挂了/取了无留言挂饰：拉一次整棵树，更新 ornaments 再重画
+            if (JSON.stringify(exNew.hang) !== oldHang) {
+              refreshTree().then(function (p) {
+                if (!p) return;
+                repaintScene();
+                refreshSnowPlay();
+              });
+            }
+          }
         })
         .catch(function () {});
     }, window.innerWidth < 860 ? 6000 : 3000);
@@ -1527,25 +2312,320 @@
   // 室外背景 → 小雪屋；温馨小屋（cabin）→ 直接用背景自带的壁炉（透明热区，不另画壁炉）
   var GAME_ENTRY_SVG = '<svg viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">        <defs>          <linearGradient id="shRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cfe6f5"/></linearGradient>          <linearGradient id="shWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b5523a"/><stop offset="100%" stop-color="#7d3220"/></linearGradient>        </defs>        <ellipse cx="70" cy="122" rx="62" ry="7" fill="#dff2ff" opacity=".75"/>        <rect x="26" y="58" width="88" height="58" rx="4" fill="url(#shWall)"/>        <polygon points="70,8 132,64 8,64" fill="#5c2618"/>        <polygon points="70,14 116,58 24,58" fill="url(#shRoof)"/>        <path d="M8 64 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 l0 9 h-128 Z" fill="#eef8ff"/>        <rect x="58" y="78" width="24" height="38" rx="3" fill="#4b2a1a"/>        <circle cx="76" cy="98" r="2.2" fill="#ffd980"/>        <rect x="36" y="76" width="16" height="16" rx="2" fill="#ffd980"/>        <rect x="88" y="76" width="16" height="16" rx="2" fill="#ffd980"/>        <path d="M44 76 v16 M36 84 h16 M96 76 v16 M88 84 h16" stroke="#4b2a1a" stroke-width="1.6"/>        <rect x="96" y="16" width="13" height="28" rx="2" fill="#4a2416"/>        <rect x="94" y="14" width="17" height="5" rx="2" fill="#eef8ff"/>        <circle class="sh-smoke" cx="103" cy="8" r="4" fill="#cfe0ee" opacity=".65"/>        <circle class="sh-smoke" cx="110" cy="-1" r="5" fill="#cfe0ee" opacity=".35"/>      </svg>';
 
+  // V1.6：小雪屋可拖动（pointer events，阈值区分点击；位置按 .scene 比例存 localStorage）
+  var HUT_POS_KEY = 'xmas_hut_pos_v16';
+
+  function readHutPos() {
+    try {
+      var p = JSON.parse(localStorage.getItem(HUT_POS_KEY) || 'null');
+      if (p && typeof p.x === 'number' && typeof p.y === 'number' && isFinite(p.x) && isFinite(p.y)) return p;
+    } catch (e) {}
+    return null;
+  }
+
+  function placeHut(el) {
+    var sc = el && el.closest ? el.closest('.scene') : null;
+    if (!sc) return;
+    var sw = sc.clientWidth;
+    var sh = sc.clientHeight;
+    if (!sw || !sh) return;
+    var w = el.offsetWidth || 0;
+    var h = el.offsetHeight || 0;
+    var p = readHutPos();
+    var left, top;
+    if (p) {
+      left = p.x * sw;
+      top = p.y * sh;
+    } else {
+      left = Math.round(sw * 0.02);
+      top = Math.round(sh - h - sh * 0.03);
+    }
+    left = Math.max(0, Math.min(Math.max(0, sw - w), left));
+    top = Math.max(0, Math.min(Math.max(0, sh - h), top));
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+
+  function saveHutPos(el) {
+    var sc = el && el.closest ? el.closest('.scene') : null;
+    if (!sc) return;
+    var sr = sc.getBoundingClientRect();
+    var er = el.getBoundingClientRect();
+    if (!sr.width || !sr.height) return;
+    var x = Math.max(0, Math.min(1, (er.left - sr.left) / sr.width));
+    var y = Math.max(0, Math.min(1, (er.top - sr.top) / sr.height));
+    try { localStorage.setItem(HUT_POS_KEY, JSON.stringify({ x: x, y: y })); } catch (e) {}
+  }
+
+  // ===== V1.7：雪屋点击即进 · 暖场加速 =====
+  // 之前：手指按在雪屋上稍微抖一下（位移 > 6px）就算拖动，松手后还会在 800ms 内吞掉 click，
+  // 点了没反应、得等一会儿再点一次 → “点雪屋有时候很久才进”。
+  // 现在：没真正拖动（位移 < 10px）一松手立刻进雪屋，不再依赖 click；
+  // 真拖动了（≥ 10px）才吞掉松手后紧跟着的那一次 click，并在松手时保存位置。
+  var GAME_DRAG_THRESHOLD = 10;    // px，低于它算手抖/点击
+  var GAME_SWALLOW_CLICK_MS = 450; // 拖动松手后多久内吞掉随后的 click
+  var GAME_DEDUPE_MS = 800;        // 同一个手势只导航一次
+
+  function gameBuildStamp() {
+    try {
+      var s = document.querySelector('script[src*="app.js"]');
+      var m = s && /[?&]v=([0-9a-z]+)/i.exec(s.getAttribute('src') || '');
+      return m ? m[1] : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // 与 index.html 里的 <link rel="prefetch" href="./game.html?v=..."> 保持同一 URL：
+  // 部署脚本会把 ?v= 统一重写，所以两边始终一致、预取才能命中 HTTP 缓存；hash 不参与缓存。
+  function gameEntryUrl() {
+    var sc = document.body.getAttribute('data-scene') || 'night';
+    var stamp = gameBuildStamp();
+    return './game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : '?t=' + Date.now()) + '#scene=' + encodeURIComponent(sc);
+  }
+
+  function goGamePage() {
+    window.location.href = gameEntryUrl();
+  }
+
+  // game.html 专用、主站没加载过的脚本（game.html 里引用不带 ?v=，预取 URL 也必须不带才能命中缓存）
+  var GAME_PREFETCH_SCRIPTS = [
+    './js/scene-art.js',
+    './js/hat-art.js',
+    './js/tree-art.js',
+    './js/snowman-gallery.js',
+    './js/pets-v16.js',
+    './js/pets-lively.js'
+  ];
+  var gameWarmStarted = false;
+  var gameWarmLinks = {};
+
+  function gameConnection() {
+    return navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  }
+
+  function prefetchAsset(url, as) {
+    if (!url || gameWarmLinks[url]) return;
+    gameWarmLinks[url] = true;
+    var link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = url;
+    if (as) link.as = as;
+    link.onerror = function () { if (link.parentNode) link.parentNode.removeChild(link); };
+    (document.head || document.documentElement).appendChild(link);
+  }
+
+  function warmGameAssets(force) {
+    if (gameWarmStarted || !document.head) return;
+    var conn = gameConnection();
+    if (conn && conn.saveData) return; // 省流模式：不预热
+    if (!force && conn && /(^|-)2g$/.test(String(conn.effectiveType || ''))) return; // 很慢的网：等用户真碰雪屋再暖
+    if (navigator.onLine === false) return;
+    gameWarmStarted = true;
+
+    // 1) game.html 本身：index.html 里通常已有静态 <link rel=prefetch>，没有才在这里补一个
+    var hasGameLink = false;
+    var links = document.querySelectorAll('link[rel="prefetch"]');
+    for (var i = 0; i < links.length; i++) {
+      if (/game\.html/i.test(links[i].getAttribute('href') || '')) { hasGameLink = true; break; }
+    }
+    if (!hasGameLink) {
+      var stamp = gameBuildStamp();
+      prefetchAsset('./game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : ''), 'document');
+    }
+
+    // 2) game 专用脚本：主站已经加载过的不重复预取
+    var loaded = {};
+    var scripts = document.querySelectorAll('script[src]');
+    for (var j = 0; j < scripts.length; j++) {
+      var src = (scripts[j].getAttribute('src') || '').replace(/^\.\//, '').split('?')[0].split('#')[0];
+      loaded[src] = true;
+    }
+    for (var k = 0; k < GAME_PREFETCH_SCRIPTS.length; k++) {
+      var u = GAME_PREFETCH_SCRIPTS[k];
+      if (loaded[u.replace(/^\.\//, '')]) continue;
+      prefetchAsset(u, 'script');
+    }
+  }
+
+  // 首屏稳定后（load + 1.6s 空闲）低优先级预热；不跟首屏抢带宽
+  function scheduleGameWarm() {
+    function kick() { if (document.visibilityState !== 'hidden') warmGameAssets(false); }
+    function afterLoad() {
+      setTimeout(function () {
+        if (window.requestIdleCallback) {
+          try { window.requestIdleCallback(kick, { timeout: 2500 }); return; } catch (e) {}
+        }
+        setTimeout(kick, 600);
+      }, 1600);
+    }
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad);
+  }
+
+  // 用户第一次碰屏幕/按键时立刻补上剩余预热（不依赖雪屋 pointerenter 是否触发）
+  function bindGameWarmTriggers() {
+    function onGesture() {
+      document.removeEventListener('pointerdown', onGesture, true);
+      document.removeEventListener('keydown', onGesture, true);
+      document.removeEventListener('touchstart', onGesture, true);
+      warmGameAssets(true);
+    }
+    try {
+      document.addEventListener('pointerdown', onGesture, true);
+      document.addEventListener('keydown', onGesture, true);
+      document.addEventListener('touchstart', onGesture, true);
+    } catch (e) {
+      document.addEventListener('pointerdown', onGesture);
+      document.addEventListener('keydown', onGesture);
+    }
+  }
+
+  function bindGameEntry(el) {
+    if (el._hutBound) return;
+    el._hutBound = true;
+    var drag = null;
+    var skipClickUntil = 0;
+    var navigatedAt = 0;
+    var navigating = false;
+
+    function navigateOnce() {
+      if (navigating) return;
+      if (navigatedAt && Date.now() - navigatedAt < GAME_DEDUPE_MS) return;
+      navigating = true;
+      navigatedAt = Date.now();
+      goGamePage();
+    }
+
+    // 从雪屋 back 回来（bfcache 恢复）时复位，保证回来还能再点
+    window.addEventListener('pageshow', function () {
+      navigating = false;
+      navigatedAt = 0;
+      skipClickUntil = 0;
+      drag = null;
+      el.classList.remove('is-pressing', 'is-dragging');
+    });
+
+    el.addEventListener('pointerenter', function () { warmGameAssets(true); });
+
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      if (e.isPrimary === false) return;
+      if (drag) return;
+      var sc = el.closest('.scene');
+      if (!sc) return;
+      var er = el.getBoundingClientRect();
+      var sr = sc.getBoundingClientRect();
+      drag = {
+        id: e.pointerId,
+        sx: e.clientX,
+        sy: e.clientY,
+        ox: er.left - sr.left,
+        oy: er.top - sr.top,
+        // 尺寸按下时量一次，move 时不再反复读布局
+        sw: sc.clientWidth,
+        sh: sc.clientHeight,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        moved: false
+      };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      el.classList.add('is-pressing');
+      warmGameAssets(true);
+    });
+
+    el.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx;
+      var dy = e.clientY - drag.sy;
+      if (!drag.moved) {
+        if (dx * dx + dy * dy < GAME_DRAG_THRESHOLD * GAME_DRAG_THRESHOLD) return; // 手抖不算拖
+        drag.moved = true;
+        el.classList.add('is-dragging');
+      }
+      if (e.cancelable) e.preventDefault();
+      var left = Math.max(0, Math.min(Math.max(0, drag.sw - drag.w), drag.ox + dx));
+      var top = Math.max(0, Math.min(Math.max(0, drag.sh - drag.h), drag.oy + dy));
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    });
+
+    el.addEventListener('touchmove', function (e) {
+      if (drag && drag.moved && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    function finish(e, cancelled) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      try { el.releasePointerCapture(d.id); } catch (err) {}
+      el.classList.remove('is-pressing');
+      if (d.moved) {
+        el.classList.remove('is-dragging');
+        // 真拖过了：松手后短时间内吞掉浏览器补发的那一次 click，避免拖动结束误进雪屋
+        skipClickUntil = Date.now() + GAME_SWALLOW_CLICK_MS;
+        if (!cancelled) saveHutPos(el);
+        return;
+      }
+      // 没拖动 = 点击：松手立刻进雪屋，不等 click，也不再被任何吞点击逻辑拖住
+      if (!cancelled) navigateOnce();
+    }
+    el.addEventListener('pointerup', function (e) { finish(e, false); });
+    el.addEventListener('pointercancel', function (e) { finish(e, true); });
+    // 指针捕获被系统意外收走（切后台、系统手势）时复位，避免卡在按下态
+    el.addEventListener('lostpointercapture', function (e) {
+      if (drag && e.pointerId === drag.id) finish(e, true);
+    });
+
+    el.addEventListener('click', function (e) {
+      // 拖完后的那一次 click（e.detail > 0 才是指针点出来的）吞掉
+      if (skipClickUntil) {
+        var within = Date.now() < skipClickUntil;
+        skipClickUntil = 0;
+        if (within && e.detail > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
+      // 这个手势已经在 pointerup 时跳转了，click 不要再跳第二次
+      if (navigatedAt && Date.now() - navigatedAt < GAME_DEDUPE_MS) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      navigateOnce();
+    });
+  }
+
   function updateGameEntry(scene) {
     var el = document.querySelector('.game-entry');
     if (!el) {
       el = document.createElement('button');
       el.type = 'button';
       el.className = 'game-entry';
-      el.addEventListener('click', function () {
-        var sc = document.body.getAttribute('data-scene') || 'night';
-        window.location.href = './game.html?scene=' + encodeURIComponent(sc) + '&t=' + Date.now();
-      });
-      document.body.appendChild(el);
+      bindGameEntry(el);
     }
     var onTree = (view.route === 'home' || view.route === 'guest') && !!view.payload;
-    el.style.display = onTree ? '' : 'none';
-    // V1.1.5：不管什么背景，入口都是雪屋
+    var host = onTree ? document.querySelector('.scene') : null;
+    if (host) {
+      el.style.display = '';
+      if (el.parentNode !== host) host.appendChild(el);
+      placeHut(el);
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { if (el.parentNode === host) placeHut(el); });
+    } else {
+      el.style.display = 'none';
+      if (el.parentNode !== document.body) document.body.appendChild(el);
+    }
+    // V1.1.5：不管什么背景，入口都是雪屋（V1.7：已建好就不重复写 innerHTML，减少每次重渲染的开销）
     el.classList.remove('is-fireplace');
-    el.innerHTML = GAME_ENTRY_SVG + '<span>雪屋</span>';
-    el.title = '点雪屋进去玩';
-    el.setAttribute('aria-label', '雪屋');
+    if (!el.firstChild) el.innerHTML = GAME_ENTRY_SVG + '<span>雪屋</span>';
+    el.title = '点雪屋进去玩 · 按住可以拖到别处';
+    el.setAttribute('aria-label', '雪屋，点击进入游戏，按住可拖动');
   }
 
   // ===== V1.1 特效：外面（非小屋）显示极光/流星；小屋里换成彩灯/烛光；烟花常驻 =====
@@ -1613,6 +2693,7 @@
     }
     updateGameEntry(scene);
     applyV11Fx(scene);
+    syncCabinDeco(scene);
   }
 
   function openScenePanel(tree) {
@@ -1673,10 +2754,15 @@
       hatClick: true,
       style: t.treeStyle,
       color: t.treeColor,
-      garland: t.garland
+      garland: t.garland,
+      scene: t.scene,
+      snowfield: extrasOf(t).sf
     });
     if (!tmp.firstElementChild) return false;
     el.replaceWith(tmp.firstElementChild);
+    updateGameEntry();
+    syncCabinDeco((t && t.scene) || 'night');
+    mountSnowfield();
     return true;
   }
 
@@ -2557,6 +3643,12 @@
 
   function loadRoute(force) {
     var parsed = parseHash();
+    // V1.6：#/about 交给教程组件，清掉 hash 后按首页继续
+    if (parsed.route === 'about') {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      openTutorial();
+      parsed = parseHash();
+    }
     // 链接里带了主人令牌（换域名/换隧道后仍能认回自己的树）
     if (parsed.owner && parsed.treeId && String(parsed.owner).length > 8) {
       Store.rememberTree(parsed.treeId, parsed.owner);
@@ -2578,11 +3670,6 @@
     view.form.ornament = view.form.ornament || '⭐️';
     closePanel();
     updateDevPanel();
-
-    if (parsed.route === 'about') {
-      render();
-      return;
-    }
 
     if (parsed.route === 'home') {
       view.navigating = true;
@@ -2944,6 +4031,26 @@
       if (view.payload && view.payload.isOwner) openSettingsPanel(view.payload.tree);
       return;
     }
+    if (act === 'open-snowfield') {
+      if (view.payload && view.payload.isOwner) openSnowfieldPanel();
+      return;
+    }
+    if (act === 'open-hang') {
+      if (view.payload && view.payload.isOwner) openHangPanel(view.payload.tree);
+      return;
+    }
+    if (act === 'open-shop') {
+      openShopPanel();
+      return;
+    }
+    if (act === 'open-music') {
+      openMusicPanel();
+      return;
+    }
+    if (act === 'play') {
+      doPlay(actEl.getAttribute('data-kind'));
+      return;
+    }
     if (act === 'share') return openSharePanel();
     if (act === 'copy') {
       if (!view.payload) return;
@@ -2982,17 +4089,7 @@
       });
       var scene = document.querySelector('.scene .ornaments');
       if (scene && view.payload) {
-        var list = (view.payload.ornaments || []).concat([{ key: view.form.ornament }]);
-        scene.innerHTML = list
-          .slice(0, SLOTS.length)
-          .map(function (o, i) {
-            var info = Store.ornamentOf(o.key || o.ornament);
-            return (
-              '<span class="orn orn-shape-' + info.shape + '" style="left:' + SLOTS[i][0] + '%;top:' + SLOTS[i][1] + '%;animation-delay:' + (i * 0.15).toFixed(2) + 's">' +
-              '<b class="orn-ball"><span>' + info.emoji + '</span></b></span>'
-            );
-          })
-          .join('');
+        scene.innerHTML = ornamentsHtml(withPreviewOrn(view.payload.ornaments, view.form.ornament));
       }
       return;
     }
@@ -3120,23 +4217,12 @@
   });
 
   // ------------------------------------------------------------ 音乐
-  var musicBtn = document.getElementById('musicBtn');
-  var musicDisc = document.getElementById('musicDisc');
-  var musicOff = document.getElementById('musicOff');
-
+  // V1.6：背景音乐/音效开关统一收进右上角 🔊（sound-ui.js / SoundCenter）；
+  // 这里只保留歌单面板与加载提示。
   var musicWasLoading = false;
   MusicBox.onChange(function (s) {
     if (s.loading && !musicWasLoading) toast('正在加载音乐…');
     musicWasLoading = !!s.loading;
-    musicBtn.classList.toggle('on', s.playing);
-    musicBtn.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
-    musicBtn.title = s.playing ? '正在播放：' + s.track.name : '背景音乐';
-    musicOff.hidden = s.playing;
-    if (!s.supported) musicBtn.title = '这个浏览器不支持播放音频';
-  });
-
-  musicBtn.addEventListener('click', function () {
-    openMusicPanel();
   });
 
   function musicRowHtml(t, st) {
@@ -3278,12 +4364,17 @@
 
   // 浏览器要求用户先有交互：在树页上点任意位置，音乐就自动开始
   document.addEventListener('pointerdown', function (e) {
-    if (view.route === 'about') return;
     var st = MusicBox.state();
     if (st.playing || st.muted) return;
-    // 点的是音乐按钮 / 音乐面板时，交给它们自己的逻辑（否则先自动播又被"暂停"按掉）
-    if (e.target && e.target.closest && e.target.closest('#musicBtn, .panel-mask')) return;
+    // 点的是声音按钮 / 声音面板 / 弹层时，交给它们自己的逻辑（否则先自动播又被"暂停"按掉）
+    if (e.target && e.target.closest && e.target.closest('#soundBtn, .sound-panel, .panel-mask')) return;
     MusicBox.tryAutoplay();
+  });
+
+  // V1.6：雪屋位置在窗口尺寸变化时重新贴回 .scene 内
+  window.addEventListener('resize', function () {
+    var ge = document.querySelector('.game-entry');
+    if (ge && ge.parentNode && ge.parentNode.classList && ge.parentNode.classList.contains('scene')) placeHut(ge);
   });
 
   // ------------------------------------------------------------ 启动
@@ -3309,7 +4400,36 @@
   });
   fixViewportHeight();
 
+  function initSoundCenter() {
+    if (window.SoundCenter && typeof window.SoundCenter.init === 'function') {
+      try { window.SoundCenter.init(); } catch (e) {}
+    }
+  }
+
+  function initTutorialEntry() {
+    var tb = document.getElementById('tutorialBtn');
+    if (tb) {
+      tb.addEventListener('click', function (e) {
+        e.preventDefault();
+        openTutorial();
+      });
+    }
+    if (window.XmasTutorial && typeof window.XmasTutorial.maybeFirstRun === 'function') {
+      try { window.XmasTutorial.maybeFirstRun({ page: 'home' }); } catch (e) {}
+    }
+  }
+
   function boot() {
+    // V1.7：首屏稳定后低优先级预热雪屋（游戏页），点击更跟手
+    scheduleGameWarm();
+    bindGameWarmTriggers();
+    initSoundCenter();
+    initTutorialEntry();
+    updateCoinPill();
+    window.addEventListener('pageshow', updateCoinPill);
+    window.addEventListener('focus', updateCoinPill);
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xmas_v11_state') updateCoinPill(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updateCoinPill(); });
     // Netlify 免费版右下角有水印，给底部留出空间，避免挡住按钮
     try {
       if (/\.netlify\.app$/i.test(location.hostname)) {
