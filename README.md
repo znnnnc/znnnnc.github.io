@@ -219,3 +219,13 @@ python scripts/snapshot.py
 - `game.html` 顶栏徽标 `V1.8.1`。
 - 细节：难度按钮的秒数也随小狐狸的加时更新（62 / 86.8 / 117.8 秒）；雪人打扮页标题固定一行；本地 36/36 回归全过。
 - 发布：`node scripts/deploy.mjs v1.8.1` → commit `3c137d65ac494fa952a456e996ae8f8e19717f7e`（短 `3c137d6`）；自动存档 tag `v1.8.1` + `backup/v1.8.1-dist/` + zip + info。
+
+## V1.8.2（2026-12-16，正式上线 · 背包装格 + 面板可拖动 + 商店宠物全动 + 重生独立）
+
+- **背包装格**（`web/public/game.html`）：`openBagPanel` 改成按总格数渲染 `.bag-scroll > .bag-grid` 的固定格位（空格 `.bag-item.bag-empty` 带「＋ 空」）；格子超过 40 个加 `.bag-dense`（5 列），超过 64 个再加 `.bag-xl`（6 列）；`.bag-scroll{max-height:42vh;overflow-y:auto}` 内部滑动并保留滚动位置。
+- **面板拖动关闭**：`#sheet .sheet-card` 顶部新增 `.sheet-grip`（`bindSheetDrag()`）；按住 `.sheet-grip` 或 `.sheet-head`（排除 `.sheet-close`）往下拖：位移 ≥6px 且纵向为主进入拖动，`dy>96` 或（`dy>28` 且速度 >0.55 px/ms）松手 `closeSheet()`，轻点 / 小幅拖动不误关。
+- **商店 10 只宠物全动**：`game.html` CSS 为 gingerbread（gbBounce / gbArmL·R）、fox（fxProwl / fx-tail）、hedgehog（hdTotter / hd-apple）、owl（owlSway / owlFlap）、snowleopard（slProwl / sl-tail）、snowelf（seFloat / se-star）补上动画；`pets-v16.js` 的 art 里给对应部件加了 class 包裹（`.gb-arm`、`.fx-tail`、`.hd-apple`、`.owl-wings`、`.sl-tail`、`.se-star`、各 `-eyes`）。
+- **重生独立**：商店里移除重生卡片；`#sideEntries` 新增 `#rebirthEntry`（♻️ 重生）→ `showRebirth()` 面板（条件：圣诞树等级 100 / 雪屋等级 10 / 当前阶级 < 20；`#rebirthBtn` → `doRebirth()`）；`window.__xmasV14.showRebirth`。
+- **教程**：`tutorial.js` `VERSION` → 1.8.2；重生入口、背包格子、面板拖动关闭、侧栏入口说明更新。
+- **回归**：本地无头 Edge 29/29 PASS（徽标 / 5 个侧栏入口 / 拖动位移·关闭·小拖动不关·拖标题 / 商店无重生 / 10 宠动画 / 重生面板与执行 / 空背包 30 格 / 有物 5 件仍 30 格 / 卖出与滚动保持 / cap 50 五列 / cap 80 六列 / 扩容 / 0 报错）。
+- **发布**：`node scripts/deploy.mjs v1.8.2` → commit `8ae94a0778ec54b4188401d475f576fcdca898e2`（短 `8ae94a0`）；自动存档 tag `v1.8.2` + `backup/v1.8.2-dist/` + `backup/v1.8.2-dist.zip` + `backup/v1.8.2-info.txt`。
