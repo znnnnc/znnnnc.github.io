@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>圣诞树留言 · 控制台</title>
+  <meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#050d16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #050d16;
+    --card: rgba(255, 255, 255, 0.055);
+    --line: rgba(255, 255, 255, 0.1);
+    --text: #f3f7fa;
+    --text2: #a9bccd;
+    --text3: #7d93a7;
+    --gold: #f5cf8f;
+    --green: #6fe3b4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 20px 60px;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background:
+      radial-gradient(110% 55% at 50% 0%, rgba(37, 99, 145, 0.28), transparent 62%),
+      linear-gradient(180deg, #08182a 0%, #050d16 60%, #040a12 100%);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: 2px; font-weight: 600; }
+  h1 small { font-size: 12px; color: var(--text3); letter-spacing: 1px; margin-left: 8px; font-weight: 400; }
+  .actions { display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.14); }
+  button.primary { background: linear-gradient(135deg, #f7dda8, #e8b96e); color: #06231a; font-weight: 600; border: none; }
+
+  .gate { max-width: 380px; margin: 14vh auto 0; padding: 26px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .gate h2 { margin: 0 0 6px; font-size: 18px; }
+  .gate p { margin: 0 0 16px; font-size: 12.5px; color: var(--text3); line-height: 1.7; }
+  .gate input { width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.3); color: var(--text); font-size: 14px; margin-bottom: 12px; }
+  .gate .err { color: #ffb3a7; font-size: 12px; min-height: 18px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .kpi { padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .kpi .label { font-size: 11px; color: var(--text3); letter-spacing: 1px; }
+  .kpi .num { font-size: 26px; font-weight: 700; margin-top: 4px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 10.5px; color: var(--text3); margin-top: 2px; }
+
+  .panel { padding: 16px 16px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); margin-bottom: 16px; }
+
+  html { color-scheme: dark; }
+  select { color-scheme: dark; }
+  select option {
+    background-color: #0b1622;
+    color: #f3f7fa;
+  }
+  select option:checked {
+    background-color: #1d3550;
+    color: #fff7e8;
+  }
+
+  .ta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ta-grid input,
+  .ta-grid select {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #f3f7fa;
+    font-size: 13px;
+  }
+  .ta-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .ta-actions .danger {
+    background: rgba(200, 60, 70, 0.18);
+    border: 1px solid rgba(255, 120, 130, 0.45);
+    color: #ffb3b8;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+  .ta-actions .primary {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+  }
+  .muted { color: #7d93a7; font-size: 12px; }
+
+  .panel h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: 1px; color: var(--text2); font-weight: 600; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 6px; }
+  .col { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .bar.pv { background: linear-gradient(180deg, #f5cf8f, #b98a3e); }
+  .bar.uv { background: linear-gradient(180deg, #6fe3b4, #2c8f68); }
+  .axis { display: flex; gap: 6px; margin-top: 6px; }
+  .axis span { flex: 1; text-align: center; font-size: 9px; color: var(--text3); }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--text3); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  th { color: var(--text3); font-weight: 500; font-size: 11px; letter-spacing: 0.5px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 10px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--text3); }
+  .tag.on { color: var(--green); border-color: rgba(111,227,180,.4); background: rgba(111,227,180,.1); }
+  .tag.own { color: var(--gold); border-color: rgba(245,207,143,.4); }
+
+  .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+  .feed li { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text2); padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .feed li:last-child { border-bottom: none; }
+  .feed .who { color: var(--text); }
+  .feed .meta { color: var(--text3); font-size: 11px; white-space: nowrap; }
+
+  .pub { font-size: 11.5px; color: var(--text3); word-break: break-all; margin-top: 4px; }
+  .empty { color: var(--text3); font-size: 12px; padding: 10px 0; }
+
+  .feed-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .feed-filters button {
+    padding: 5px 12px; border-radius: 999px; font-size: 12px;
+    background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--text2);
+  }
+  .feed-filters button.on { background: rgba(245,207,143,.18); border-color: rgba(245,207,143,.5); color: var(--gold); }
+  .feed-note { margin-left: auto; font-size: 11px; color: var(--text3); }
+
+  .msgs { display: flex; flex-direction: column; gap: 10px; max-height: 620px; overflow-y: auto; padding-right: 4px; }
+  .msg { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+  .msg-top { display: flex; align-items: center; gap: 10px; }
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: rgba(245,207,143,.16); color: var(--gold); font-size: 14px; flex: none;
+  }
+  .msg-avatar.is-anon { background: rgba(160,180,200,.16); color: #cfe0f0; }
+  .msg-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .msg-who b { font-size: 13px; font-weight: 600; }
+  .msg-to { font-size: 11px; color: var(--text3); }
+  .msg-when { margin-left: auto; font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .msg-content { margin: 10px 0 8px; font-size: 13px; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .msg-foot { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text3); }
+  .msg-foot .orn { font-size: 15px; }
+  .msg-image { display: block; margin-top: 10px; max-width: 220px; }
+  .msg-image img { width: 100%; border-radius: 10px; display: block; border: 1px solid rgba(255,255,255,.08); }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,.9);
+    display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+  }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+  .hint { font-size: 11.5px; color: var(--text3); line-height: 1.7; margin: 0 0 10px; }
+  .notify-row { display: flex; gap: 8px; }
+  .notify-row select {
+    height: 38px; padding: 0 8px; border-radius: 10px; font-size: 12px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.28); color: var(--text);
+  }
+  .notify-row input {
+    flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.28); color: var(--text); font-size: 12.5px;
+  }
+  .notify-help {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    font-size: 11.5px; line-height: 1.85; color: var(--text2);
+  }
+  .notify-help .muted { color: var(--text3); }
+
+  .notify-row #notifyTo { max-width: 240px; }
+
+  .notify-row button {
+    padding: 0 14px; border-radius: 10px; font-size: 12.5px;
+    background: rgba(245,207,143,.16); border: 1px solid rgba(245,207,143,.4); color: var(--gold);
+    white-space: nowrap;
+  }
+
+  .snap-list { display: flex; flex-direction: column; gap: 6px; }
+  .snap-row {
+    display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text2);
+    padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+  }
+  .snap-id { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .snap-when { white-space: nowrap; }
+  .snap-count { color: var(--text3); }
+  .snap-reason { color: var(--text3); margin-left: auto; }
+  .snap-row button {
+    padding: 4px 10px; border-radius: 8px; font-size: 11px;
+    background: rgba(245,207,143,.14); border: 1px solid rgba(245,207,143,.35); color: var(--gold);
+  }
+  .lightbox button {
+    position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 16px;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 560px) {
+    h1 { font-size: 18px; }
+    .kpi .num { font-size: 22px; }
+    .chart { height: 120px; }
+    th:nth-child(3), td:nth-child(3) { display: none; }
+  }
+
+  /* ============ 手机优化 ============ */
+  @media (max-width: 560px) {
+    body { padding: 16px 12px 40px; }
+    header { gap: 8px; margin-bottom: 14px; }
+    h1 { font-size: 17px; }
+    .actions { flex-wrap: wrap; gap: 6px; }
+    .actions button { padding: 7px 10px; font-size: 12px; }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .kpi { padding: 10px 12px; }
+    .kpi .num { font-size: 20px; }
+    .panel { padding: 12px; border-radius: 14px; margin-bottom: 12px; content-visibility: auto; contain-intrinsic-size: 300px; }
+    .ta-grid { grid-template-columns: 1fr; }
+    table { font-size: 12px; }
+    th, td { padding: 7px 4px; }
+    .chart { height: 110px; }
+    .msgs { max-height: 60vh; }
+    .msg { padding: 10px; }
+  }
+
+  /* 小屏 / 平板补充适配 */
+  @media (max-width: 380px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi .num { font-size: 18px; }
+    .panel { padding: 10px; }
+    h1 { font-size: 16px; }
+    th, td { padding: 6px 3px; }
+    .msg-image { max-width: 100%; }
+  }
+  @media (min-width: 561px) and (max-width: 900px) {
+    body { padding: 20px 16px 48px; }
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+  }
+  img { max-width: 100%; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🎄 圣诞树留言 <small>控制台</small></h1>
+      <div class="actions">
+        <button id="exportBtn" class="hidden">导出备份</button>
+        <button id="importBtn" class="hidden">导入备份</button>
+        <button id="snapshotBtn" class="hidden">立即快照</button>
+        <button id="refreshBtn" class="hidden">刷新</button>
+        <button id="logoutBtn" class="hidden">退出</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <div id="gate" class="gate">
+      <h2>需要口令</h2>
+      <p>这个页面是私人的，没有口令进不去。</p>
+      <input id="keyInput" type="password" placeholder="管理口令" autocomplete="off">
+      <div class="err" id="gateErr"></div>
+      <button class="primary" id="loginBtn" style="width:100%;height:42px">进入控制台</button>
+    </div>
+
+    <div id="dash" class="hidden">
+      <div class="kpis" id="kpis"></div>
+
+      <div class="panel">
+        <h3>最近 14 天</h3>
+        <div class="chart" id="chart"></div>
+        <div class="axis" id="axis"></div>
+        <div class="legend">
+          <span><i style="background:#f5cf8f"></i>浏览量</span>
+          <span><i style="background:#6fe3b4"></i>访客数</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>树列表</h3>
+        <div class="feed-filters" id="treeSortTabs">
+          <button class="on" data-tree-sort="hot" type="button">留言最多</button>
+          <button data-tree-sort="new" type="button">最近建的</button>
+          <button data-tree-sort="old" type="button">最远建的</button>
+        </div>
+        <table>
+          <thead><tr><th>树</th><th>主人</th><th>留言</th><th>状态</th></tr></thead>
+          <tbody id="treesBody"></tbody>
+        </table>
+        <p class="hint" id="treeSortNote"></p>
+      </div>
+
+      <div class="panel">
+        <h3>树管理 · 改任何一棵树的装修，或删掉它</h3>
+        <p class="hint">改完对所有人生效；删除会连这棵树的留言和图片一起删。</p>
+        <select id="taTree" style="width:100%;height:40px;margin-bottom:10px"></select>
+        <div class="ta-grid">
+          <input id="taOwner" placeholder="主人名字" maxlength="12">
+          <input id="taName" placeholder="树的名字" maxlength="16">
+          <select id="taHat"></select>
+          <select id="taScene"></select>
+          <select id="taStyle"></select>
+          <select id="taColor"></select>
+          <select id="taGarland"></select>
+        </div>
+        <div class="ta-actions">
+          <button class="primary" id="taSave" type="button">保存修改</button>
+          <button class="danger" id="taDelete" type="button">删除这棵树</button>
+          <span id="taMsg" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>👑 管理员码（游戏里雪王币无限）</h3>
+        <p class="hint">在这里给人发管理员码。把码发给对方，让对方在雪堆商店最下面点「👑 管理员登录」输入即可。</p>
+        <div class="ta-actions">
+          <input id="adminName" placeholder="备注名字（比如 小明）" maxlength="12" style="height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa">
+          <button class="primary" id="adminAddBtn" type="button">发一个管理员码</button>
+        </div>
+        <div id="adminAdmins" class="muted" style="margin-top:8px"></div>
+      </div>
+
+      <div class="panel">
+        <h3>调试工具 · 接口调试</h3>
+        <p class="hint">选一个管理接口，填参数（JSON），点发送。返回显示在下面（最多 4000 字）。</p>
+        <div class="ta-actions">
+          <select id="dbgPath" style="height:38px;border-radius:10px;padding:0 10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa">
+            <option value="admin">admin · 数据总览</option>
+            <option value="admin_trees">admin_trees · 所有树</option>
+            <option value="snapshots">snapshots · 快照列表</option>
+            <option value="snapshot">snapshot · 立刻打快照</option>
+            <option value="export">export · 导出全部数据</option>
+            <option value="get_settings">get_settings · 通知设置</option>
+            <option value="admin_update_tree">admin_update_tree · 改树装饰</option>
+          </select>
+          <button class="primary" id="dbgSend" type="button">发送</button>
+          <button id="dbgFill" type="button">填示例</button>
+        </div>
+        <textarea id="dbgBody" spellcheck="false" style="width:100%;box-sizing:border-box;min-height:64px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#f3f7fa;font-size:12px">{"treeId":""}</textarea>
+        <pre id="dbgOut" class="muted" style="margin-top:8px;white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto"></pre>
+      </div>
+
+      <div class="panel">
+        <h3>所有留言 · 含文字和图片</h3>
+        <div class="feed-filters" id="feedFilters">
+          <button class="on" data-filter="all" type="button">全部</button>
+          <button data-filter="public" type="button">公开</button>
+          <button data-filter="owner" type="button">仅主人可见</button>
+          <button data-filter="anon" type="button">匿名</button>
+          <span class="feed-note" id="feedNote"></span>
+        </div>
+        <div class="msgs" id="msgList"></div>
+      </div>
+
+      <div class="panel" style="display:none">
+        <h3>消息通知 · 有人留言时手机提醒你</h3>
+        <p class="hint">三种都不需要实名、不需要付费。iPhone 推荐 <b>Bark</b>；安卓用 <b>PushDeer</b>；不想装 App 用 <b>Server 酱</b>（微信收，免费 5 条/天）。</p>
+        <div class="notify-row">
+          <select id="notifyProvider">
+            <option value="pushdeer">PushDeer（安卓/iPhone · 免费）</option>
+            <option value="bark">Bark（iPhone · 免费）</option>
+            <option value="sct">Server 酱（微信 · 5 条/天）</option>
+            <option value="email">邮件（Resend · 免费注册）</option>
+          </select>
+          <input id="notifyKey" type="text" placeholder="粘贴设备 key" autocomplete="off">
+          <input id="notifyTo" type="text" placeholder="收件邮箱，例如 xxx@qq.com" autocomplete="off" style="display:none">
+          <button id="notifySave" type="button">保存</button>
+          <button id="notifyTest" type="button">发一条测试</button>
+        </div>
+        <p class="hint" id="notifyState"></p>
+        <div class="notify-help" id="notifyHelp"></div>
+      </div>
+
+      <div class="panel">
+        <h3>数据库快照 · 每天自动备份，最多留 60 份</h3>
+        <div id="snapList" class="snap-list"><p class="empty">加载中…</p></div>
+      </div>
+
+      <div class="panel">
+        <h3>当前公网地址</h3>
+        <div class="pub" id="pub">—</div>
+      </div>
+    </div>
+  </div>
+
+<script src="./js/cloud-config.js"></script>
+<script>
+(function () {
+  var CLOUD = window.CLOUD || {};
+  var CLOUD_URL = String(CLOUD.supabaseUrl || '').replace(/\/+$/, '');
+  var CLOUD_KEY = String(CLOUD.supabaseAnonKey || '');
+  var feedData = [];
+  var feedFilter = 'all';
+  var ORN = {
+    star: '⭐️', bell: '🔔', gift: '🎁', snow: '❄️', candy: '🍬', candle: '🕯',
+    bubble: '🫧', orange: '🍊', sock: '🧦', bauble: '🔮', ribbon: '🎀',
+    bear: '🧸', lolli: '🍭', wreath: '🎄'
+  };
+
+  var KEY = 'xmas_admin_key';
+  var state = { key: sessionStorage.getItem(KEY) || '', timer: null };
+
+  // 支持 ?key=xxx 直接登录（桌面快捷方式用）
+  try {
+    var params = new URLSearchParams(location.search);
+    var urlKey = params.get('key');
+    if (urlKey) {
+      state.key = urlKey.trim();
+      sessionStorage.setItem(KEY, state.key);
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch (e) {
+    /* ignore */
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function callApi(path, body) {
+    var url = '/api/' + path;
+    var init = {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': state.key },
+      body: JSON.stringify(body || {})
+    };
+    if (CLOUD_URL) {
+      url = CLOUD_URL + '/functions/v1/tree';
+      init.headers = {
+        'Content-Type': 'application/json',
+        apikey: CLOUD_KEY,
+        Authorization: 'Bearer ' + CLOUD_KEY,
+        'x-admin-key': state.key
+      };
+      init.body = JSON.stringify({ path: path, method: 'POST', body: body || {} });
+    }
+    return fetch(url, init).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok || data.ok === false) {
+          var e = new Error(data.msg || ('HTTP ' + res.status));
+          e.code = res.status;
+          throw e;
+        }
+        return data;
+      });
+    });
+  }
+
+  function api() {
+    return callApi('admin');
+  }
+
+  function fmt(n) {
+    return (n || 0).toLocaleString('zh-CN');
+  }
+
+  function timeAgo(ts) {
+    var d = Date.now() - ts;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    return Math.floor(d / 86400000) + ' 天前';
+  }
+
+  var treeSortMode = 'hot';
+  var lastAdminData = null;
+
+  function renderTreeTable() {
+    var data = lastAdminData;
+    if (!data) return;
+    var list = [];
+    if (treeSortMode === 'hot') {
+      list = (data.topTrees || []).map(function (t2) {
+        return { treeName: t2.treeName, ownerName: t2.ownerName, messages: t2.messages, createdAt: t2.createdAt, revealed: t2.revealed };
+      });
+    } else {
+      list = taTrees.slice().sort(function (a, b) {
+        return treeSortMode === 'new' ? Number(b.created_at) - Number(a.created_at) : Number(a.created_at) - Number(b.created_at);
+      }).slice(0, 20).map(function (t) {
+        return { treeName: t.tree_name, ownerName: t.owner_name, messages: t.message_count || 0, createdAt: t.created_at, revealed: Number(t.reveal_at || 0) <= Date.now() };
+      });
+    }
+    if (!list.length) {
+      $('treesBody').innerHTML = '<tr><td colspan="4" class="empty">还没有树</td></tr>';
+    } else {
+      $('treesBody').innerHTML = list.map(function (t2) {
+        return '<tr><td>' + esc(t2.treeName) + '<br><span class="muted" style="font-size:10px" title="创建时间">' + fmtTime(t2.createdAt) + ' 建</span></td><td>' + esc(t2.ownerName) + '</td>' +
+          '<td class="num">' + fmt(t2.messages) + '</td>' +
+          '<td><span class="tag ' + (t2.revealed ? 'on' : '') + '">' + (t2.revealed ? '已开启' : '等待中') + '</span></td></tr>';
+      }).join('');
+    }
+    var note = $('treeSortNote');
+    if (note) {
+      note.textContent = treeSortMode === 'hot'
+        ? '按留言数从多到少（前 10 棵）'
+        : treeSortMode === 'new'
+          ? '按创建时间：最近建的在前'
+          : '按创建时间：最早建的在前';
+    }
+  }
+
+  function render(data) {
+    var t = data.totals;
+    var td = data.today;
+    $('kpis').innerHTML = [
+      ['累计访客', fmt(t.visitors), '按设备去重'],
+      ['今日访客', fmt(td.uv), '浏览量 ' + fmt(td.pv)],
+      ['种下的树', fmt(t.trees), '今天 +' + fmt(td.trees)],
+      ['收到留言', fmt(t.messages), '今天 +' + fmt(td.messages)],
+      ['配图', fmt(t.images), '张'],
+      ['有记录的天数', fmt(t.days), '天']
+    ].map(function (k) {
+      return '<div class="kpi"><div class="label">' + k[0] + '</div><div class="num">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>';
+    }).join('');
+
+    var max = 1;
+    data.days.forEach(function (d) { max = Math.max(max, d.pv, d.uv); });
+    $('chart').innerHTML = data.days.map(function (d) {
+      var pv = Math.round((d.pv / max) * 100);
+      var uv = Math.round((d.uv / max) * 100);
+      return '<div class="col" title="' + d.date + ' 浏览 ' + d.pv + ' / 访客 ' + d.uv + '">' +
+        '<div class="bar pv" style="height:' + Math.max(2, pv) + '%"></div>' +
+        '<div class="bar uv" style="height:' + Math.max(2, uv) + '%"></div>' +
+        '</div>';
+    }).join('');
+    $('axis').innerHTML = data.days.map(function (d) {
+      return '<span>' + d.date.slice(5) + '</span>';
+    }).join('');
+
+    lastAdminData = data;
+    renderTreeTable();
+
+    feedData = data.lastMessages || [];
+    renderFeed();
+
+    $('pub').textContent = data.publicUrl || location.origin;
+
+    callApi('get_settings')
+      .then(function (d) {
+        var n = (d && d.notify) || {};
+        if (n.provider) $('notifyProvider').value = n.provider;
+        if (n.to) $('notifyTo').value = n.to;
+        syncNotifyHint();
+        $('notifyState').textContent = n.configured ? '已配置（尾号 ' + n.tail + '）' : '还没配置，配好才会收到提醒';
+      })
+      .catch(function () {
+        $('notifyState').textContent = '通知设置读取失败';
+      });
+
+    callApi('snapshots')
+      .then(function (d) {
+        var list = d.snapshots || [];
+        if (!list.length) {
+          $('snapList').innerHTML = '<p class="empty">还没有快照</p>';
+          return;
+        }
+        $('snapList').innerHTML = list.map(function (s) {
+          var t = new Date(Number(s.created_at));
+          var when = t.toLocaleString('zh-CN');
+          return '<div class="snap-row">' +
+            '<span class="snap-id">#' + s.id + '</span>' +
+            '<span class="snap-when">' + when + '</span>' +
+            '<span class="snap-count">' + s.tree_count + ' 树 / ' + s.message_count + ' 留言</span>' +
+            '<span class="snap-reason">' + esc(s.reason || '') + '</span>' +
+            '<button type="button" data-restore="' + s.id + '">恢复</button>' +
+            '</div>';
+        }).join('');
+      })
+      .catch(function () {
+        $('snapList').innerHTML = '<p class="empty">快照列表加载失败</p>';
+      });
+  }
+
+  function renderFeed() {
+    var list = feedData.filter(function (m) {
+      if (feedFilter === 'public') return m.visibility !== 'owner';
+      if (feedFilter === 'owner') return m.visibility === 'owner';
+      if (feedFilter === 'anon') return !!m.anonymous;
+      return true;
+    });
+    $('feedNote').textContent = list.length + ' / ' + feedData.length + ' 条';
+
+    if (!list.length) {
+      $('msgList').innerHTML = '<p class="empty">这一栏还没有留言</p>';
+      return;
+    }
+
+    $('msgList').innerHTML = list
+      .map(function (m) {
+        var who = m.nickname || '匿名朋友';
+        var av = m.anonymous ? '🎭' : String(who || '?').slice(0, 1);
+        var badges = '';
+        if (m.visibility === 'owner') badges += '<span class="tag own">仅主人可见</span>';
+        if (m.anonymous) badges += '<span class="tag">匿名 · 树上不显示</span>';
+        var img = m.image
+          ? '<a class="msg-image" href="javascript:void(0)" data-img="' + esc(m.image) + '">' +
+            '<img src="' + esc(m.image) + '" alt="配图" loading="lazy"></a>'
+          : '';
+        return (
+          '<article class="msg">' +
+          '<div class="msg-top">' +
+          '<span class="msg-avatar' + (m.anonymous ? ' is-anon' : '') + '">' + av + '</span>' +
+          '<div class="msg-who"><b>' + esc(who) + '</b>' +
+          '<span class="msg-to">→ ' + esc(m.owner || '—') + (m.treeName ? ' 的「' + esc(m.treeName) + '」' : '') + '</span></div>' +
+          '<span class="msg-when">' + timeAgo(m.at) + '</span>' +
+          '</div>' +
+          '<p class="msg-content">' + esc(m.content || '（没有文字）') + '</p>' +
+          '<div class="msg-foot">' +
+          '<span class="orn">' + (ORN[m.ornament] || '🎁') + '</span>' +
+          '<span class="meta">' + (m.chars || 0) + ' 字</span>' + badges +
+          '</div>' +
+          img +
+          '</article>'
+        );
+      })
+      .join('');
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    var d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '—';
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var HAT_LIST = [
+    ['classic', '经典红帽'], ['mint', '薄荷小帽'], ['berry', '莓果小帽'], ['gold', '金色王冠'],
+    ['star', '顶一颗星星'], ['halo', '天使光环'], ['flake', '雪花顶'], ['spire', '金色尖顶'],
+    ['bow', '蝴蝶结'], ['none', '什么都不戴']
+  ];
+  var SCENE_LIST = [
+    ['night', '星夜雪松'], ['cabin', '温馨小屋'], ['snow', '雪原'],
+    ['aurora', '极光雪原'], ['village', '圣诞小镇']
+  ];
+  var STYLE_LIST = [['normal', '标准'], ['slim', '苗条'], ['full', '丰满']];
+  var COLOR_LIST = [['pine', '松绿'], ['forest', '墨绿'], ['ice', '冰蓝'], ['silver', '雪松']];
+  var GARLAND_LIST = [['gold', '金色彩带'], ['lights', '暖色彩灯'], ['candy', '糖果串'], ['snow', '雪花串'], ['none', '不挂彩带']];
+
+  var taTrees = [];
+
+  function fillSelect(id, list) {
+    var el = $(id);
+    if (!el) return;
+    el.innerHTML = list.map(function (it) {
+      return '<option value="' + it[0] + '">' + it[1] + '</option>';
+    }).join('');
+  }
+
+  function fillTreeAdminForm() {
+    var sel = $('taTree');
+    if (!sel) return;
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    $('taOwner').value = t.owner_name || '';
+    $('taName').value = t.tree_name || '';
+    $('taHat').value = t.hat || 'classic';
+    $('taScene').value = t.scene || 'night';
+    $('taStyle').value = t.tree_style || 'normal';
+    $('taColor').value = t.tree_color || 'pine';
+    $('taGarland').value = t.garland || 'gold';
+  }
+
+  function loadTreeAdmin() {
+    return callApi('admin_trees').then(function (res) {
+      taTrees = res.trees || [];
+      var sel = $('taTree');
+      sel.innerHTML = taTrees.map(function (t, i) {
+        return '<option value="' + i + '">' + esc(t.owner_name || '—') + ' · ' + esc(t.tree_name || '') +
+          ' · ' + (t.message_count || 0) + ' 条 · ' + fmtTime(t.created_at) + ' 建</option>';
+      }).join('') || '<option value="">还没有树</option>';
+      fillTreeAdminForm();
+      try { renderTreeTable(); } catch (e) { /* ignore */ }
+    }).catch(function () {
+      $('taMsg').textContent = '树列表加载失败';
+    });
+  }
+
+  function saveTreeAdmin() {
+    var sel = $('taTree');
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    var payload = {
+      treeId: t.id,
+      ownerName: $('taOwner').value,
+      treeName: $('taName').value,
+      hat: $('taHat').value,
+      scene: $('taScene').value,
+      treeStyle: $('taStyle').value,
+      treeColor: $('taColor').value,
+      garland: $('taGarland').value
+    };
+    $('taMsg').textContent = '保存中…';
+    callApi('admin_update_tree', payload).then(function () {
+      $('taMsg').textContent = '改好了';
+      loadTreeAdmin();
+      load();
+    }).catch(function (e) {
+      $('taMsg').textContent = '失败：' + (e.message || '');
+    });
+  }
+
+  function deleteTreeAdmin() {
+    var sel = $('taTree');
+    var t = taTrees[Number(sel.value) || 0];
+    if (!t) return;
+    var typed = window.prompt('确定删掉「' + (t.tree_name || '这棵树') + '」？\n会连留言和图片一起删，输「删除」确认');
+    if (typed !== '删除') return;
+    $('taMsg').textContent = '删除中…';
+    callApi('admin_delete_tree', { treeId: t.id, confirm: '删除' }).then(function (res) {
+      $('taMsg').textContent = '已删除（含 ' + ((res && res.images) || 0) + ' 张图）';
+      loadTreeAdmin();
+      load();
+    }).catch(function (e) {
+      $('taMsg').textContent = '失败：' + (e.message || '');
+    });
+  }
+
+  function initTreeAdmin() {
+    fillSelect('taHat', HAT_LIST);
+    fillSelect('taScene', SCENE_LIST);
+    fillSelect('taStyle', STYLE_LIST);
+    fillSelect('taColor', COLOR_LIST);
+    fillSelect('taGarland', GARLAND_LIST);
+    $('taTree').addEventListener('change', fillTreeAdminForm);
+    $('taSave').addEventListener('click', saveTreeAdmin);
+    $('taDelete').addEventListener('click', deleteTreeAdmin);
+  }
+
+  function load() {
+    return api()
+      .then(function (data) {
+        sessionStorage.setItem(KEY, state.key);
+        $('gate').classList.add('hidden');
+        $('dash').classList.remove('hidden');
+        $('refreshBtn').classList.remove('hidden');
+        $('logoutBtn').classList.remove('hidden');
+        $('exportBtn').classList.remove('hidden');
+        $('importBtn').classList.remove('hidden');
+        $('snapshotBtn').classList.remove('hidden');
+        render(data);
+      if (!loadTreeAdmin._inited) {
+        loadTreeAdmin._inited = true;
+        initTreeAdmin();
+        loadTreeAdmin();
+      }
+        if (!state.timer) state.timer = setInterval(function () { load(false); }, 30000);
+      })
+      .catch(function (err) {
+        if (err.code === 401) {
+          sessionStorage.removeItem(KEY);
+          state.key = '';
+          $('gate').classList.remove('hidden');
+          $('dash').classList.add('hidden');
+          $('refreshBtn').classList.add('hidden');
+          $('logoutBtn').classList.add('hidden');
+          $('exportBtn').classList.add('hidden');
+          $('importBtn').classList.add('hidden');
+          $('snapshotBtn').classList.add('hidden');
+          if (showGate) $('gateErr').textContent = '口令不对，再试一次';
+          if (state.timer) { clearInterval(state.timer); state.timer = null; }
+        } else {
+          $('gateErr').textContent = err.message || '加载失败';
+        }
+      });
+  }
+
+  $('feedFilters').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    feedFilter = btn.getAttribute('data-filter');
+    Array.prototype.forEach.call($('feedFilters').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b === btn);
+    });
+    renderFeed();
+  });
+
+  document.addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-restore]');
+    if (rb) {
+      var id = rb.getAttribute('data-restore');
+      if (!confirm('恢复到快照 #' + id + '？会把快照里的树和留言补回来/覆盖同 ID 的记录，现有数据不会被删。')) return;
+      callApi('restore_snap', { id: Number(id) })
+        .then(function (r) {
+          alert('恢复完成：树 ' + r.trees + ' 条，留言 ' + r.messages + ' 条');
+          load(false);
+        })
+        .catch(function (err) { alert('恢复失败：' + err.message); });
+      return;
+    }
+    var link = e.target.closest('[data-img]');
+    if (!link) return;
+    var url = link.getAttribute('data-img');
+    var box = document.createElement('div');
+    box.className = 'lightbox';
+    box.innerHTML = '<img src="' + esc(url) + '" alt="大图"><button type="button" aria-label="关闭">✕</button>';
+    box.addEventListener('click', function () {
+      box.remove();
+    });
+    document.body.appendChild(box);
+  });
+
+  $('loginBtn').addEventListener('click', function () {
+    var v = $('keyInput').value.trim();
+    if (!v) { $('gateErr').textContent = '先输入口令'; return; }
+    state.key = v;
+    $('gateErr').textContent = '';
+    load(true);
+  });
+  $('keyInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('loginBtn').click();
+  });
+  var NOTIFY_HELP = {
+    pushdeer:
+      '<b>PushDeer 怎么拿 key</b><br>' +
+      '1. 手机装 PushDeer（iPhone：App Store 搜 PushDeer；安卓：pushdeer.com 或 GitHub 下载 APK）<br>' +
+      '2. 打开 App，首页就能看到一串 <b>PushKey</b>（长得像 pD… 或一长串字母数字），点一下复制<br>' +
+      '3. 粘贴到上面的输入框 → 点「保存」→ 点「发一条测试」<br>' +
+      '4. 手机通知栏收到「🎄 圣诞树通知测试」就成功了（没收到就去系统设置里给 PushDeer 开通知权限）<br>' +
+      '<span class="muted">官方服务器：api2.pushdeer.com（我们用的就是这个）。如果你是自己搭的 PushDeer，告诉我地址，我改一下。</span>',
+    bark:
+      '<b>Bark 怎么拿 key</b><br>' +
+      '1. App Store 装 Bark（免费）<br>' +
+      '2. 打开 App，首页地址形如 https://api.day.app/AbCdEf1234/ ，复制中间那段<br>' +
+      '3. 粘贴 → 保存 → 发测试',
+    sct:
+      '<b>Server 酱怎么拿 key</b><br>' +
+      '1. 打开 sct.ftqq.com，微信扫码登录<br>' +
+      '2. 复制 SendKey（SCT 开头）<br>' +
+      '3. 粘贴 → 保存 → 发测试（免费 5 条/天）',
+    email:
+      '<b>邮件怎么配（不用实名）</b><br>' +
+      '1. 打开 <b>resend.com</b>，用邮箱注册（免费）<br>' +
+      '2. 左侧 <b>API Keys</b> → Create API Key → 复制 <b>re_</b> 开头的 key<br>' +
+      '3. 上面粘贴 key，收件邮箱填你的 QQ / 163 邮箱<br>' +
+      '4. 保存 → 发测试 → 去邮箱收信<br>' +
+      '<span class="muted">想微信提醒：QQ 邮箱里打开「微信提醒」，邮件到就会推微信。</span>'
+  };
+
+  function syncNotifyHint() {
+    var p = $('notifyProvider').value;
+    var map = {
+      bark: '粘贴 Bark App 里的设备 key（一长串字母）',
+      pushdeer: '粘贴 PushDeer 的 PushKey',
+      sct: '粘贴 Server 酱的 SendKey（SCT 开头）'
+    };
+    $('notifyKey').placeholder = map[p] || '粘贴 key';
+    $('notifyTo').style.display = p === 'email' ? '' : 'none';
+    $('notifyHelp').innerHTML = NOTIFY_HELP[p] || '';
+  }
+
+  $('notifyProvider').addEventListener('change', syncNotifyHint);
+
+  $('notifySave').addEventListener('click', function () {
+    var v = $('notifyKey').value.trim();
+    if (!v) return alert('先粘贴 SendKey');
+    callApi('set_notify', { key: v, provider: $('notifyProvider').value, to: $('notifyTo').value })
+      .then(function () { alert('保存好了，点「发一条测试」看看手机有没有收到'); load(false); })
+      .catch(function (err) { alert('保存失败：' + err.message); });
+  });
+
+  $('notifyTest').addEventListener('click', function () {
+    callApi('test_notify')
+      .then(function (r) {
+        alert(r.status === 200 ? '已发出，去微信看看' : '发送返回 ' + r.status + '，检查 SendKey 是否有效');
+      })
+      .catch(function (err) { alert('发送失败：' + err.message); });
+  });
+
+  $('exportBtn').addEventListener('click', function () {
+    callApi('export')
+      .then(function (data) {
+        var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        var d = new Date();
+        var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') +
+          '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+        a.download = '圣诞树-备份-' + stamp + '.json';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        window.__lastBackup = data;
+      })
+      .catch(function (err) { alert('导出失败：' + err.message); });
+  });
+
+  $('snapshotBtn').addEventListener('click', function () {
+    callApi('snapshot')
+      .then(function (d) { alert('已在数据库里创建快照 #' + d.snapshotId + '（自动保留最近 60 份）'); })
+      .catch(function (err) { alert('快照失败：' + err.message); });
+  });
+
+  $('importBtn').addEventListener('click', function () {
+    $('importFile').click();
+  });
+
+  $('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try {
+        data = JSON.parse(reader.result);
+      } catch (e) {
+        return alert('这个文件不是备份 JSON');
+      }
+      if (!confirm('要把这份备份合并进来吗？同 ID 的数据会被覆盖，新增的会补上。')) return;
+      callApi('import', { trees: data.trees || [], messages: data.messages || [] })
+        .then(function (r) {
+          alert('导入完成：树 ' + r.trees + ' 条，留言 ' + r.messages + ' 条');
+          load(false);
+        })
+        .catch(function (err) { alert('导入失败：' + err.message); });
+    };
+    reader.readAsText(f);
+    this.value = '';
+  });
+
+  // ---- 调试工具：直接调管理接口 ----
+  (function initDebug() {
+    var send = $('dbgSend');
+    if (!send) return;
+    var examples = {
+      admin: '{}',
+      admin_trees: '{}',
+      snapshots: '{}',
+      snapshot: '{}',
+      export: '{}',
+      get_settings: '{}',
+      admin_update_tree: '{"treeId":"在这里填树id","hat":"star"}'
+    };
+    $('dbgFill').addEventListener('click', function () {
+      $('dbgBody').value = examples[$('dbgPath').value] || '{}';
+    });
+    send.addEventListener('click', function () {
+      var path = $('dbgPath').value;
+      var body;
+      try {
+        body = JSON.parse($('dbgBody').value || '{}');
+      } catch (e) {
+        $('dbgOut').textContent = 'JSON 格式不对：' + e.message;
+        return;
+      }
+      $('dbgOut').textContent = '发送中…';
+      callApi(path, body)
+        .then(function (res) {
+          $('dbgOut').textContent = JSON.stringify(res, null, 2).slice(0, 4000);
+        })
+        .catch(function (err) {
+          $('dbgOut').textContent = '出错：' + err.message;
+        });
+    });
+  })();
+
+  (function () {
+    var tabs = $('treeSortTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tree-sort]');
+      if (!b) return;
+      treeSortMode = b.getAttribute('data-tree-sort');
+      Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      renderTreeTable();
+    });
+  })();
+
+  // ---- 管理员码管理 ----
+  function loadAdmins() {
+    callApi('admin_admins', {})
+      .then(function (r) {
+        var box = $('adminAdmins'); if (!box) return;
+        var list = r.admins || [];
+        if (!list.length) { box.innerHTML = '<span class="muted">还没有管理员。</span>'; return; }
+        box.innerHTML = list.map(function (a2) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+            '<span>' + esc(a2.name) + ' · <code>' + esc(a2.code) + '</code></span>' +
+            '<button class="danger" data-admin-del="' + esc(a2.code) + '" type="button">删除</button></div>';
+        }).join('');
+        box.querySelectorAll('[data-admin-del]').forEach(function (b) {
+          b.onclick = function () { callApi('admin_admins', { action: 'remove', code: b.getAttribute('data-admin-del') }).then(function () { loadAdmins(); }); };
+        });
+      })
+      .catch(function (e) { var box = $('adminAdmins'); if (box) box.textContent = '加载失败：' + e.message; });
+  }
+  if ($('adminAddBtn')) {
+    $('adminAddBtn').addEventListener('click', function () {
+      var nm = ($('adminName').value || '').trim() || '管理员';
+      callApi('admin_admins', { action: 'add', name: nm }).then(function () { $('adminName').value = ''; loadAdmins(); })
+        .catch(function (e) { alert('失败：' + e.message); });
+    });
+    loadAdmins();
+  }
+
+  $('refreshBtn').addEventListener('click', function () { load(false); });
+  $('logoutBtn').addEventListener('click', function () {
+    sessionStorage.removeItem(KEY);
+    state.key = '';
+    location.reload();
+  });
+
+  if (state.key) load(true);
+})();
+</script>
+</body>
+</html>
