@@ -256,3 +256,12 @@ python scripts/snapshot.py
 - `doPlay()` 的 `playBusy` 冷却提示：`雪球还没落地，慢一点～` → `别急，上一份心意还在路上～`。
 - `game.html` 顶栏 `.ver` → `V1.8.5`（`tutorial.js` VERSION 未变 1.8.4，教程文案未改）。
 - 发布：`node scripts/deploy.mjs v1.8.5` → commit d07a00b；tag v1.8.5 + backup。
+
+
+## V1.8.6（2026-12-16，每棵树加「最后上线时间」）
+
+- 数据库 `trees.last_seen_at bigint not null default 0`（快照 #27）；现有 18 棵树回填：`visits` 里带 `?owner=` 的最后一次主人访问时间，否则创建时间。
+- 云函数 `tree` v43：`touchOwnerSeen(tree, now)`（60 秒节流），`tree` 与 `state` 路由在 owner token 匹配时调用；`publicTree` 新增 `lastSeenAt`；`admin_trees` / `admin` topTrees 带 `last_seen_at` / `lastSeenAt`。
+- 主站：`app.js` `lastSeenLine(tree)` → `.hero-seen`「🕒 最后上线：…」（主人页 / 访客页都显示，title 为精确时间）；3 秒轮询里同步这行字；`app.css` `.hero-seen`。
+- 控制台 `admin.html`：树列表每棵树一行「🕒 最后上线 …」，树管理下拉同样带「· 最后上线 …」。
+- 发布：`node scripts/deploy.mjs v1.8.6` → commit b7a3cb7；tag v1.8.6 + backup。
