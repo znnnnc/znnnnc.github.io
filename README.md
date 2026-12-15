@@ -229,3 +229,12 @@ python scripts/snapshot.py
 - **教程**：`tutorial.js` `VERSION` → 1.8.2；重生入口、背包格子、面板拖动关闭、侧栏入口说明更新。
 - **回归**：本地无头 Edge 29/29 PASS（徽标 / 5 个侧栏入口 / 拖动位移·关闭·小拖动不关·拖标题 / 商店无重生 / 10 宠动画 / 重生面板与执行 / 空背包 30 格 / 有物 5 件仍 30 格 / 卖出与滚动保持 / cap 50 五列 / cap 80 六列 / 扩容 / 0 报错）。
 - **发布**：`node scripts/deploy.mjs v1.8.2` → commit `8ae94a0778ec54b4188401d475f576fcdca898e2`（短 `8ae94a0`）；自动存档 tag `v1.8.2` + `backup/v1.8.2-dist/` + `backup/v1.8.2-dist.zip` + `backup/v1.8.2-info.txt`。
+
+## V1.8.3（2026-12-16，正式上线 · 雪人换装新界面 + 入口可拖动 + 震动反馈）
+
+- **雪人 DIY 新布局**（`web/public/game.html` `sdRender()`，原「V1.6 DIY 增强」的 14 类不变）：`.sd-body`（`height: min(30vh, 250px)`）左栏 `.sd-tabs`（竖排 14 类，可滚），右栏 `.sd-opts`（3 列 grid，可滚）里每项是 `.sd-opt > canvas.sd-thumb + span.sd-opt-nm`；`sdThumbs()` 用临时 360×480 画布逐个 `SNOWFIELD_ART.drawSnowman(c2)` 后按 `SD_CROP` 的部位裁切画到缩略图；点分类换列表、点卡片更新 `SD.cfg[SD.tab]` 并保留 `scrollTop`、选中卡片自动滚进视野；`sdSizeCanvas()` 增加「按舞台剩余高度收窄画布宽度」（`widthCap = min(base, (stageH-10)*0.75)`），修复加高面板后雪人盖住分数条的问题。
+- **入口拖动**：`ENTRY_POS_KEY = 'xmas_v11_entry_pos_v1'`；`entryPosAll / entryClamp / entryApplyPos / entrySavePos / initEntryDrag`，对 `#santaBtn` 与 `#snowpileBtn` 初始化；`pointerdown/move/up` + `setPointerCapture`，位移 ≥6px 才算拖动，`touch-action:none`；拖动后 600ms 内的 click 被捕获阶段拦下，不误触；位置按屏幕比例存储，`resize` 时夹回屏幕内；三个 `.entry` 的布局不变。
+- **震动 + 设置**：`S.vibeOn`（默认 true，旧存档自动补）；`vibeOn() / vibe(pattern) / paintVibeUI() / setVibeOn(on)`（`navigator.vibrate`，开关存 `xmas_v11_state`，save quiet）；触发点：water/fert(12)、checkLevelUp(18)、announceAch(25)、doRebirth([30,40,60])、openBagBox(25)、转盘结果(28)、bombHit(60)、接礼物接到(8)、记忆配对(12)/配错(35)、memFinish(win?30:15)、snowFinish(perfect?30:12)；`memOpenPause` 与 catch `pauseGame` 里 `paintVibeUI()`；`#memVibeBtn`、`#catchVibeBtn` 绑定 `setVibeOn(!vibeOn())`。顶栏新增 `#settingsBtn`（⚙️）→ `openSettings()`：`.set-row` 里 `#setVibeBtn/#setVibeTxt` + `#setSoundBtn`（closeSheet → `SoundCenter.open()`）+ `#setTutBtn`（closeSheet → `XmasTutorial.open()`）；`</style>` 前新增 `.set-row` 等 CSS。
+- **教程**：`tutorial.js` `VERSION` → 1.8.3；`b-enter` 加「入口可拖动（V1.8.3）」步；`b-diy` lead/step 改为左分类右图卡说明；`e-sound` tips 加「震动开关（V1.8.3）」。
+- **回归**：本地无头 Edge 39/39 PASS（设置面板 / 震动开关与持久化 / 关震动后不震 / 浇水·施肥会震 / 设置里打开声音面板与教程 / 新布局左右分栏·14 类左栏可滚·右侧图卡有内容·帽子列表可滚·选卡更新·滚动保持 / 圣诞老人与雪堆拖动·位置记住·不误触 / 点按仍可打开 / 0 异常）。
+- **发布**：`node scripts/deploy.mjs v1.8.3` → commit `5b8da6774dd65e0a4663be2c7a4c3253f11b6a6c`（短 `5b8da67`）；自动存档 tag `v1.8.3` + `backup/v1.8.3-dist/` + `backup/v1.8.3-dist.zip` + `backup/v1.8.3-info.txt`。
