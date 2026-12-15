@@ -3359,7 +3359,7 @@
       } catch (e) {
         /* ignore */
       }
-      loadRoute(true);
+      if (Store.state.mode === 'local') loadRoute(true);
       updateDevPanel();
       if (Store.state.mode === 'local') {
         setTimeout(function () {
@@ -3367,6 +3367,8 @@
         }, 600);
       }
     });
+    // 云端模式不用等 ping：直接开始拉树（时间偏移会用返回里的 serverTime 校正）
+    if (Store.state.mode === 'cloud') loadRoute(true);
   }
 
   boot();

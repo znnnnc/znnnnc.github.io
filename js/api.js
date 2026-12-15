@@ -124,7 +124,7 @@
   }
 
   function roundChars(n) {
-    return n < 30 ? n : Math.round(n / 10) * 10;
+    return n;
   }
 
   /** 下一个平安夜 20:00（北京时间） */
@@ -520,6 +520,7 @@
           err.reason = data.reason;
           throw err;
         }
+        if (data && typeof data.serverTime === 'number') state.serverOffset = data.serverTime - Date.now();
         return data;
       });
   }
