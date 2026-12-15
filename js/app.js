@@ -3351,7 +3351,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') gentleSync();
     });
-    Store.init().then(function () {
+    Store.init().then(function (st) {
       // 简单的访问统计
       try {
         var m = /#\/t\/([a-z0-9]+)/i.exec(location.hash || '');
@@ -3359,16 +3359,17 @@
       } catch (e) {
         /* ignore */
       }
-      if (Store.state.mode === 'local') loadRoute(true);
+      var bootMode = (st && st.mode) || 'local';
+      if (bootMode === 'local') loadRoute(true);
       updateDevPanel();
-      if (Store.state.mode === 'local') {
+      if (bootMode === 'local') {
         setTimeout(function () {
           toast('没连上后端，现在是本地演示模式（数据存在浏览器里）', 3600);
         }, 600);
       }
     });
     // 云端模式不用等 ping：直接开始拉树（时间偏移会用返回里的 serverTime 校正）
-    if (Store.state.mode === 'cloud') loadRoute(true);
+    if (window.CLOUD && window.CLOUD.supabaseUrl) loadRoute(true);
   }
 
   boot();
