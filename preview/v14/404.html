@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050d16">
+<title>圣诞树留言 · 平安夜八点开启</title>
+<meta name="description" content="种一棵圣诞树，邀请朋友来挂礼物、留句话。平安夜八点，一起拆开。不收钱，为爱发电。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/app.css?v=mxoa14vr">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="scene-bg"></div>
+    <div class="vignette"></div>
+    <div class="bg-glow bg-glow-a"></div>
+    <div class="bg-glow bg-glow-b"></div>
+    <div class="aurora"></div>
+    <div class="bokeh" id="bokeh"></div>
+    <div class="lights" id="lights"></div>
+    <div class="sleigh" aria-hidden="true">🛷</div>
+    <div class="stars stars-a"></div>
+    <div class="stars stars-b"></div>
+    <div class="moon"></div>
+    <div class="snow" id="snow"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="brand-tree">🎄</span>
+      <span class="brand-name">圣诞树留言</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="music-btn" id="musicBtn" type="button" aria-label="背景音乐" title="背景音乐">
+        <span class="disc" id="musicDisc"></span>
+        <span class="eq" id="musicEq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="music-off" id="musicOff" aria-hidden="true">♪</span>
+      </button>
+      <a class="ghost-link" href="#/about">怎么玩</a>
+    </div>
+  </header>
+
+  <main id="app" class="app" aria-live="polite">
+    <div class="boot">
+      <div class="spin"></div>
+      <p>正在把树搬进雪地里…</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p><span>为爱发电</span><i>·</i><span>不收一分钱</span><i>·</i><span>也不卖你的数据</span></p>
+  </footer>
+
+  <div class="dev-panel" id="devPanel" hidden>
+    <div class="dev-head">
+      <span class="dev-dot"></span>
+      <span id="devMode">调试</span>
+      <button type="button" id="devClose" class="dev-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="dev-body">
+    <div class="dev-row">
+      <span class="dev-label">真实开启</span>
+      <span class="dev-val" id="devReveal">—</span>
+    </div>
+    <div class="dev-row">
+      <span class="dev-label">服务器时间</span>
+      <span class="dev-val" id="devClock">—</span>
+    </div>
+    <div class="dev-row">
+      <span class="dev-label">预览状态</span>
+      <span class="dev-val" id="devPreview">—</span>
+    </div>
+    <button type="button" class="dev-btn" id="devOpen">立即预览「平安夜八点」</button>
+    <p class="dev-tip">只影响你这一个浏览器，别人看到的还是真实时间。</p>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="assertive"></div>
+
+  <script src="./js/cloud-config.js?v=mxoa14vr" defer></script>
+  <script src="./js/qrcode.js?v=mxoa14vr" defer></script>
+  <script src="./js/qrcode-utf8.js?v=mxoa14vr" defer></script>
+  <script src="./js/music.js?v=mxoa14vr" defer></script>
+  <script src="./js/ornaments-art.js"></script>
+  <script src="./js/api.js?v=mxoa14vr" defer></script>
+  <script src="./js/app.js?v=mxoa14vr" defer></script>
+  <script>
+    // 网络慢或脚本没加载出来时，给一个能点的兜底
+    window.setTimeout(function () {
+      var app = document.getElementById('app');
+      var boot = document.querySelector('.boot');
+      if (boot && (!app || app.innerHTML.trim() === '')) {
+        boot.innerHTML = '<b>加载得有点慢</b><br><span style="opacity:.7">网络不好时可以点下面重试</span>' +
+          '<br><br><button onclick="location.reload()" style="padding:10px 22px;border-radius:12px;border:1px solid #f5cf8f;background:rgba(245,207,143,.15);color:#f5cf8f;font-size:15px">重新加载</button>';
+      }
+    }, 12000);
+  </script>
+</body>
+</html>
