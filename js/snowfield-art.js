@@ -1040,13 +1040,28 @@
     '<ellipse cx="55" cy="55" rx="3" ry="2" fill="#a9d2f2"/>' +
     '</svg>';
 
+  P.signstar = '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="40" cy="34" r="30" fill="rgba(255,225,140,.14)"/><circle cx="40" cy="34" r="21" fill="rgba(255,225,140,.16)"/>' +
+    '<ellipse cx="40" cy="74" rx="24" ry="4.5" fill="rgba(0,0,0,.25)"/>' +
+    '<rect x="25" y="67" width="30" height="6" rx="3" fill="#b9862f"/>' +
+    '<rect x="36" y="55" width="8" height="14" rx="2" fill="#d9a94a"/>' +
+    '<rect x="31" y="52" width="18" height="7" rx="3" fill="#f2c96a"/>' +
+    '<path d="M40 5 L46.8 20.3 L63.6 22.4 L51.2 34.2 L54.6 50.7 L40 42.6 L25.4 50.7 L28.8 34.2 L16.4 22.4 L33.2 20.3 Z" fill="#ffd764" stroke="#e0a63a" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<path d="M40 13 L44.6 23.4 L56 24.9 L47 33.4 L49.4 44.6 L40 39.2 L30.6 44.6 L33 33.4 L24 24.9 L35.4 23.4 Z" fill="#ffe9a8" opacity=".55"/>' +
+    '<circle cx="40" cy="31" r="4.2" fill="#fff6d8"/>' +
+    '<path d="M66 9 l1.8 4.4 l4.4 1.8 l-4.4 1.8 l-1.8 4.4 l-1.8 -4.4 l-4.4 -1.8 l4.4 -1.8 Z" fill="#ffe9a8"/>' +
+    '<path d="M13 17 l1.3 3.2 l3.2 1.3 l-3.2 1.3 l-1.3 3.2 l-1.3 -3.2 l-3.2 -1.3 l3.2 -1.3 Z" fill="#fff3c4"/>' +
+    '<circle cx="68" cy="34" r="1.8" fill="#ffe9a8"/><circle cx="10" cy="42" r="1.6" fill="#ffe9a8"/><circle cx="24" cy="8" r="1.4" fill="#fff3c4"/>' +
+    '</svg>';
+
   var PROPS = [
     { key: 'gifts', name: '礼物堆', price: 30, desc: '堆在雪地里的小心意' },
     { key: 'pine', name: '小雪松', price: 40, desc: '挂满小灯的小松树' },
     { key: 'lamp', name: '路灯', price: 50, desc: '给雪地一点暖光' },
     { key: 'sled', name: '小雪橇', price: 60, desc: '装着一份小礼物' },
     { key: 'birdhouse', name: '小鸟屋', price: 70, desc: '还住着一只蓝色小鸟' },
-    { key: 'deer', name: '小鹿', price: 80, desc: '红鼻子的来客' }
+    { key: 'deer', name: '小鹿', price: 80, desc: '红鼻子的来客' },
+    { key: 'signstar', name: '连签之星', price: 0, desc: '连续签到 7 天得到的限定星光', exclusive: true }
   ];
   var PROP_MAP = {};
   PROPS.forEach(function (p) { p.svg = P[p.key]; PROP_MAP[p.key] = p; });

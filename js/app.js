@@ -1057,7 +1057,7 @@
 
   function shopBody() {
     var st = ownedShopState();
-    var props = (window.SNOWFIELD_ART && SNOWFIELD_ART.PROPS) || [];
+    var props = ((window.SNOWFIELD_ART && SNOWFIELD_ART.PROPS) || []).filter(function (p) { return !p.exclusive; });
     var propsHtml = props.map(function (p) {
       var owned = st.props.indexOf(p.key) >= 0;
       return '<div class="shop-item' + (owned ? ' is-owned' : '') + '">' +

@@ -101,9 +101,9 @@
       rule: '开盲盒抽奖时：PET_PACK.boxPoolWithLuck(totalPct("boxPetLuck", active)) 返回新权重池（宠物权重 ×(1+pct/100)），再交给 pickWeighted。'
     },
     dailyBonus: {
-      label: '每日签到/任务奖励',
-      text: '每日签到与每日任务奖励 +{pct}%',
-      rule: '每日签到 S.coins += Math.round(rw * (1 + pct/100))；每日任务领奖同理（bumpDaily/领奖处）。'
+      label: '每日任务奖励',
+      text: '每日任务雪王币奖励 +{pct}%',
+      rule: '每日任务领奖 S.coins += Math.round(t.reward * (1 + pct/100))（V1.8.4 起签到改为道具/加成，不再发雪王币）。'
     },
     snowCoins: {
       label: '堆雪人雪王币',
@@ -309,7 +309,7 @@
     {
       key: 'hedgehog',
       name: '小刺猬',
-      desc: '背着红苹果的小刺猬，每天把惊喜藏在松针下，签到和每日任务的雪王币更多。',
+      desc: '背着红苹果的小刺猬，每天把惊喜藏在松针下，每日任务的雪王币更多。',
       art: art(
         '<ellipse cx="60" cy="128" rx="30" ry="6" fill="rgba(0,0,0,.25)"/>' +
         '<path d="M22 108 L15 97 L24 93 L19 81 L30 80 L29 68 L40 71 L44 57 L54 64 L60 50 L67 62 L77 54 L80 67 L92 64 L90 77 L102 79 L97 91 L107 97 L99 108 Z" fill="#6b4630" stroke="#4a2f1e" stroke-width="2" stroke-linejoin="round"/>' +
@@ -332,7 +332,7 @@
         sparkle(16, 38, 3.4, '#cfe9ff', 0.85) + sparkle(103, 40, 2.8, '#cfe9ff', 0.8) + sparkle(12, 112, 2.2, '#cfe9ff', 0.7) + sparkle(107, 114, 2.4, '#cfe9ff', 0.65)
       ),
       price: 520, up: 145, bonus: 20, bonusPerLv: 3,
-      bonusType: 'dailyBonus', bonusLabel: '每日签到/任务奖励', bonusUnit: '%',
+      bonusType: 'dailyBonus', bonusLabel: '每日任务奖励', bonusUnit: '%',
       boxWeight: 3, rarity: 'common', isNew: true
     },
     {
