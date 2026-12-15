@@ -571,6 +571,77 @@
   .sheet.is-closing .sheet-card, .catch-over.is-closing > *, .sg-modal.is-closing .sg-panel { animation: cardDown .11s ease both; }
   .sheet-card { padding-bottom: calc(26px + env(safe-area-inset-bottom)); }
 
+
+  /* ===== V1.8：圣诞记忆翻牌 ===== */
+  .memgame { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: radial-gradient(120% 70% at 50% 0%, #10344a 0%, #071d33 55%, #04101c 100%); }
+  .memgame.hidden { display: none; }
+  .memgame:not(.hidden) { animation: layerFade .15s ease both; }
+  .memgame.is-closing { animation: layerOut .11s ease both; pointer-events: none; }
+  .memgame::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background: radial-gradient(1.5px 1.5px at 18% 16%, #fff, transparent), radial-gradient(1px 1px at 72% 12%, #fff, transparent), radial-gradient(1.3px 1.3px at 86% 30%, #fff, transparent), radial-gradient(1px 1px at 34% 9%, #fff, transparent), radial-gradient(1.2px 1.2px at 56% 24%, #fff, transparent), radial-gradient(1px 1px at 8% 44%, #fff, transparent); }
+  .mem-top { position: relative; z-index: 5; flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px 2px; }
+  .mem-top .catch-round { flex: none; }
+  .mem-title { flex: 1; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: .5px; color: #ffe4a8; text-shadow: 0 2px 8px rgba(0,0,0,.45); white-space: nowrap; }
+  .mem-hud { position: relative; z-index: 3; flex: none; display: flex; justify-content: center; align-items: center; gap: 12px; padding: 4px 10px 2px; font-size: 13px; color: #cfe3f5; white-space: nowrap; }
+  .mem-hud b { color: #ffe4a8; font-weight: 700; }
+  .mem-hud .mem-time.is-low { color: #ff9a9a; }
+  .mem-hud .mem-time.is-low b { color: #ff9a9a; animation: memLow .7s ease-in-out infinite alternate; }
+  @keyframes memLow { from { opacity: 1; } to { opacity: .5; } }
+  .mem-board-wrap { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .mem-board { width: 100%; max-width: 540px; height: 100%; max-height: 680px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(var(--mem-rows, 4), minmax(0, 1fr)); gap: clamp(6px, 1.7vw, 12px); }
+  .mem-card { position: relative; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; outline: none; -webkit-tap-highlight-color: transparent; perspective: 700px; }
+  .mem-card:focus-visible { outline: 2px solid #f3c76a; outline-offset: 2px; border-radius: 13px; }
+  .mem-inner { position: absolute; inset: 0; border-radius: 12px; transform-style: preserve-3d; transition: transform .36s cubic-bezier(.3,.75,.35,1); }
+  .mem-card.is-flipped .mem-inner, .mem-card.is-matched .mem-inner { transform: rotateY(180deg); }
+  .mem-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .mem-back { background: linear-gradient(150deg, #134460 0%, #0a2a40 55%, #113a51 100%); border: 1px solid rgba(243,199,106,.55); box-shadow: inset 0 0 0 2px rgba(243,199,106,.14), 0 4px 12px rgba(0,0,0,.32); }
+  .mem-back::before { content: ''; position: absolute; inset: 4px; border: 1px dashed rgba(243,199,106,.42); border-radius: 9px; pointer-events: none; }
+  .mem-back svg { width: 48%; height: 48%; opacity: .95; filter: drop-shadow(0 0 6px rgba(255,224,168,.35)); }
+  .mem-front { transform: rotateY(180deg); background: linear-gradient(160deg, #1a4a64 0%, #0d2f45 60%, #15425c 100%); border: 1px solid rgba(255,255,255,.2); box-shadow: inset 0 0 0 2px rgba(255,255,255,.05), 0 4px 12px rgba(0,0,0,.32); }
+  .mem-front svg { width: 80%; height: 80%; display: block; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+  .mem-front .mem-emoji { font-size: clamp(24px, 7.4vw, 48px); line-height: 1; }
+  .mem-card.is-flipped:not(.is-matched) .mem-front { border-color: rgba(255,255,255,.42); }
+  .mem-card.is-matched { cursor: default; }
+  .mem-card.is-matched .mem-front { border-color: rgba(243,199,106,.85); box-shadow: 0 0 0 2px rgba(243,199,106,.5), 0 0 18px rgba(255,214,130,.5); }
+  .mem-card.is-matched .mem-inner { animation: memMatchedPulse 1.9s ease-in-out .5s infinite both; }
+  .mem-card.is-justmatched .mem-front { animation: memMatchFlash .5s ease both; }
+  @keyframes memMatchFlash { 0% { filter: brightness(1); } 35% { filter: brightness(1.65); } 100% { filter: brightness(1); } }
+  @keyframes memMatchedPulse { 0%, 100% { transform: rotateY(180deg) scale(1); } 50% { transform: rotateY(180deg) scale(1.035); } }
+  .mem-card.is-wrong .mem-inner { animation: memShake .3s ease; }
+  @keyframes memShake { 0%, 100% { transform: rotateY(180deg) translateX(0); } 25% { transform: rotateY(180deg) translateX(-4px); } 75% { transform: rotateY(180deg) translateX(4px); } }
+  .mem-card[disabled] { cursor: default; }
+  .mem-msg { position: absolute; left: 50%; top: 46%; z-index: 4; pointer-events: none; transform: translate(-50%, -50%); font-size: 24px; font-weight: 800; color: #ffe4a8; text-align: center; text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 22px rgba(243,199,106,.4); opacity: 0; white-space: nowrap; }
+  .mem-msg small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: #cfe3f5; text-shadow: 0 1px 6px rgba(0,0,0,.85); }
+  .mem-msg.show { animation: memMsg .85s ease both; }
+  @keyframes memMsg { 0% { opacity: 0; transform: translate(-50%, -34%) scale(.75); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 68% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -66%) scale(.98); } }
+  .mem-over { justify-content: flex-start; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .mem-over-in { flex: none; margin: auto; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .mem-over h2 { font-size: 23px; margin: 0 0 6px; }
+  .mem-over p { margin: 0 0 10px; }
+  .mem-intro-rules { font-size: 13px; color: #cfe3f5; }
+  .mem-res { width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 16px; text-align: left; }
+  .mem-res-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); font-size: 13px; color: #cfe3f5; }
+  .mem-res-row .k { flex: none; color: #cfe3f5; }
+  .mem-res-row .v { color: #eaf3fb; text-align: right; flex: 1 1 auto; }
+  .mem-res-row .coinv { color: #ffe4a8; font-weight: 700; flex: none; min-width: 44px; text-align: right; }
+  .mem-res-row.zero { opacity: .55; }
+  .mem-res-row.total { background: rgba(243,199,106,.15); border-color: rgba(243,199,106,.45); color: #ffe4a8; font-weight: 700; }
+  .mem-res-row.total .k, .mem-res-row.total .v, .mem-res-row.total .coinv { color: #ffe4a8; }
+  .mem-sfx-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 16px; padding: 8px 16px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); font-size: 13px; color: #eaf3fb; }
+  .mem-switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.12); cursor: pointer; padding: 0; transition: background .18s, border-color .18s; flex: none; }
+  .mem-switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #cfe3f5; transition: transform .18s, background .18s; }
+  .mem-switch.on { background: rgba(243,199,106,.42); border-color: rgba(243,199,106,.8); }
+  .mem-switch.on i { transform: translateX(20px); background: #ffe4a8; }
+  .mem-over .btn { min-width: 196px; }
+  @media (max-width: 360px) {
+    .mem-hud { gap: 8px; font-size: 12px; padding-left: 6px; padding-right: 6px; }
+    .mem-title { font-size: 14px; }
+    .mem-back svg { width: 42%; height: 42%; }
+    .mem-over h2 { font-size: 21px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .memgame:not(.hidden), .memgame.is-closing, .mem-inner, .mem-card.is-matched .mem-inner, .mem-card.is-justmatched .mem-front, .mem-card.is-wrong .mem-inner, .mem-msg.show, .mem-hud .mem-time.is-low b, .mem-switch, .mem-switch i { animation: none !important; transition: none !important; }
+    .mem-card.is-matched .mem-inner { transform: rotateY(180deg); }
+  }
   /* ===== 多端适配 ===== */
   @media (max-width: 360px) {
     .brand { font-size: 15px; }
@@ -657,7 +728,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.7</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.8</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -767,7 +838,7 @@
     <div class="catch-over catch-intro hidden" id="catchIntro">
       <h2>🧺 接礼物</h2>
       <p>30 秒一局 · 接礼物得分 · 小心炸弹（-2 分）</p>
-      <div class="ci-label">选难度（难度只在接礼物里，堆雪人没有难度）</div>
+      <div class="ci-label">选难度</div>
       <div class="ci-diffs" id="ciDiffs"></div>
       <p class="ci-note" id="ciNote"></p>
       <button class="btn gold" id="catchStart" type="button">开始接礼物</button>
@@ -814,6 +885,54 @@
   </div>
 </div>
 
+
+<div class="memgame hidden" id="memGame" role="dialog" aria-modal="true" aria-label="圣诞记忆翻牌">
+  <div class="mem-top">
+    <button class="catch-round" id="memExit" type="button" aria-label="退出">←</button>
+    <div class="mem-title">🃏 圣诞记忆翻牌</div>
+    <button class="catch-round" id="memPauseBtn" type="button" aria-label="设置 / 暂停">⚙</button>
+  </div>
+  <div class="mem-hud" id="memHud">
+    <span class="mem-time" id="memHudTime">⏱ <b id="memHudTimeVal">--</b> 秒</span>
+    <span>🧩 <b id="memHudPairs">0/0</b></span>
+    <span>失误 <b id="memHudMiss">0</b></span>
+    <span>🔥 连对 <b id="memHudCombo">0</b></span>
+  </div>
+  <div class="mem-board-wrap"><div class="mem-board" id="memBoard"></div></div>
+  <div class="mem-msg" id="memMsg" aria-live="polite"></div>
+
+  <div class="catch-pause-over mem-over hidden" id="memPauseOver" role="dialog" aria-modal="true" aria-label="暂停 / 设置">
+    <div class="mem-over-in">
+      <h2 id="memPauseTitle">已暂停</h2>
+      <p id="memPauseInfo"></p>
+      <div class="mem-sfx-row"><span>🔊 音效</span><button class="mem-switch" id="memSfxBtn" type="button" role="switch" aria-checked="true" aria-label="音效开关"><i></i></button><span id="memSfxTxt">开</span></div>
+      <button class="btn gold" id="memResume" type="button">继续游戏</button>
+      <button class="btn" id="memRestart" type="button" style="margin-top:8px">重新开始本局</button>
+      <button class="btn" id="memQuit" type="button" style="margin-top:8px">退出本局（不算成绩）</button>
+    </div>
+  </div>
+
+  <div class="catch-over mem-over hidden" id="memIntro" role="dialog" aria-modal="true" aria-label="开始游戏">
+    <div class="mem-over-in">
+      <h2>🃏 圣诞记忆翻牌</h2>
+      <p class="mem-intro-rules">翻开两张一样的挂饰就能配对 · 限时翻完所有对子，拿雪王币！</p>
+      <div class="ci-label">选难度</div>
+      <div class="ci-diffs" id="memDiffs"></div>
+      <p class="ci-note" id="memIntroNote"></p>
+      <button class="btn gold" id="memStart" type="button">开始翻牌</button>
+      <button class="btn" id="memIntroExit" type="button" style="margin-top:8px">回去</button>
+    </div>
+  </div>
+
+  <div class="catch-over mem-over hidden" id="memOver" role="dialog" aria-modal="true" aria-label="本局结算">
+    <div class="mem-over-in">
+      <h2 id="memResTitle"></h2>
+      <div class="mem-res" id="memRes"></div>
+      <button class="btn gold" id="memAgain" type="button">再来一局</button>
+      <button class="btn" id="memBack" type="button" style="margin-top:8px">回去</button>
+    </div>
+  </div>
+</div>
 <div id="sgModal" class="sg-modal hidden" role="dialog" aria-modal="true" aria-label="雪人展览馆">
   <div class="sg-panel">
     <div class="sg-head"><h3>🏛️ 雪人展览馆</h3><span class="sg-total" id="sgTotal">0/10</span>
@@ -844,7 +963,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: 'night', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'], bag: [], bagCap: 30, petStar: {}, ach: {}, stat: { plays: 0, boxes: 0, waters: 0, ferts: 0, hardBest: 0, earned: 0, snowPlays: 0, perfectSnow: 0, signins: 0 }, signin: { last: '', streak: 0 }, snowmen: 0, snowlist: [], snowgallery: [], props: [], limitedOrns: [], sfxOn: true };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: 'night', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'], bag: [], bagCap: 30, petStar: {}, ach: {}, stat: { plays: 0, boxes: 0, waters: 0, ferts: 0, hardBest: 0, earned: 0, snowPlays: 0, perfectSnow: 0, signins: 0 }, signin: { last: '', streak: 0 }, snowmen: 0, snowlist: [], snowgallery: [], props: [], limitedOrns: [], sfxOn: true, memDiff: 'normal', mem: { plays: 0, wins: 0, perfect: 0, pairs: 0, maxCombo: 0, clears: { easy: 0, normal: 0, hard: 0 }, bestTime: { easy: 0, normal: 0, hard: 0 } } };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -857,6 +976,21 @@
   ['plays', 'boxes', 'waters', 'ferts', 'hardBest', 'earned', 'snowPlays', 'perfectSnow', 'signins'].forEach(function (k) { if (typeof S.stat[k] !== 'number') S.stat[k] = 0; });
   if (typeof S.snowmen !== 'number') S.snowmen = 0;
   if (S.sfxOn === undefined) S.sfxOn = true;
+  if (S.memDiff !== 'easy' && S.memDiff !== 'normal' && S.memDiff !== 'hard') S.memDiff = 'normal';
+  if (!S.mem || typeof S.mem !== 'object') S.mem = {};
+  if (typeof S.mem.plays !== 'number') S.mem.plays = 0;
+  if (typeof S.mem.wins !== 'number') S.mem.wins = 0;
+  if (typeof S.mem.perfect !== 'number') S.mem.perfect = 0;
+  if (typeof S.mem.pairs !== 'number') S.mem.pairs = 0;
+  if (typeof S.mem.maxCombo !== 'number') S.mem.maxCombo = 0;
+  if (!S.mem.clears || typeof S.mem.clears !== 'object') S.mem.clears = { easy: 0, normal: 0, hard: 0 };
+  if (typeof S.mem.clears.easy !== 'number') S.mem.clears.easy = 0;
+  if (typeof S.mem.clears.normal !== 'number') S.mem.clears.normal = 0;
+  if (typeof S.mem.clears.hard !== 'number') S.mem.clears.hard = 0;
+  if (!S.mem.bestTime || typeof S.mem.bestTime !== 'object') S.mem.bestTime = { easy: 0, normal: 0, hard: 0 };
+  if (typeof S.mem.bestTime.easy !== 'number') S.mem.bestTime.easy = 0;
+  if (typeof S.mem.bestTime.normal !== 'number') S.mem.bestTime.normal = 0;
+  if (typeof S.mem.bestTime.hard !== 'number') S.mem.bestTime.hard = 0;
   if (!S.signin || typeof S.signin !== 'object') S.signin = { last: '', streak: 0 };
   if (!Array.isArray(S.snowlist)) S.snowlist = [];
   if (!Array.isArray(S.snowgallery)) S.snowgallery = [];
@@ -1161,7 +1295,8 @@
     { id: 'water', name: '浇水 3 次', goal: 3, reward: 20 },
     { id: 'fert', name: '施肥 1 次', goal: 1, reward: 20 },
     { id: 'box', name: '开 1 个盲盒', goal: 1, reward: 25 },
-    { id: 'snow', name: '堆 1 个雪人', goal: 1, reward: 25 }
+    { id: 'snow', name: '堆 1 个雪人', goal: 1, reward: 25 },
+    { id: 'memory', name: '玩 1 局记忆翻牌', goal: 1, reward: 25 }
   ];
 
   // ===== V1.4：成就系统 =====
@@ -1192,7 +1327,15 @@
     { id: 'snow3', icon: '⛄', name: '堆雪人小能手', desc: '堆好 3 个雪人', goal: 3, reward: 50, get: function () { return S.snowmen || 0; } },
     { id: 'snow9', icon: '✨', name: '完美雪人', desc: '堆出一次 9/9 分的完美雪人', goal: 1, reward: 80, get: function () { return S.stat.perfectSnow || 0; } },
     { id: 'tops5', icon: '👑', name: '树顶收藏', desc: '拥有 5 种树顶', goal: 5, reward: 80, get: function () { return (S.ownedTops || []).length; } },
-    { id: 'bg3', icon: '🖼️', name: '换换风景', desc: '拥有 3 套背景', goal: 3, reward: 60, get: function () { return (S.ownedBg || []).length; } }
+    { id: 'bg3', icon: '🖼️', name: '换换风景', desc: '拥有 3 套背景', goal: 3, reward: 60, get: function () { return (S.ownedBg || []).length; } },
+    { id: 'mem1', icon: '🃏', name: '记忆新手', desc: '完成 1 局记忆翻牌（过关或时间到都算）', goal: 1, reward: 20, get: function () { return S.mem.plays; } },
+    { id: 'mem10', icon: '🎴', name: '记忆好手', desc: '累计完成 10 局记忆翻牌', goal: 10, reward: 60, get: function () { return S.mem.plays; } },
+    { id: 'memnormal', icon: '🎯', name: '普通通关', desc: '在普通难度下成功通关记忆翻牌', goal: 1, reward: 40, get: function () { return S.mem.clears.normal; } },
+    { id: 'memhard', icon: '🔥', name: '困难全清', desc: '在困难难度下成功全清记忆翻牌', goal: 1, reward: 100, get: function () { return S.mem.clears.hard; } },
+    { id: 'memperfect', icon: '💎', name: '过目不忘', desc: '零失误通关 1 次记忆翻牌', goal: 1, reward: 50, get: function () { return S.mem.perfect; } },
+    { id: 'memcombo', icon: '⚡', name: '连对达人', desc: '单局最高连对达到 5 对', goal: 5, reward: 50, get: function () { return S.mem.maxCombo; } },
+    { id: 'mempairs', icon: '🧩', name: '百对纪念', desc: '累计配对 100 对挂饰', goal: 100, reward: 80, get: function () { return S.mem.pairs; } },
+    { id: 'memfast', icon: '⏱️', name: '闪电记忆', desc: '简单难度 25 秒内（含 25 秒）通关', goal: 1, reward: 40, get: function () { return (S.mem.bestTime.easy > 0 && S.mem.bestTime.easy <= 25) ? 1 : 0; } }
   ];
   function achVal(a) { var v = 0; try { v = a.get() || 0; } catch (e) { v = 0; } return Math.max(0, Math.min(a.goal, v)); }
   function checkAchievements() {
@@ -1577,14 +1720,16 @@
     if (!DIFFS[dk]) dk = 'normal';
     // V1.7.3：难度不再放在关卡页；接礼物的难度在「接礼物」游戏自己的开始界面里选。
     var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。每日任务和签到在主场景右侧入口。</p>' +
-      '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹<br>难度在游戏里选 · 当前：' + DIFFS[dk].name + ' ×' + DIFFS[dk].mult + '</small></button>' +
+      '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹<br>当前：' + DIFFS[dk].name + ' ×' + DIFFS[dk].mult + '</small></button>' +
       '<button class="hub-btn" data-hub="snow" type="button">⛄ 堆雪人 <small>按住滚雪球 · 3 个球堆满 · 堆完还能自己打扮（眼睛 / 帽子 / 围巾…）</small></button>' +
+      '<button class="hub-btn" data-hub="memory" type="button">🃏 记忆翻牌 <small>翻开两张一样的挂饰 · 限时配对</small></button>' +
       '<p class="desc">最高分：' + (S.best || 0) + ' 分 · 累计堆了：' + (S.snowmen || 0) + ' 个</p>' +
       '<p class="desc">🏠 雪屋里住着：' + ((S.snowlist && S.snowlist.length) ? S.snowlist.map(function (x2) { return x2.n || '小雪人'; }).join('、') : '还没有雪人，快去堆一个吧') + '</p>' +
       '<button class="btn block" id="lvClose" type="button">关闭</button>';
     openSheet('关卡', html, opts);
     $('sheetBody').querySelector('[data-hub="catch"]').onclick = function () { openCatch(); };
     $('sheetBody').querySelector('[data-hub="snow"]').onclick = function () { openSnow(); };
+    $('sheetBody').querySelector('[data-hub="memory"]').onclick = function () { openMemory(); };
     $('lvClose').onclick = closeSheet;
   }
 
@@ -2507,6 +2652,472 @@
   $('catchStart').onclick = startCatch;
   $('catchIntroExit').onclick = function () { hideEl('catchIntro', true); hideEl('catchGame'); showLevels(); };
 
+  // ========== V1.8：圣诞记忆翻牌 ==========
+  var MEM_DIFFS = {
+    easy: { name: '简单', cols: 4, rows: 3, pairs: 6, time: 50, mult: 2, perPair: 6, clearBonus: 20, perfectBonus: 20 },
+    normal: { name: '普通', cols: 4, rows: 4, pairs: 8, time: 70, mult: 3, perPair: 9, clearBonus: 30, perfectBonus: 30 },
+    hard: { name: '困难', cols: 4, rows: 5, pairs: 10, time: 95, mult: 4, perPair: 12, clearBonus: 40, perfectBonus: 40 }
+  };
+  var MEM_KEYS = ['easy', 'normal', 'hard'];
+  var MEM_FALLBACK = ['🎁', '⭐', '🔔', '🍬', '🧦', '❄️', '🍭', '🕯️', '🦌', '⛄', '🎀', '🍎', '🕊️', '🔮', '🧸', '🥁'];
+  // 挂饰中文名（与 js/api.js 的 ORNAMENT_LIST 保持一致，仅用于读屏 aria-label）
+  var MEM_NAMES = { bauble: '玻璃球', bell: '铃铛', sock: '圣诞袜', star: '星星', gift: '礼物盒', snow: '雪花', candy: '糖果', candle: '蜡烛', bubble: '泡泡', orange: '橘子', ribbon: '蝴蝶结', bear: '小熊', lolli: '棒棒糖', wreath: '小树', snowman: '雪人', deer: '驯鹿', santa: '圣诞老人', ginger: '姜饼人', holly: '冬青', apple: '苹果', dove: '和平鸽', cupcake: '纸杯蛋糕', chestnut: '栗子', chime: '风铃', cat: '圣诞猫', heart: '爱心', cocoa: '热可可', sleigh: '小雪橇', gingerhouse: '姜饼屋', snowglobe: '雪花球', aurora: '极光球', nutcracker: '胡桃夹子' };
+  var MEM_BACK_SVG = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="#f3c76a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M32 8v48M11 20l42 24M53 20L11 44"/><path d="M32 16l-5-5M32 16l5-5M32 48l-5 5M32 48l5 5M14 24l-1-7M14 24l7-2M50 40l1 7M50 40l-7 2M50 24l1-7M50 24l-7-2M14 40l-1 7M14 40l7 2"/></g><circle cx="32" cy="32" r="4.5" fill="#f3c76a"/></svg>';
+  var M = { round: 0, state: 'idle', paused: false, diff: 'normal', timer: 0, lock: false, lockTimer: 0, lockFn: null, lockRemain: 0, lockAt: 0, winTimer: 0, winPending: false, winRemain: 0, winAt: 0, msgTimer: 0, last: 0, rem: 0, elapsed: 0, first: null, matched: 0, misses: 0, combo: 0, maxCombo: 0, pairCoins: 0, cards: [] };
+
+  function memShuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function memArt() { return (window.ORNAMENT_ART && typeof window.ORNAMENT_ART === 'object') ? window.ORNAMENT_ART : {}; }
+  function memFrontHtml(key) {
+    var art = memArt();
+    if (art[key] && typeof art[key] === 'string' && art[key].indexOf('<svg') >= 0) return art[key];
+    return '<span class="mem-emoji">' + key + '</span>';
+  }
+  function memBuildBoard(D) {
+    var board = $('memBoard');
+    if (!board) return;
+    var art = memArt();
+    var keys = Object.keys(art).filter(function (k) { return typeof art[k] === 'string' && art[k].indexOf('<svg') >= 0; });
+    memShuffle(keys);
+    var chosen = keys.slice(0, D.pairs);
+    if (chosen.length < D.pairs) {
+      var fb = memShuffle(MEM_FALLBACK.slice());
+      for (var n = 0; chosen.length < D.pairs; n++) chosen.push(fb[n % fb.length]);
+    }
+    var deck = [];
+    chosen.forEach(function (k) { deck.push(k, k); });
+    memShuffle(deck);
+    board.style.setProperty('--mem-rows', String(D.rows));
+    var html = '';
+    for (var i = 0; i < deck.length; i++) {
+      html += '<button class="mem-card" type="button" data-idx="' + i + '" data-key="' + deck[i] + '" aria-label="卡牌 ' + (i + 1) + '" aria-pressed="false">' +
+        '<span class="mem-inner"><span class="mem-face mem-back">' + MEM_BACK_SVG + '</span><span class="mem-face mem-front">' + memFrontHtml(deck[i]) + '</span></span></button>';
+    }
+    board.innerHTML = html;
+    M.cards = [];
+    [].forEach.call(board.querySelectorAll('.mem-card'), function (el) {
+      var idx = Number(el.getAttribute('data-idx'));
+      var c = { idx: idx, key: el.getAttribute('data-key'), el: el, flipped: false, matched: false };
+      el.onclick = function () { memHandleClick(idx); };
+      M.cards[idx] = c;
+    });
+  }
+  function memRenderIntro() {
+    var dk = S.memDiff || 'normal';
+    if (!MEM_DIFFS[dk]) dk = 'normal';
+    var box = $('memDiffs');
+    if (box) {
+      box.innerHTML = MEM_KEYS.map(function (k) {
+        var D = MEM_DIFFS[k];
+        return '<button class="ci-diff' + (k === dk ? ' is-on' : '') + '" type="button" data-memdiff="' + k + '"><b>' + D.name + '</b><small>' + D.pairs + ' 对 · ' + D.time + ' 秒</small></button>';
+      }).join('');
+      [].forEach.call(box.querySelectorAll('[data-memdiff]'), function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-memdiff');
+          if (!MEM_DIFFS[k] || S.memDiff === k) return;
+          S.memDiff = k;
+          save({ quiet: true });
+          memRenderIntro();
+          memPaintHud();
+          try { sfx('click'); } catch (e) {}
+        };
+      });
+    }
+    var note = $('memIntroNote');
+    if (note) {
+      var Dn = MEM_DIFFS[dk];
+      var full = Dn.pairs * Dn.perPair + Dn.clearBonus + Dn.perfectBonus;
+      note.textContent = '4 列 × ' + Dn.rows + ' 行 · ' + Dn.pairs + ' 对 · ' + Dn.time + ' 秒 · 每对 ' + Dn.perPair + ' 雪王币（×' + Dn.mult + '）· 全清 +' + Dn.clearBonus + ' · 零失误完美 +' + Dn.perfectBonus + ' · 满分 ' + full;
+    }
+  }
+  function memPaintHud() {
+    var playing = M.state === 'playing';
+    var D = MEM_DIFFS[playing ? M.diff : (S.memDiff || 'normal')] || MEM_DIFFS.normal;
+    var rem = playing ? Math.max(0, M.rem) : D.time;
+    var tv = $('memHudTimeVal');
+    if (tv) tv.textContent = rem.toFixed(1);
+    var tm = $('memHudTime');
+    if (tm) tm.classList.toggle('is-low', playing && rem <= 10);
+    var hp = $('memHudPairs'); if (hp) hp.textContent = (playing ? M.matched : 0) + '/' + D.pairs;
+    var hm = $('memHudMiss'); if (hm) hm.textContent = playing ? M.misses : 0;
+    var hc = $('memHudCombo'); if (hc) hc.textContent = playing ? M.combo : 0;
+  }
+  function memSfxOn() {
+    if (window.Sfx && typeof window.Sfx.isEnabled === 'function') {
+      try { return !!window.Sfx.isEnabled(); } catch (e) {}
+    }
+    return S.sfxOn !== false;
+  }
+  function memPaintSfx() {
+    var on = memSfxOn();
+    var btn = $('memSfxBtn');
+    if (btn) { btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
+    var txt = $('memSfxTxt');
+    if (txt) txt.textContent = on ? '开' : '关';
+  }
+  function memSetSfx(on) {
+    on = !!on;
+    if (window.Sfx && typeof window.Sfx.setEnabled === 'function') {
+      try { window.Sfx.setEnabled(on); } catch (e) {}
+    }
+    S.sfxOn = on;
+    save({ quiet: true });
+    try { if (window.SoundCenter && typeof window.SoundCenter.refresh === 'function') window.SoundCenter.refresh(); } catch (e) {}
+    memPaintSfx();
+    if (on) { try { sfx('click'); } catch (e) {} }
+  }
+  function memShowMsg(title, sub) {
+    var msg = $('memMsg');
+    if (!msg) return;
+    msg.innerHTML = title + (sub ? '<small>' + sub + '</small>' : '');
+    msg.classList.remove('show');
+    void msg.offsetWidth;
+    msg.classList.add('show');
+    if (M.msgTimer) clearTimeout(M.msgTimer);
+    M.msgTimer = setTimeout(function () { M.msgTimer = 0; msg.classList.remove('show'); }, 900);
+  }
+  function memStopTimer() { if (M.timer) { clearInterval(M.timer); M.timer = 0; } }
+  function memClearTimers() {
+    if (M.lockTimer) { clearTimeout(M.lockTimer); M.lockTimer = 0; }
+    M.lockFn = null; M.lockRemain = 0; M.lockAt = 0;
+    if (M.winTimer) { clearTimeout(M.winTimer); M.winTimer = 0; }
+    M.winPending = false; M.winRemain = 0; M.winAt = 0;
+    if (M.msgTimer) { clearTimeout(M.msgTimer); M.msgTimer = 0; }
+  }
+  // V1.8 t5（审查 F4）：配对判定 / 过关延迟定时器在暂停时冻结，恢复后按剩余时间续上，暂停期间盘面与结算状态都不再推进。
+  function memRunLock() {
+    M.lockTimer = 0;
+    if (M.state !== 'playing' || M.paused) return;
+    var fn = M.lockFn;
+    M.lockFn = null; M.lockRemain = 0; M.lockAt = 0;
+    if (fn) fn();
+  }
+  function memScheduleLock(fn, delay) {
+    if (M.lockTimer) clearTimeout(M.lockTimer);
+    M.lockFn = fn;
+    M.lockRemain = delay;
+    M.lockAt = performance.now();
+    M.lockTimer = setTimeout(memRunLock, delay);
+  }
+  function memRunWin() {
+    M.winTimer = 0;
+    if (M.state !== 'playing' || M.paused) return;
+    M.winPending = false; M.winRemain = 0; M.winAt = 0;
+    memWin();
+  }
+  function memScheduleWin(delay) {
+    if (M.winTimer) clearTimeout(M.winTimer);
+    M.winPending = true;
+    M.winRemain = delay;
+    M.winAt = performance.now();
+    M.winTimer = setTimeout(memRunWin, delay);
+  }
+  function memFreezeTimers() {
+    var now = performance.now();
+    if (M.lockTimer) {
+      clearTimeout(M.lockTimer); M.lockTimer = 0;
+      M.lockRemain = Math.max(0, M.lockRemain - (now - M.lockAt));
+    }
+    if (M.winTimer) {
+      clearTimeout(M.winTimer); M.winTimer = 0;
+      M.winRemain = Math.max(0, M.winRemain - (now - M.winAt));
+    }
+  }
+  function memResumeTimers() {
+    var now = performance.now();
+    if (M.lockFn) {
+      M.lockAt = now;
+      M.lockTimer = setTimeout(memRunLock, Math.max(0, M.lockRemain));
+    }
+    if (M.winPending) {
+      M.winAt = now;
+      M.winTimer = setTimeout(memRunWin, Math.max(0, M.winRemain));
+    }
+  }
+  function memStartTimer() {
+    memStopTimer();
+    var token = M.round;
+    M.timer = setInterval(function () {
+      if (M.state !== 'playing' || token !== M.round) return;
+      if (M.paused) return;
+      var now = performance.now();
+      M.rem -= (now - M.last) / 1000;
+      M.elapsed += (now - M.last) / 1000;
+      M.last = now;
+      if (M.rem <= 0) {
+        M.rem = 0;
+        M.elapsed = Math.min(M.elapsed, (MEM_DIFFS[M.diff] || MEM_DIFFS.normal).time);
+        memPaintHud();
+        memTimeout();
+        return;
+      }
+      memPaintHud();
+    }, 100);
+  }
+  function memOpenPause() {
+    var layer = $('memGame');
+    if (!layer || layer.classList.contains('hidden')) return;
+    if (M.state === 'playing') {
+      if (M.paused) return;
+      M.paused = true;
+      memFreezeTimers();
+      var D = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
+      $('memPauseTitle').textContent = '已暂停';
+      $('memPauseInfo').textContent = '⏱ 剩余 ' + Math.max(0, M.rem).toFixed(1) + ' 秒 · 🧩 ' + M.matched + '/' + D.pairs + ' 对 · ' + D.name + '难度';
+      $('memResume').textContent = '继续游戏';
+      $('memRestart').classList.remove('hidden');
+      $('memQuit').textContent = '退出本局（不算成绩）';
+    } else if (M.state === 'over') {
+      // V1.8 t5（审查 F3）：结算遮罩上打开设置时只是设置面板，不出现「继续游戏 / 退出本局（不算成绩）」。
+      var D3 = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
+      $('memPauseTitle').textContent = '设置';
+      $('memPauseInfo').textContent = '本局难度：' + D3.name + ' · ' + D3.pairs + ' 对 · ' + D3.time + ' 秒 · 每对 ' + D3.perPair + ' 币';
+      $('memResume').textContent = '关闭';
+      $('memRestart').classList.add('hidden');
+      $('memQuit').textContent = '回去';
+    } else {
+      // V1.8 t5（审查 F3）：开始界面的设置面板按钮为「关闭」「回去」。
+      var D2 = MEM_DIFFS[S.memDiff] || MEM_DIFFS.normal;
+      $('memPauseTitle').textContent = '设置';
+      $('memPauseInfo').textContent = '当前难度：' + D2.name + ' · ' + D2.pairs + ' 对 · ' + D2.time + ' 秒 · 每对 ' + D2.perPair + ' 币';
+      $('memResume').textContent = '关闭';
+      $('memRestart').classList.add('hidden');
+      $('memQuit').textContent = '回去';
+    }
+    memPaintSfx();
+    showEl('memPauseOver');
+  }
+  function memClosePause() {
+    if (!M.paused) { hideEl('memPauseOver'); return; }
+    M.paused = false;
+    M.last = performance.now();
+    hideEl('memPauseOver');
+    memResumeTimers();
+  }
+  function memShowIntro() {
+    memStopTimer(); memClearTimers();
+    M.round += 1;
+    M.state = 'intro'; M.paused = false; M.lock = false;
+    M.first = null; M.matched = 0; M.misses = 0; M.combo = 0; M.maxCombo = 0; M.pairCoins = 0;
+    M.cards = [];
+    var board = $('memBoard'); if (board) board.innerHTML = '';
+    var msg = $('memMsg'); if (msg) msg.classList.remove('show');
+    hideEl('memOver', true); hideEl('memPauseOver', true);
+    memRenderIntro();
+    memPaintHud();
+    showEl('memIntro');
+  }
+  function openMemory() {
+    closeSheet();
+    hideEl('memOver', true); hideEl('memPauseOver', true); hideEl('memIntro', true);
+    showEl('memGame');
+    memShowIntro();
+  }
+  function memStart(dk) {
+    dk = MEM_DIFFS[dk] ? dk : 'normal';
+    var D = MEM_DIFFS[dk];
+    S.memDiff = dk;
+    save({ quiet: true });
+    memStopTimer(); memClearTimers();
+    M.round += 1;
+    M.state = 'playing'; M.paused = false; M.lock = false;
+    M.diff = dk;
+    M.rem = D.time; M.elapsed = 0; M.first = null;
+    M.matched = 0; M.misses = 0; M.combo = 0; M.maxCombo = 0; M.pairCoins = 0;
+    M.last = performance.now();
+    hideEl('memIntro', true); hideEl('memOver', true); hideEl('memPauseOver', true);
+    var msg = $('memMsg'); if (msg) msg.classList.remove('show');
+    memBuildBoard(D);
+    memPaintHud();
+    memStartTimer();
+  }
+  function memExitToLevels() {
+    memStopTimer(); memClearTimers();
+    M.round += 1;
+    M.state = 'idle'; M.paused = false; M.lock = false;
+    M.first = null;
+    hideEl('memPauseOver', true); hideEl('memOver', true); hideEl('memIntro', true);
+    hideEl('memGame');
+    showLevels();
+  }
+  function memDebugStart(dk) {
+    if ($('memGame').classList.contains('hidden')) openMemory();
+    memStart(dk || S.memDiff || 'normal');
+  }
+  // V1.8 t5（审查 F1）：读屏可感知牌面状态——翻开报「已翻开：挂饰名」，配对报「已配对」，翻回还原。
+  function memCardLabel(c, up) {
+    if (c.matched) return '卡牌 ' + (c.idx + 1) + '，已配对';
+    var nm = MEM_NAMES[c.key] || '';
+    return '卡牌 ' + (c.idx + 1) + (up ? '，已翻开' + (nm ? '：' + nm : '') : '');
+  }
+  function memFlipCard(c) {
+    c.flipped = true;
+    c.el.classList.add('is-flipped');
+    c.el.setAttribute('aria-pressed', 'true');
+    c.el.setAttribute('aria-label', memCardLabel(c, true));
+  }
+  function memHandleClick(idx) {
+    if (M.state !== 'playing' || M.paused || M.lock) return;
+    var c = M.cards[idx];
+    if (!c || c.matched || c.flipped) return;
+    var D = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
+    if (!M.first) {
+      M.first = c;
+      memFlipCard(c);
+      try { sfx('pop'); } catch (e) {}
+      return;
+    }
+    if (c === M.first) return;
+    memFlipCard(c);
+    M.lock = true;
+    var token = M.round;
+    if (c.key === M.first.key) {
+      var a = M.first, b = c;
+      M.first = null;
+      M.matched += 1;
+      M.combo += 1;
+      if (M.combo > M.maxCombo) M.maxCombo = M.combo;
+      M.pairCoins += D.perPair;
+      a.matched = true; b.matched = true;
+      try { sfx('pop'); } catch (e) {}
+      var comboNow = M.combo, gainNow = D.perPair;
+      memPaintHud();
+      memScheduleLock(function () {
+        if (M.state !== 'playing' || token !== M.round) return;
+        a.el.classList.add('is-matched', 'is-justmatched');
+        b.el.classList.add('is-matched', 'is-justmatched');
+        a.el.disabled = true; b.el.disabled = true;
+        a.el.setAttribute('aria-pressed', 'true');
+        b.el.setAttribute('aria-pressed', 'true');
+        a.el.setAttribute('aria-label', memCardLabel(a, true));
+        b.el.setAttribute('aria-label', memCardLabel(b, true));
+        try { sfx('great'); } catch (e) {}
+        memShowMsg('+' + gainNow + ' 雪王币', comboNow >= 2 ? '🔥 连对 ×' + comboNow : '配对成功');
+        if (M.matched >= D.pairs) {
+          M.lock = true;
+          memScheduleWin(420);
+        } else {
+          M.lock = false;
+        }
+      }, 180);
+    } else {
+      var a2 = M.first, b2 = c;
+      M.first = null;
+      M.misses += 1;
+      M.combo = 0;
+      try { sfx('bad'); } catch (e) {}
+      a2.el.classList.add('is-wrong'); b2.el.classList.add('is-wrong');
+      memPaintHud();
+      memScheduleLock(function () {
+        if (M.state !== 'playing' || token !== M.round) return;
+        a2.flipped = false; b2.flipped = false;
+        a2.el.classList.remove('is-flipped', 'is-wrong');
+        b2.el.classList.remove('is-flipped', 'is-wrong');
+        a2.el.setAttribute('aria-pressed', 'false');
+        b2.el.setAttribute('aria-pressed', 'false');
+        a2.el.setAttribute('aria-label', memCardLabel(a2, false));
+        b2.el.setAttribute('aria-label', memCardLabel(b2, false));
+        M.lock = false;
+      }, 620);
+    }
+  }
+  function memWin() {
+    if (M.state !== 'playing' || M.paused) return;
+    M.state = 'over'; M.paused = false; M.lock = false;
+    memStopTimer();
+    memClearTimers();
+    memFinish(true);
+  }
+  function memTimeout() {
+    if (M.state !== 'playing') return;
+    if (M.matched >= (MEM_DIFFS[M.diff] || MEM_DIFFS.normal).pairs) { memWin(); return; }
+    M.state = 'over'; M.paused = false; M.lock = false;
+    memStopTimer();
+    memClearTimers();
+    memFinish(false);
+  }
+  function memRow(k, v, coin, cls) {
+    return '<div class="mem-res-row' + (cls ? ' ' + cls : '') + '"><span class="k">' + k + '</span>' +
+      (v ? '<span class="v">' + v + '</span>' : '') +
+      (coin ? '<span class="coinv">' + coin + '</span>' : '') + '</div>';
+  }
+  function memFinish(win) {
+    var D = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
+    var dk = M.diff;
+    var usedSec = win ? Math.round(Math.min(D.time, Math.max(0, M.elapsed)) * 10) / 10 : D.time;
+    var pairCoins = M.matched * D.perPair;
+    var clearBonus = win ? D.clearBonus : 0;
+    var perfectBonus = (win && M.misses === 0) ? D.perfectBonus : 0;
+    var total = pairCoins + clearBonus + perfectBonus;
+    var m = S.mem;
+    var oldBest = (m.bestTime && m.bestTime[dk]) || 0;
+    var newBest = win && (!oldBest || usedSec < oldBest);
+    S.coins = (S.coins || 0) + total;
+    S.stat.earned = (S.stat.earned || 0) + total;
+    m.plays = (m.plays || 0) + 1;
+    m.pairs = (m.pairs || 0) + M.matched;
+    if (M.maxCombo > (m.maxCombo || 0)) m.maxCombo = M.maxCombo;
+    if (win) {
+      m.wins = (m.wins || 0) + 1;
+      m.clears[dk] = (m.clears[dk] || 0) + 1;
+      if (M.misses === 0) m.perfect = (m.perfect || 0) + 1;
+      if (!oldBest || usedSec < oldBest) m.bestTime[dk] = usedSec;
+    }
+    save();
+    paintCoin();
+    bumpDaily('memory');
+    try { sfx(win ? 'level' : 'wish'); } catch (e) {}
+    try { if (total > 0) setTimeout(function () { try { sfx('coin'); } catch (e) {} }, 320); } catch (e) {}
+
+    var rows = '';
+    rows += memRow('难度', D.name + ' · ' + D.cols + '×' + D.rows, '');
+    if (win) {
+      rows += memRow('用时', usedSec.toFixed(1) + ' 秒' + (newBest ? ' · 新纪录' : ''), '');
+      rows += memRow('失误', M.misses + ' 次', '');
+      rows += memRow('最高连对', M.maxCombo + ' 连', '');
+    } else {
+      rows += memRow('已配对', M.matched + ' / ' + D.pairs + ' 对', '');
+      rows += memRow('失误', M.misses + ' 次', '');
+      rows += memRow('最高连对', M.maxCombo + ' 连', '');
+    }
+    rows += memRow('配对奖励', M.matched + ' 对 × ' + D.perPair + ' 币', '+' + pairCoins);
+    rows += memRow('全清奖励', win ? '全部配对' : '时间到 · 未获得', '+' + clearBonus, win ? '' : 'zero');
+    rows += memRow('完美奖励', win ? (M.misses === 0 ? '零失误达成' : '有失误 · 未达成') : '时间到 · 未获得', '+' + perfectBonus, perfectBonus > 0 ? '' : 'zero');
+    rows += memRow('共获得', '', '+' + total + ' 雪王币', 'total');
+    $('memResTitle').textContent = win ? '🎉 全部配对成功！' : '⏰ 时间到！';
+    $('memRes').innerHTML = rows;
+    showEl('memOver');
+  }
+  function memState() {
+    var cur = (M.state === 'playing' || M.state === 'over') ? M.diff : (S.memDiff || 'normal');
+    var D = MEM_DIFFS[cur] || MEM_DIFFS.normal;
+    return {
+      state: M.state, paused: M.paused, lock: M.lock, diff: M.diff, memDiff: S.memDiff,
+      rem: M.rem, elapsed: M.elapsed, matched: M.matched, misses: M.misses, combo: M.combo, maxCombo: M.maxCombo,
+      totalPairs: D.pairs, lockPending: !!M.lockFn, lockRemain: Math.round(M.lockRemain), winPending: M.winPending, winRemain: Math.round(M.winRemain),
+      cards: M.cards.filter(Boolean).map(function (c) { return { idx: c.idx, key: c.key, flipped: c.flipped, matched: c.matched }; })
+    };
+  }
+  var memDebugApi = { state: memState, M: M, DIFFS: MEM_DIFFS, S: S, open: openMemory, start: memDebugStart, pause: memOpenPause, resume: memClosePause, exit: memExitToLevels };
+  $('memPauseBtn').onclick = memOpenPause;
+  $('memExit').onclick = memExitToLevels;
+  $('memResume').onclick = memClosePause;
+  $('memRestart').onclick = function () { hideEl('memPauseOver', true); memStart(M.diff || S.memDiff || 'normal'); };
+  $('memQuit').onclick = memExitToLevels;
+  $('memStart').onclick = function () { memStart(S.memDiff || 'normal'); };
+  $('memIntroExit').onclick = memExitToLevels;
+  $('memAgain').onclick = memShowIntro;
+  $('memBack').onclick = memExitToLevels;
+  $('memSfxBtn').onclick = function () { memSetSfx(!memSfxOn()); };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && M.state === 'playing' && !M.paused) memOpenPause();
+  });
+
   // ========== V1.4：堆雪人 ==========
   var SN = { on: false, round: 0, r: 0, hold: false, last: 0, raf: 0, parts: [], score: 0, flash: '', flashT: 0, resT: 0 };
   var SN_ROUNDS = [
@@ -3097,7 +3708,7 @@
   }
 
   (function initV14() {
-    window.__xmasV14 = { S: S, SN: SN, SD: SD, ACH: ACH_LIST, sfx: sfx, renderYard: renderYard, openSnowDress: openSnowDress, openGallery: openGallery, refreshGallery: refreshGallery, petActive: petActive, petPct: petPct, openBagPanel: openBagPanel, openWheelPanel: openWheelPanel, openBagBox: openBagBox, wheelSpin: wheelSpin, showShop: showShop, showDaily: showDaily, showSignin: showSignin, showLevels: showLevels, doRebirth: doRebirth, refreshEntryBadges: refreshEntryBadges, WHEEL_SEGMENTS: WHEEL_SEGMENTS, waterLeft: waterLeft, bagList: bagList, bagPut: bagPut, renderTreeBar: renderTreeBar, renderPets: renderPets };
+    window.__xmasV14 = { S: S, SN: SN, SD: SD, ACH: ACH_LIST, sfx: sfx, mem: memDebugApi, renderYard: renderYard, openSnowDress: openSnowDress, openGallery: openGallery, refreshGallery: refreshGallery, petActive: petActive, petPct: petPct, openBagPanel: openBagPanel, openWheelPanel: openWheelPanel, openBagBox: openBagBox, wheelSpin: wheelSpin, showShop: showShop, showDaily: showDaily, showSignin: showSignin, showLevels: showLevels, doRebirth: doRebirth, refreshEntryBadges: refreshEntryBadges, WHEEL_SEGMENTS: WHEEL_SEGMENTS, waterLeft: waterLeft, bagList: bagList, bagPut: bagPut, renderTreeBar: renderTreeBar, renderPets: renderPets };
     // 全局按钮点击音（走 sfx.js 的统一入口，静音时不发声）
     document.addEventListener('pointerdown', function (e) {
       var t = e.target;
