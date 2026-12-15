@@ -238,3 +238,12 @@ python scripts/snapshot.py
 - **教程**：`tutorial.js` `VERSION` → 1.8.3；`b-enter` 加「入口可拖动（V1.8.3）」步；`b-diy` lead/step 改为左分类右图卡说明；`e-sound` tips 加「震动开关（V1.8.3）」。
 - **回归**：本地无头 Edge 39/39 PASS（设置面板 / 震动开关与持久化 / 关震动后不震 / 浇水·施肥会震 / 设置里打开声音面板与教程 / 新布局左右分栏·14 类左栏可滚·右侧图卡有内容·帽子列表可滚·选卡更新·滚动保持 / 圣诞老人与雪堆拖动·位置记住·不误触 / 点按仍可打开 / 0 异常）。
 - **发布**：`node scripts/deploy.mjs v1.8.3` → commit `5b8da6774dd65e0a4663be2c7a4c3253f11b6a6c`（短 `5b8da67`）；自动存档 tag `v1.8.3` + `backup/v1.8.3-dist/` + `backup/v1.8.3-dist.zip` + `backup/v1.8.3-info.txt`。
+
+
+## V1.8.4（2026-12-16，正式上线 · 每日签到改版 + 连签之星限定雪地摆件）
+
+- **签到改版**（`web/public/game.html`）：旧金币数组 `SIGN_REWARDS` → `SIGN_GIFTS`（7 条 `{k, name, ico, tip}`：box/water/time/fert/aim/coin/star）；`S.signin` 增 `buff`（`{d, k}`，`signBuff(k)` 只认当天）；`showSignin()` / `signClaimNow()` 重写：第 7 天 star → `S.props.push('signstar')`（已拥有改送 box）、water → 今日 `waterLimit()+3`、time → `memTimeSec()+15`、fert → `fertGain()×1.5`、aim → `endCatch` 的 `effScore + 10`（写 catchRes/catchSub 加成文字）、coin → `signCoinMult()` 1.25 作用于 `endCatch` 的 `gain`、`memFinish()` 新「签到加成」行、`snowFinish()` 的 coins；签到不再 `S.coins +=`。面板：每格 `.sico` 图标 / `.sign-final` 第 7 天整行金卡 / 已签无 claim 按钮改为绿字「✓ 今天已签到」/ `.sign-buff` 今日生效行。
+- **连签之星**：`js/snowfield-art.js` 新增 `P.signstar` 与 `PROPS` 项 `{key:'signstar', name:'连签之星', exclusive:true, price:0}`；主站 `js/app.js` `shopBody` 过滤 `p.exclusive`；`sfLib()` 从 `gameStateRaw().props` 自动读新 prop；云函数 `supabase/functions/tree/index.ts` `SNOW_PROPS` 加 `signstar` → v42。
+- **接礼物结算换行**：`endCatch` 的 `catchRes` 改 innerHTML，加成时插 `<br><span class="catch-res2">加成后 X 分</span>`；`.catch-over h2/p` 加 `max-width:100%`、`padding`、居中 `line-height`；`ciRender` 的 `ciNote` 追加 `signBuff('aim')/signBuff('coin')` 提示。
+- **教程**：`tutorial.js` `VERSION` → 1.8.4；`b-signin` 重写（7 天礼物表、今日生效、连签之星、重复送盲盒、背包满格提示）；`b-enter` / `c-spend` 等同步。顶栏 `.ver` → `V1.8.4`。
+- **回归 / 发布**：本地无头 Edge 39/39 PASS（见 更新日志 V1.8.4）；`node scripts/deploy.mjs v1.8.4` → commit `c6897e4c6971aec1ee1b1b72f47dcf0b1ae3caf7`（短 `c6897e4`）；tag `v1.8.4` + backup。
