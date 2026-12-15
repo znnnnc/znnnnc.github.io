@@ -385,6 +385,129 @@
   .pet-stage-snowman .sm-arm-l { transform-box: fill-box; transform-origin: 100% 50%; animation: smArmL 2.2s ease-in-out infinite alternate; }
   .pet-stage-snowman .sm-arm-r { transform-box: fill-box; transform-origin: 0% 50%; animation: smArmR 2.6s ease-in-out infinite alternate; }
 
+  /* ===== V1.8.2：后 6 只宠物的商店动效（和前 4 只一样活起来） ===== */
+  .pet-stage-gingerbread .pet-inner { display: block; animation: gbBounce 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-gingerbread .gb-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.4s infinite; }
+  .pet-stage-gingerbread .gb-arm { transform-box: view-box; }
+  .pet-stage-gingerbread .gb-arm-l { transform-origin: 35px 66px; animation: gbArmL 1.9s ease-in-out infinite alternate; }
+  .pet-stage-gingerbread .gb-arm-r { transform-origin: 85px 66px; animation: gbArmR 2.3s ease-in-out infinite alternate; }
+  @keyframes gbBounce {
+    0%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+    8% { transform: translateY(-9px) rotate(-4deg) scale(.97,1.04); }
+    16% { transform: translateY(0) rotate(0) scale(1.05,.95); }
+    24%, 42% { transform: translateY(0) rotate(0) scale(1,1); }
+    50% { transform: translateY(-8px) rotate(5deg) scale(.98,1.03); }
+    58% { transform: translateY(0) rotate(0) scale(1.04,.96); }
+    66%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  }
+  @keyframes gbArmL { from { transform: rotate(0deg); } to { transform: rotate(-14deg); } }
+  @keyframes gbArmR { from { transform: rotate(0deg); } to { transform: rotate(14deg); } }
+  @keyframes petBlink { 0%, 40%, 46%, 100% { transform: scaleY(1); } 43% { transform: scaleY(.12); } }
+
+  .pet-stage-fox .pet-inner { display: block; animation: fxProwl 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-fox .fx-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.8s infinite; }
+  .pet-stage-fox .fx-tail { transform-box: view-box; transform-origin: 92px 92px; animation: fxTail 2.4s ease-in-out infinite alternate; }
+  @keyframes fxTail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+  @keyframes fxProwl {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    10% { transform: translateY(-7px) rotate(-4deg); }
+    18% { transform: translateY(0) rotate(1deg); }
+    30%, 44% { transform: translateY(0) rotate(0); }
+    54% { transform: translateY(-10px) rotate(4deg); }
+    62% { transform: translateY(0) rotate(0) scale(1.04,.96); }
+    70%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  }
+
+  .pet-stage-hedgehog .pet-inner { display: block; animation: hdTotter 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-hedgehog .hd-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.6s infinite; }
+  .pet-stage-hedgehog .hd-apple { transform-box: view-box; transform-origin: 79px 72px; animation: hdApple 1.8s ease-in-out infinite; }
+  @keyframes hdApple { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg) translateY(-2px); } }
+  @keyframes hdTotter {
+    0%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+    10% { transform: translateY(-4px) rotate(-5deg); }
+    20% { transform: translateY(0) rotate(-1deg); }
+    30% { transform: translateY(-3px) rotate(5deg); }
+    40%, 58% { transform: translateY(0) rotate(0) scale(1,1); }
+    66% { transform: translateY(0) rotate(0) scale(1.05,.95); }
+    74%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  }
+
+  .pet-stage-owl .pet-inner { display: block; animation: owlSway 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-owl .owl-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.2s infinite; }
+  .pet-stage-owl .owl-wings { transform-box: view-box; transform-origin: 60px 90px; animation: owlFlap 2.6s ease-in-out infinite; }
+  @keyframes owlFlap { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.16); } }
+  @keyframes owlSway {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    12% { transform: translateY(-2px) rotate(-5deg); }
+    24% { transform: translateY(0) rotate(4deg); }
+    36% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-9px) rotate(0) scale(.97,1.04); }
+    60% { transform: translateY(0) rotate(0) scale(1.03,.97); }
+    72%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  }
+
+  .pet-stage-snowleopard .pet-inner { display: block; animation: slProwl 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-snowleopard .sl-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.9s infinite; }
+  .pet-stage-snowleopard .sl-tail { transform-box: view-box; transform-origin: 84px 110px; animation: slTail 2.6s ease-in-out infinite alternate; }
+  @keyframes slTail { from { transform: rotate(-6deg); } to { transform: rotate(12deg); } }
+  @keyframes slProwl {
+    0%, 100% { transform: translate(0,0) rotate(0) scale(1,1); }
+    10% { transform: translate(-4px,3px) rotate(-2deg) scale(1.03,.96); }
+    22% { transform: translate(-2px,0) rotate(0) scale(1,1); }
+    40% { transform: translate(0,0) rotate(0) scale(1,1); }
+    50% { transform: translate(2px,-12px) rotate(3deg) scale(.96,1.06); }
+    60% { transform: translate(4px,0) rotate(0) scale(1.04,.95); }
+    70%, 100% { transform: translate(0,0) rotate(0) scale(1,1); }
+  }
+
+  .pet-stage-snowelf .pet-inner { display: block; animation: seFloat 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .pet-stage-snowelf .se-eyes { transform-box: fill-box; transform-origin: center; animation: petBlink 4.5s infinite; }
+  .pet-stage-snowelf .se-wings { transform-box: view-box; transform-origin: 60px 84px; animation: seWings 2.8s ease-in-out infinite; }
+  .pet-stage-snowelf .se-star { transform-box: view-box; transform-origin: 100px 48px; animation: seStar 2.2s ease-in-out infinite; }
+  @keyframes seWings { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.16); } }
+  @keyframes seStar { 0%, 100% { transform: rotate(-10deg) scale(1); } 50% { transform: rotate(12deg) scale(1.14); } }
+  @keyframes seFloat {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    25% { transform: translateY(-7px) rotate(2deg); }
+    50% { transform: translateY(-12px) rotate(3deg); }
+    75% { transform: translateY(-6px) rotate(-2deg); }
+  }
+
+  /* V1.8.2：背包固定格子（空格也显示）/ 格子多了压缩成密格 + 滑动 */
+  .bag-scroll { max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 6px 0 10px; padding: 1px 3px 4px 1px; }
+  .bag-scroll::-webkit-scrollbar { width: 4px; }
+  .bag-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 4px; }
+  .bag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .bag-grid.bag-dense { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .bag-grid.bag-xl { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .bag-empty { justify-content: center; min-height: 88px; border-style: dashed; border-color: rgba(255,255,255,.10); background: rgba(255,255,255,.02); color: rgba(255,255,255,.22); }
+  .bag-empty .bag-plus { font-size: 18px; line-height: 1; }
+  .bag-dense .bag-item { padding: 4px 3px; gap: 2px; font-size: 9px; }
+  .bag-dense .bag-item .shop-thumb { width: 30px; height: 30px; font-size: 18px; }
+  .bag-dense .bag-item .btn { padding: 3px 4px; font-size: 9.5px; }
+  .bag-dense .bag-empty { min-height: 62px; }
+  .bag-xl .bag-item { padding: 3px 2px; gap: 2px; font-size: 8.5px; border-radius: 10px; }
+  .bag-xl .bag-item .shop-thumb { width: 26px; height: 26px; font-size: 16px; }
+  .bag-xl .bag-item .btn { padding: 2px 3px; font-size: 9px; border-radius: 8px; }
+  .bag-xl .bag-empty { min-height: 54px; }
+  .bag-xl .bag-empty .bag-plus { font-size: 15px; }
+
+  /* V1.8.2：弹层顶部拖动条（下拉关闭） */
+  .sheet-grip { display: flex; justify-content: center; align-items: center; height: 20px; margin: -10px 0 4px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+  .sheet-grip span { display: block; width: 40px; height: 5px; border-radius: 5px; background: rgba(255,255,255,.24); transition: background .12s ease, width .12s ease; }
+  .sheet.is-dragging .sheet-grip span { background: rgba(245,207,143,.9); width: 56px; }
+  .sheet-head { touch-action: none; -webkit-user-select: none; user-select: none; }
+  .sheet.is-dragging .sheet-card { animation: none !important; }
+  .sheet.is-dragging { animation: none !important; }
+
+  /* V1.8.2：重生独立面板的条件行 */
+  .rb-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; font-size: 12.5px; color: #cddbe8; border-bottom: 1px dashed rgba(255,255,255,.08); }
+  .rb-row:last-child { border-bottom: none; }
+  .rb-row b { color: #f5cf8f; font-size: 12px; }
+  .rb-row.is-done b { color: #6fe3b4; }
+  .rb-conds { margin-top: 8px; }
+
+
   .anim-fw { animation: fwPop 1.2s ease-in-out infinite; }
   @keyframes fwPop { 0%,100% { transform: scale(.9); opacity: .75; } 50% { transform: scale(1.15); opacity: 1; } }
   .anim-aur { animation: aurShift 4s ease-in-out infinite; }
@@ -728,7 +851,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.1</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.2</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -807,6 +930,9 @@
       <button class="side-entry" id="wheelEntry" type="button" aria-label="转盘" title="幸运大转盘">
         <span class="se-ic">🎡</span><span class="se-txt">转盘</span>
       </button>
+      <button class="side-entry" id="rebirthEntry" type="button" aria-label="重生" title="重生与阶级">
+        <span class="se-ic">♻️</span><span class="se-txt">重生</span>
+      </button>
     </div>
 
     <div class="treebar" id="treeBar"></div>
@@ -814,6 +940,7 @@
 
   <div class="sheet hidden" id="sheet">
     <div class="sheet-card">
+      <div class="sheet-grip" id="sheetGrip" aria-hidden="true"><span></span></div>
       <div class="sheet-head"><span class="sheet-title" id="sheetTitle"></span>
         <button class="sheet-close" id="sheetClose" type="button">✕</button></div>
       <div id="sheetBody"></div>
@@ -1443,6 +1570,39 @@
     toast('♻️ 重生成功！阶级 ' + S.tier + '（宠物加成 +' + (S.tier * 10) + '%）');
   }
 
+  // ===== V1.8.2：重生独立入口（从商店移出，主场景右侧「♻️ 重生」）=====
+  function showRebirth(opts) {
+    var keepScroll = !!(opts && opts.keepScroll);
+    var tier = S.tier || 0;
+    var maxed = tier >= MAX_TIER;
+    var ok = canRebirth();
+    var tLv = S.treeLevel || 0, hLv = S.houseLv || 0;
+    function condRow(label, cur, need) {
+      var done = cur >= need;
+      return '<div class="rb-row' + (done ? ' is-done' : '') + '"><span>' + (done ? '✅' : '⭕') + ' ' + label + '</span><b>' + cur + ' / ' + need + '</b></div>';
+    }
+    var html = '<p class="desc">重生是「带着加成从头再来」：阶级 +1（永久加成更高），解锁更高级的树种子；但会清空雪王币、宠物、树装扮、特效、背包、雪屋等级和树等级，需要重新种树。每天 10 次的浇水次数不会重置。重生前先把想留的雪人收进展览馆。</p>' +
+      '<div class="shop-card shop-wide"><div class="shop-big anim-house">♻️</div>' +
+      '<div class="sc-name">' + (tier > 0 ? '阶级 ' + tier + ' · 宠物加成 +' + (tier * 10) + '%' : '还没重生过（阶级 0）') + '</div>' +
+      '<div class="sc-desc">' + (maxed ? '已经到最高阶级 ' + MAX_TIER + ' 啦' : (ok ? '条件达成！可以重生了' : '把圣诞树升到 Lv.100、雪屋升到 Lv.10，才能重生')) + '</div>' +
+      '</div>' +
+      '<div class="rb-conds">' +
+      condRow('圣诞树等级', Math.min(tLv, 100), 100) + condRow('雪屋等级', Math.min(hLv, 10), 10) +
+      '<div class="rb-row"><span>当前阶级</span><b>' + tier + ' / ' + MAX_TIER + '</b></div>' +
+      '</div>' +
+      (ok ? '<button class="btn gold block" id="rebirthBtn" type="button">♻️ 立即重生（阶级 ' + (tier + 1) + '）</button>' : '') +
+      '<button class="btn block" id="rebirthClose" type="button">关闭</button>';
+    openSheet('♻️ 重生', html, { keepScroll: keepScroll });
+    $('rebirthClose').onclick = closeSheet;
+    var rb2 = $('rebirthBtn');
+    if (rb2) rb2.onclick = function () {
+      if (!canRebirth()) return;
+      if (!window.confirm('确定要重生吗？雪王币、宠物、装扮都会清空，阶级 +1（永久加成更高）')) return;
+      doRebirth();
+      showRebirth({ keepScroll: true });
+    };
+  }
+
   function treeThumb(style, color, garland, uid) {
     var inner = window.xmasTreeSvg ? window.xmasTreeSvg(uid, style, color, garland) : '';
     return '<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
@@ -1706,7 +1866,58 @@
   }
   function closeSheet() { hideEl('sheet'); }
   $('sheetClose').onclick = closeSheet;
-  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+  $('sheet').addEventListener('click', function (e) {
+    if (e.target !== $('sheet')) return;
+    if (Date.now() - ($('sheet').__dragT || 0) < 350) return;
+    closeSheet();
+  });
+
+  // ===== V1.8.2：弹层卡片可拖动（按住顶部把手 / 标题栏往下拉，松手就关）=====
+  (function bindSheetDrag() {
+    var st = null;
+    function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+    $('sheet').addEventListener('pointerdown', function (e) {
+      var sheet = $('sheet');
+      if (!sheet || sheet.classList.contains('hidden') || sheet.classList.contains('is-closing')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var tg = e.target;
+      if (!tg || !tg.closest || tg.closest('.sheet-close')) return;
+      if (!tg.closest('.sheet-grip, .sheet-head')) return;
+      var card = sheet.querySelector('.sheet-card');
+      if (!card) return;
+      st = { id: e.pointerId, y: e.clientY, x: e.clientX, dy: 0, t: nowMs(), active: false, card: card, sheet: sheet };
+      try { sheet.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    $('sheet').addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      var dy = e.clientY - st.y, dx = e.clientX - st.x;
+      if (!st.active) {
+        if (Math.abs(dy) < 6) return;
+        if (Math.abs(dy) < Math.abs(dx)) return;
+        st.active = true;
+        st.t = nowMs();
+        st.sheet.classList.add('is-dragging');
+      }
+      if (e.cancelable) e.preventDefault();
+      st.dy = Math.max(0, dy);
+      st.card.style.transform = 'translateY(' + st.dy + 'px)';
+      st.sheet.style.background = 'rgba(2,7,12,' + Math.max(.18, .72 - st.dy / 520).toFixed(3) + ')';
+    });
+    function endDrag(e) {
+      if (!st || (e && e.pointerId !== st.id)) return;
+      var d = st; st = null;
+      if (!d.active) return;
+      var t1 = nowMs();
+      var v = d.dy / Math.max(1, t1 - d.t);
+      d.card.style.transform = '';
+      d.sheet.style.background = '';
+      d.sheet.classList.remove('is-dragging');
+      d.sheet.__dragT = Date.now();
+      if (d.dy > 96 || (d.dy > 28 && v > 0.55)) closeSheet();
+    }
+    $('sheet').addEventListener('pointerup', endDrag);
+    $('sheet').addEventListener('pointercancel', endDrag);
+  })();
 
   // ---------- 圣诞老人 · 关卡 ----------
   var DIFFS = {
@@ -1719,7 +1930,7 @@
     var dk = S.difficulty || 'normal';
     if (!DIFFS[dk]) dk = 'normal';
     // V1.7.3：难度不再放在关卡页；接礼物的难度在「接礼物」游戏自己的开始界面里选。
-    var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。每日任务和签到在主场景右侧入口。</p>' +
+    var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。每日任务、签到、背包、转盘、重生都在主场景右侧入口。</p>' +
       '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹<br>当前：' + DIFFS[dk].name + ' ×' + DIFFS[dk].mult + '</small></button>' +
       '<button class="hub-btn" data-hub="snow" type="button">⛄ 堆雪人 <small>按住滚雪球 · 3 个球堆满 · 堆完还能自己打扮（眼睛 / 帽子 / 围巾…）</small></button>' +
       '<button class="hub-btn" data-hub="memory" type="button">🃏 记忆翻牌 <small>翻开两张一样的挂饰 · 限时配对</small></button>' +
@@ -1823,13 +2034,6 @@
     });
     html += '</div>';
 
-    html += '<div class="shop-h">重生 · 阶级 ' + (S.tier || 0) + ' / ' + MAX_TIER + '</div>' +
-      '<div class="shop-card shop-wide"><div class="shop-big anim-house">♻️</div>' +
-      '<div class="sc-name">' + ((S.tier || 0) > 0 ? '阶级 ' + S.tier + ' · 宠物加成 +' + (S.tier * 10) + '%' : '还没重生过（阶级 0）') + '</div>' +
-      '<div class="sc-desc">' + (canRebirth() ? '条件达成！重生会清空雪王币/宠物/装扮，阶级 +1，解锁新种子，宠物加成更高' : '把树升到 Lv.100 且雪屋升到 Lv.10，才能重生') + '</div>' +
-      (canRebirth() ? '<button class="btn gold" id="rebirthBtn" type="button">重生</button>' : '') +
-      '</div>';
-
     html += '<p class="desc">已收集挂饰：' + S.orns.length + (ADMIN ? ' · 👑 管理员 ' + ADMIN + '（雪王币无限）' : '') + '</p>' +
       '<button class="btn block" id="shopClose" type="button">关闭</button>' +
       '<button class="btn block" id="adminLoginBtn" type="button" style="opacity:.55">👑 管理员登录</button>';
@@ -1855,13 +2059,6 @@
         }
       }).catch(function () { toast('网络错误'); });
     };
-    var rb = $('rebirthBtn');
-    if (rb) rb.onclick = function () {
-      if (!canRebirth()) return;
-      if (!window.confirm('确定要重生吗？雪王币、宠物、装扮都会清空，阶级 +1（永久加成更高）')) return;
-      doRebirth(); showShop({ keepScroll: true });
-    };
-
     // V1.7：盲盒段 / 背包段已移出商店（分别在「🎡 转盘」与「🎒 背包」）
     $('sheetBody').querySelectorAll('[data-fxtoggle]').forEach(function (b) {
       b.onclick = function () {
@@ -1933,23 +2130,32 @@
     var html = '<p class="desc">转盘转到的盲盒、抽到重复的物品都会进这里。普通物品可卖掉（原价 30%）；3 只同款宠物可在商店升 1 星；盲盒点「打开」才开出最终奖励。</p>';
     if (!(opts && opts.reward)) lastBagOut = '';
     if (lastBagOut) html += '<div id="bagReward">' + lastBagOut + '</div>';
-    html += '<div class="shop-h">🎒 物品 ' + bl.length + ' / ' + bagCap() + (boxCount ? ' · 📦 盲盒 ×' + boxCount : '') + '</div><div class="bag-grid">';
-    if (!bl.length) html += '<p class="desc" style="grid-column:1/-1">背包是空的 · 去「🎡 转盘」转点礼物或盲盒吧</p>';
-    bl.forEach(function (it, idx) {
+    var capN = bagCap();
+    var bagCls = capN > 64 ? ' bag-dense bag-xl' : (capN > 40 ? ' bag-dense' : '');
+    var prevBagTop = 0;
+    if (keepScroll) { try { var oldBS = $('sheetBody').querySelector('.bag-scroll'); if (oldBS) prevBagTop = oldBS.scrollTop; } catch (e) {} }
+    html += '<div class="shop-h">🎒 物品 ' + bl.length + ' / ' + capN + (boxCount ? ' · 📦 盲盒 ×' + boxCount : '') + '</div>';
+    if (!bl.length) html += '<p class="desc" style="margin-bottom:2px">背包空空的 · 去「🎡 转盘」转点礼物或盲盒吧，抽到的东西会放进下面这些格子里。</p>';
+    html += '<div class="bag-scroll"><div class="bag-grid' + bagCls + '">';
+    for (var gi = 0; gi < capN; gi++) {
+      var it = bl[gi];
+      if (!it) { html += '<div class="bag-item bag-empty" aria-hidden="true"><span class="bag-plus">＋</span><span class="bag-name">空</span></div>'; continue; }
       if (it.kind === 'box') {
         html += '<div class="bag-item bag-box"><span class="shop-thumb">🎁</span><div class="bag-name">神秘盲盒</div>' +
-          '<button class="btn gold" data-openbox="' + idx + '" type="button">打开</button></div>';
+          '<button class="btn gold" data-openbox="' + gi + '" type="button">打开</button></div>';
       } else {
         html += '<div class="bag-item"><span class="shop-thumb">' + bagItemThumb(it) + '</span><div class="bag-name">' + bagItemName(it) + '</div>' +
-          '<button class="btn" data-sell="' + idx + '" type="button">卖 ' + bagItemPrice(it) + '</button></div>';
+          '<button class="btn" data-sell="' + gi + '" type="button">卖 ' + bagItemPrice(it) + '</button></div>';
       }
-    });
-    html += '</div>' +
-      ((!ADMIN && bagCap() >= 100)
+    }
+    html += '</div></div>' +
+      (capN > 12 ? '<p class="desc" style="margin:-2px 0 8px">上下滑动可以看完全部 ' + capN + ' 个格子（空格也留着）；格子多了会自动换成更小的密格。</p>' : '') +
+      ((!ADMIN && capN >= 100)
         ? '<button class="btn block" id="bagUpBtn" type="button" disabled>背包已满 100 格（管理员无上限）</button>'
-        : '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + bagCap() + ' 格</button>') +
+        : '<button class="btn block" id="bagUpBtn" type="button">扩容 +1 格（' + bagNextCost() + ' 雪王币）· 当前 ' + capN + ' 格</button>') +
       '<button class="btn block" id="bagClose" type="button">关闭</button>';
     openSheet('🎒 背包', html, { keepScroll: keepScroll });
+    try { var nbs = $('sheetBody').querySelector('.bag-scroll'); if (nbs && prevBagTop) nbs.scrollTop = prevBagTop; } catch (e) {}
     $('bagClose').onclick = closeSheet;
 
     $('sheetBody').querySelectorAll('[data-sell]').forEach(function (b) {
@@ -2395,6 +2601,7 @@
   $('signinEntry').onclick = showSignin;
   $('bagEntry').onclick = openBagPanel;
   $('wheelEntry').onclick = openWheelPanel;
+  $('rebirthEntry').onclick = function () { showRebirth(); };
   refreshEntryBadges();
 
   // ---------- 特效 ----------
@@ -3718,7 +3925,7 @@
   }
 
   (function initV14() {
-    window.__xmasV14 = { S: S, SN: SN, SD: SD, ACH: ACH_LIST, sfx: sfx, mem: memDebugApi, renderYard: renderYard, openSnowDress: openSnowDress, openGallery: openGallery, refreshGallery: refreshGallery, petActive: petActive, petPct: petPct, openBagPanel: openBagPanel, openWheelPanel: openWheelPanel, openBagBox: openBagBox, wheelSpin: wheelSpin, showShop: showShop, showDaily: showDaily, showSignin: showSignin, showLevels: showLevels, doRebirth: doRebirth, refreshEntryBadges: refreshEntryBadges, WHEEL_SEGMENTS: WHEEL_SEGMENTS, waterLeft: waterLeft, bagList: bagList, bagPut: bagPut, renderTreeBar: renderTreeBar, renderPets: renderPets };
+    window.__xmasV14 = { S: S, SN: SN, SD: SD, ACH: ACH_LIST, sfx: sfx, mem: memDebugApi, renderYard: renderYard, openSnowDress: openSnowDress, openGallery: openGallery, refreshGallery: refreshGallery, petActive: petActive, petPct: petPct, openBagPanel: openBagPanel, openWheelPanel: openWheelPanel, openBagBox: openBagBox, wheelSpin: wheelSpin, showShop: showShop, showRebirth: showRebirth, showDaily: showDaily, showSignin: showSignin, showLevels: showLevels, doRebirth: doRebirth, refreshEntryBadges: refreshEntryBadges, WHEEL_SEGMENTS: WHEEL_SEGMENTS, waterLeft: waterLeft, bagList: bagList, bagPut: bagPut, renderTreeBar: renderTreeBar, renderPets: renderPets };
     // 全局按钮点击音（走 sfx.js 的统一入口，静音时不发声）
     document.addEventListener('pointerdown', function (e) {
       var t = e.target;

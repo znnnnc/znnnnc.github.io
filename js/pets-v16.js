@@ -251,8 +251,8 @@
       desc: '刚出炉的姜饼人，口袋里装满肉桂香气和好记性，记忆翻牌时雪王币格外多。',
       art: art(
         '<ellipse cx="60" cy="128" rx="29" ry="6" fill="rgba(0,0,0,.25)"/>' +
-        '<g transform="rotate(-24 35 66)"><rect x="20" y="60" width="30" height="12" rx="6" fill="#c98546" stroke="#8a5324" stroke-width="2"/><path d="M27 61 v10 M32 61 v10" stroke="#ffffff" stroke-width="2.2" opacity=".95" stroke-linecap="round"/></g>' +
-        '<g transform="rotate(24 85 66)"><rect x="70" y="60" width="30" height="12" rx="6" fill="#c98546" stroke="#8a5324" stroke-width="2"/><path d="M88 61 v10 M93 61 v10" stroke="#ffffff" stroke-width="2.2" opacity=".95" stroke-linecap="round"/></g>' +
+        '<g class="gb-arm gb-arm-l"><g transform="rotate(-24 35 66)"><rect x="20" y="60" width="30" height="12" rx="6" fill="#c98546" stroke="#8a5324" stroke-width="2"/><path d="M27 61 v10 M32 61 v10" stroke="#ffffff" stroke-width="2.2" opacity=".95" stroke-linecap="round"/></g></g>' +
+        '<g class="gb-arm gb-arm-r"><g transform="rotate(24 85 66)"><rect x="70" y="60" width="30" height="12" rx="6" fill="#c98546" stroke="#8a5324" stroke-width="2"/><path d="M88 61 v10 M93 61 v10" stroke="#ffffff" stroke-width="2.2" opacity=".95" stroke-linecap="round"/></g></g>' +
         '<rect x="43" y="86" width="13" height="32" rx="6.5" fill="#c98546" stroke="#8a5324" stroke-width="2"/>' +
         '<rect x="64" y="86" width="13" height="32" rx="6.5" fill="#c98546" stroke="#8a5324" stroke-width="2"/>' +
         '<path d="M45 111 H54 M66 111 H75" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".95"/>' +
@@ -263,8 +263,8 @@
         '<circle cx="60" cy="86" r="2.8" fill="#e34b4b"/>' +
         '<path d="M60 58 L48 52 L48 64 Z M60 58 L72 52 L72 64 Z" fill="#e34b4b" stroke="#b33333" stroke-width="1.2" stroke-linejoin="round"/>' +
         '<circle cx="60" cy="58" r="2.6" fill="#ffd9a0" stroke="#b33333" stroke-width="1.2"/>' +
-        '<circle cx="53" cy="37" r="3" fill="#3a2414"/><circle cx="52" cy="36" r="1" fill="#fff"/>' +
-        '<circle cx="67" cy="37" r="3" fill="#3a2414"/><circle cx="66" cy="36" r="1" fill="#fff"/>' +
+        '<g class="gb-eyes"><circle cx="53" cy="37" r="3" fill="#3a2414"/><circle cx="52" cy="36" r="1" fill="#fff"/>' +
+        '<circle cx="67" cy="37" r="3" fill="#3a2414"/><circle cx="66" cy="36" r="1" fill="#fff"/></g>' +
         '<circle cx="46" cy="45" r="3.4" fill="#ff9d9d" opacity=".55"/><circle cx="74" cy="45" r="3.4" fill="#ff9d9d" opacity=".55"/>' +
         '<path d="M53 46 Q60 53 67 46" stroke="#3a2414" stroke-width="2" fill="none" stroke-linecap="round"/>' +
         sparkle(17, 34, 3.4, '#cfe9ff', 0.85) + sparkle(103, 42, 2.8, '#cfe9ff', 0.8) + sparkle(14, 102, 2.2, '#cfe9ff', 0.7) + sparkle(106, 108, 2.4, '#cfe9ff', 0.65)
@@ -279,7 +279,7 @@
       desc: '把大尾巴当围巾的小狐狸，脑袋转得快，记忆翻牌时倒计时更充裕。',
       art: art(
         '<ellipse cx="60" cy="128" rx="31" ry="6" fill="rgba(0,0,0,.25)"/>' +
-        '<g transform="rotate(-28 92 92)"><ellipse cx="92" cy="92" rx="26" ry="13" fill="#f08a3c" stroke="#b5531e" stroke-width="2"/><ellipse cx="108" cy="92" rx="9" ry="9" fill="#fff5e6" stroke="#b5531e" stroke-width="2"/></g>' +
+        '<g class="fx-tail"><g transform="rotate(-28 92 92)"><ellipse cx="92" cy="92" rx="26" ry="13" fill="#f08a3c" stroke="#b5531e" stroke-width="2"/><ellipse cx="108" cy="92" rx="9" ry="9" fill="#fff5e6" stroke="#b5531e" stroke-width="2"/></g></g>' +
         '<ellipse cx="44" cy="121" rx="9" ry="5.5" fill="#4a3428"/>' +
         '<ellipse cx="69" cy="121" rx="9" ry="5.5" fill="#4a3428"/>' +
         '<ellipse cx="56" cy="101" rx="24" ry="22" fill="#f08a3c" stroke="#b5531e" stroke-width="2"/>' +
@@ -294,8 +294,8 @@
         '<path d="M40 66 Q31 70 27 76 Q35 78 42 78 Z" fill="#fff5e6"/>' +
         '<path d="M80 66 Q89 70 93 76 Q85 78 78 78 Z" fill="#fff5e6"/>' +
         '<ellipse cx="60" cy="74" rx="15" ry="11" fill="#fff5e6"/>' +
-        '<circle cx="50" cy="61" r="3.8" fill="#22303c"/><circle cx="48.7" cy="59.6" r="1.4" fill="#fff"/>' +
-        '<circle cx="70" cy="61" r="3.8" fill="#22303c"/><circle cx="68.7" cy="59.6" r="1.4" fill="#fff"/>' +
+        '<g class="fx-eyes"><circle cx="50" cy="61" r="3.8" fill="#22303c"/><circle cx="48.7" cy="59.6" r="1.4" fill="#fff"/>' +
+        '<circle cx="70" cy="61" r="3.8" fill="#22303c"/><circle cx="68.7" cy="59.6" r="1.4" fill="#fff"/></g>' +
         '<circle cx="42" cy="69" r="4" fill="#ff9d9d" opacity=".45"/><circle cx="78" cy="69" r="4" fill="#ff9d9d" opacity=".45"/>' +
         '<path d="M55 70 Q60 67 65 70 Q64 75 60 76.5 Q56 75 55 70 Z" fill="#22303c"/>' +
         '<circle cx="58.2" cy="69.4" r="1.2" fill="#fff" opacity=".6"/>' +
@@ -319,16 +319,16 @@
         '<circle cx="44" cy="95" r="6" fill="#c98a52" stroke="#8b5a2b" stroke-width="2"/>' +
         '<circle cx="76" cy="95" r="6" fill="#c98a52" stroke="#8b5a2b" stroke-width="2"/>' +
         '<ellipse cx="60" cy="107" rx="19" ry="12.5" fill="#f6e3c8"/>' +
-        '<circle cx="51" cy="105" r="3.2" fill="#22303c"/><circle cx="49.9" cy="103.9" r="1.1" fill="#fff"/>' +
-        '<circle cx="69" cy="105" r="3.2" fill="#22303c"/><circle cx="67.9" cy="103.9" r="1.1" fill="#fff"/>' +
+        '<g class="hd-eyes"><circle cx="51" cy="105" r="3.2" fill="#22303c"/><circle cx="49.9" cy="103.9" r="1.1" fill="#fff"/>' +
+        '<circle cx="69" cy="105" r="3.2" fill="#22303c"/><circle cx="67.9" cy="103.9" r="1.1" fill="#fff"/></g>' +
         '<circle cx="43" cy="112" r="3.4" fill="#ff9d9d" opacity=".55"/><circle cx="77" cy="112" r="3.4" fill="#ff9d9d" opacity=".55"/>' +
         '<circle cx="60" cy="104" r="4.6" fill="#22303c"/>' +
         '<circle cx="58.6" cy="102.6" r="1.4" fill="#fff" opacity=".7"/>' +
         '<path d="M54 113 Q60 118 66 113" stroke="#22303c" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
-        '<path d="M79 57 q1 -4 4 -5" stroke="#6b4630" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        '<g class="hd-apple"><path d="M79 57 q1 -4 4 -5" stroke="#6b4630" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
         '<ellipse cx="85" cy="50.5" rx="3.8" ry="2.2" fill="#3ecf9c" transform="rotate(-25 85 50.5)"/>' +
         '<circle cx="79" cy="62" r="6.5" fill="#e34b4b" stroke="#a52b2b" stroke-width="1.5"/>' +
-        '<circle cx="77" cy="60" r="1.8" fill="#ffb3b3" opacity=".7"/>' +
+        '<circle cx="77" cy="60" r="1.8" fill="#ffb3b3" opacity=".7"/></g>' +
         sparkle(16, 38, 3.4, '#cfe9ff', 0.85) + sparkle(103, 40, 2.8, '#cfe9ff', 0.8) + sparkle(12, 112, 2.2, '#cfe9ff', 0.7) + sparkle(107, 114, 2.4, '#cfe9ff', 0.65)
       ),
       price: 520, up: 145, bonus: 20, bonusPerLv: 3,
@@ -346,19 +346,19 @@
         '<ellipse cx="50" cy="123" rx="9" ry="4.5" fill="#f4a23c" stroke="#c97c1f" stroke-width="1.5"/>' +
         '<ellipse cx="70" cy="123" rx="9" ry="4.5" fill="#f4a23c" stroke="#c97c1f" stroke-width="1.5"/>' +
         '<path d="M60 34 C86 34 97 68 93 96 C89 118 76 124 60 124 C44 124 31 118 27 96 C23 68 34 34 60 34 Z" fill="#8a6bb5" stroke="#5b4380" stroke-width="2"/>' +
-        '<ellipse cx="28" cy="90" rx="9" ry="23" fill="#6b4f97" stroke="#5b4380" stroke-width="2" transform="rotate(10 28 90)"/>' +
-        '<ellipse cx="92" cy="90" rx="9" ry="23" fill="#6b4f97" stroke="#5b4380" stroke-width="2" transform="rotate(-10 92 90)"/>' +
+        '<g class="owl-wings"><ellipse cx="28" cy="90" rx="9" ry="23" fill="#6b4f97" stroke="#5b4380" stroke-width="2" transform="rotate(10 28 90)"/>' +
+        '<ellipse cx="92" cy="90" rx="9" ry="23" fill="#6b4f97" stroke="#5b4380" stroke-width="2" transform="rotate(-10 92 90)"/></g>' +
         '<ellipse cx="60" cy="94" rx="22" ry="25" fill="#fdf6e8"/>' +
         '<g fill="none" stroke="#d9c7ee" stroke-width="2" stroke-linecap="round">' +
           '<path d="M48 90 q6 6 12 0 q6 6 12 0"/>' +
           '<path d="M46 100 q7 6 14 0 q7 6 14 0"/>' +
           '<path d="M50 110 q5 5 10 0 q5 5 10 0"/>' +
         '</g>' +
-        '<circle cx="47" cy="64" r="15" fill="#fdf6e8"/>' +
+        '<g class="owl-eyes"><circle cx="47" cy="64" r="15" fill="#fdf6e8"/>' +
         '<circle cx="73" cy="64" r="15" fill="#fdf6e8"/>' +
         '<circle cx="47" cy="64" r="8" fill="#f4c66a"/><circle cx="73" cy="64" r="8" fill="#f4c66a"/>' +
         '<circle cx="47" cy="64" r="4.2" fill="#22303c"/><circle cx="45.6" cy="62.6" r="1.5" fill="#fff"/>' +
-        '<circle cx="73" cy="64" r="4.2" fill="#22303c"/><circle cx="71.6" cy="62.6" r="1.5" fill="#fff"/>' +
+        '<circle cx="73" cy="64" r="4.2" fill="#22303c"/><circle cx="71.6" cy="62.6" r="1.5" fill="#fff"/></g>' +
         '<path d="M60 68 L67 75 L60 83 L53 75 Z" fill="#f4a23c" stroke="#c97c1f" stroke-width="1.5" stroke-linejoin="round"/>' +
         '<path d="M56 34 L60 20 L64 34 Z" fill="#8a6bb5" stroke="#5b4380" stroke-width="1.5" stroke-linejoin="round"/>' +
         sparkle(16, 34, 3.6, '#e9dcff', 0.85) + sparkle(104, 42, 2.8, '#e9dcff', 0.8) + sparkle(12, 108, 2.2, '#e9dcff', 0.7) + sparkle(108, 108, 2.4, '#e9dcff', 0.65)
@@ -373,8 +373,8 @@
       desc: '踏雪无痕的雪豹，冰蓝色眼睛在夜里发亮，接礼物时像一阵带着雪点的风。',
       art: art(
         '<ellipse cx="60" cy="128" rx="31" ry="6" fill="rgba(0,0,0,.25)"/>' +
-        '<path d="M84 110 C106 112 118 94 110 78 C106 70 97 72 99 82 C102 94 92 102 80 102 Z" fill="#eaf3fb" stroke="#9fc2dc" stroke-width="2"/>' +
-        '<circle cx="104" cy="88" r="2.6" fill="#8fb3cf"/><circle cx="108" cy="97" r="2.2" fill="#8fb3cf"/>' +
+        '<g class="sl-tail"><path d="M84 110 C106 112 118 94 110 78 C106 70 97 72 99 82 C102 94 92 102 80 102 Z" fill="#eaf3fb" stroke="#9fc2dc" stroke-width="2"/>' +
+        '<circle cx="104" cy="88" r="2.6" fill="#8fb3cf"/><circle cx="108" cy="97" r="2.2" fill="#8fb3cf"/></g>' +
         '<ellipse cx="44" cy="122" rx="9" ry="5.5" fill="#dcebf7" stroke="#9fc2dc" stroke-width="2"/>' +
         '<ellipse cx="72" cy="122" rx="9" ry="5.5" fill="#dcebf7" stroke="#9fc2dc" stroke-width="2"/>' +
         '<ellipse cx="60" cy="102" rx="27" ry="22" fill="#eaf3fb" stroke="#9fc2dc" stroke-width="2"/>' +
@@ -390,8 +390,8 @@
         '<circle cx="60" cy="58" r="25" fill="#eaf3fb" stroke="#9fc2dc" stroke-width="2"/>' +
         '<g fill="none" stroke="#8fb3cf" stroke-width="2" opacity=".9"><circle cx="60" cy="38" r="2.6"/><circle cx="50" cy="42" r="2.2"/><circle cx="70" cy="42" r="2.2"/></g>' +
         '<ellipse cx="60" cy="69" rx="14" ry="10" fill="#ffffff"/>' +
-        '<circle cx="50" cy="58" r="4.6" fill="#22303c"/><circle cx="50" cy="58" r="2.6" fill="#6fc7e8"/><circle cx="50" cy="58" r="1.3" fill="#22303c"/><circle cx="48.6" cy="56.4" r="1.2" fill="#fff"/>' +
-        '<circle cx="70" cy="58" r="4.6" fill="#22303c"/><circle cx="70" cy="58" r="2.6" fill="#6fc7e8"/><circle cx="70" cy="58" r="1.3" fill="#22303c"/><circle cx="68.6" cy="56.4" r="1.2" fill="#fff"/>' +
+        '<g class="sl-eyes"><circle cx="50" cy="58" r="4.6" fill="#22303c"/><circle cx="50" cy="58" r="2.6" fill="#6fc7e8"/><circle cx="50" cy="58" r="1.3" fill="#22303c"/><circle cx="48.6" cy="56.4" r="1.2" fill="#fff"/>' +
+        '<circle cx="70" cy="58" r="4.6" fill="#22303c"/><circle cx="70" cy="58" r="2.6" fill="#6fc7e8"/><circle cx="70" cy="58" r="1.3" fill="#22303c"/><circle cx="68.6" cy="56.4" r="1.2" fill="#fff"/></g>' +
         '<circle cx="43" cy="67" r="3.6" fill="#ffb3c7" opacity=".5"/><circle cx="77" cy="67" r="3.6" fill="#ffb3c7" opacity=".5"/>' +
         '<path d="M55 66 Q60 63 65 66 Q64 71 60 72.5 Q56 71 55 66 Z" fill="#4f6b85"/>' +
         '<circle cx="58" cy="65.6" r="1.2" fill="#fff" opacity=".6"/>' +
@@ -408,8 +408,8 @@
       desc: '住在雪花里的雪精灵，挥一挥星杖，树苗喝饱水也吃饱肥，长得更快。',
       art: art(
         '<ellipse cx="60" cy="128" rx="24" ry="5" fill="rgba(0,0,0,.25)"/>' +
-        '<path d="M46 80 C20 56 10 86 30 96 C22 104 34 114 48 102 Z" fill="#bfe6ff" stroke="#8fd0f2" stroke-width="1.5" opacity=".7"/>' +
-        '<path d="M74 80 C100 56 110 86 90 96 C98 104 86 114 72 102 Z" fill="#bfe6ff" stroke="#8fd0f2" stroke-width="1.5" opacity=".7"/>' +
+        '<g class="se-wings"><path d="M46 80 C20 56 10 86 30 96 C22 104 34 114 48 102 Z" fill="#bfe6ff" stroke="#8fd0f2" stroke-width="1.5" opacity=".7"/>' +
+        '<path d="M74 80 C100 56 110 86 90 96 C98 104 86 114 72 102 Z" fill="#bfe6ff" stroke="#8fd0f2" stroke-width="1.5" opacity=".7"/></g>' +
         '<path d="M60 72 C48 82 40 104 40 116 Q60 127 80 116 C80 104 72 82 60 72 Z" fill="#e8f7ff" stroke="#8fd0f2" stroke-width="2"/>' +
         '<path d="M40 114 Q60 124 80 114 L80 119 Q60 129 40 119 Z" fill="#a8dcf7"/>' +
         '<g stroke="#7fc4e8" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M60 96 v14 M53 103 h14 M55 98 l10 10 M65 98 l-10 10"/></g>' +
@@ -417,14 +417,14 @@
         '<circle cx="27" cy="72" r="4.2" fill="#ffe0c8" stroke="#d9a98f" stroke-width="1.2"/>' +
         '<path d="M77 86 Q87 82 92 74" stroke="#ffe0c8" stroke-width="6" fill="none" stroke-linecap="round"/>' +
         '<circle cx="93" cy="72" r="4.2" fill="#ffe0c8" stroke="#d9a98f" stroke-width="1.2"/>' +
-        '<path d="M93 72 L100 48" stroke="#c99733" stroke-width="3" stroke-linecap="round"/>' +
+        '<g class="se-star"><path d="M93 72 L100 48" stroke="#c99733" stroke-width="3" stroke-linecap="round"/>' +
         '<circle cx="101" cy="44" r="9" fill="#ffe08a" opacity=".3"/>' +
-        '<path d="M101 36 L103.4 41.6 L109.5 42.2 L104.9 46.3 L106.3 52.3 L101 49.2 L95.7 52.3 L97.1 46.3 L92.5 42.2 L98.6 41.6 Z" fill="#ffe08a" stroke="#e0b04a" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<path d="M101 36 L103.4 41.6 L109.5 42.2 L104.9 46.3 L106.3 52.3 L101 49.2 L95.7 52.3 L97.1 46.3 L92.5 42.2 L98.6 41.6 Z" fill="#ffe08a" stroke="#e0b04a" stroke-width="1.5" stroke-linejoin="round"/></g>' +
         '<circle cx="60" cy="52" r="21" fill="#ffe3d0" stroke="#d9a98f" stroke-width="2"/>' +
         '<path d="M39 54 C37 30 48 24 60 24 C72 24 83 30 81 54 C77 44 71 39 63 38 C60 45 55 46 51 40 C46 42 42 47 39 54 Z" fill="#d6efff" stroke="#8fd0f2" stroke-width="2"/>' +
         '<path d="M77 34 l1.8 3.8 l4.2 .5 l-3 3 l.8 4.2 l-3.8 -2.1 l-3.8 2.1 l.8 -4.2 l-3 -3 l4.2 -.5 Z" fill="#ffe08a" stroke="#e0b04a" stroke-width="1"/>' +
-        '<circle cx="51" cy="56" r="4" fill="#2b4a66"/><circle cx="49.7" cy="54.6" r="1.4" fill="#fff"/>' +
-        '<circle cx="69" cy="56" r="4" fill="#2b4a66"/><circle cx="67.7" cy="54.6" r="1.4" fill="#fff"/>' +
+        '<g class="se-eyes"><circle cx="51" cy="56" r="4" fill="#2b4a66"/><circle cx="49.7" cy="54.6" r="1.4" fill="#fff"/>' +
+        '<circle cx="69" cy="56" r="4" fill="#2b4a66"/><circle cx="67.7" cy="54.6" r="1.4" fill="#fff"/></g>' +
         '<circle cx="43" cy="63" r="3.8" fill="#ff9d9d" opacity=".6"/><circle cx="77" cy="63" r="3.8" fill="#ff9d9d" opacity=".6"/>' +
         '<path d="M55 64 Q60 68.5 65 64" stroke="#8a5a4a" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
         sparkle(16, 30, 3.8, '#e9f7ff', 0.9) + sparkle(104, 72, 3, '#e9f7ff', 0.85) + sparkle(13, 92, 2.4, '#e9f7ff', 0.7) + sparkle(112, 36, 2.6, '#e9f7ff', 0.8) + sparkle(96, 120, 2.4, '#e9f7ff', 0.7)
