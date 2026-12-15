@@ -1,7 +1,221 @@
 # 圣诞树留言
 
-👉 **直接打开网站：<https://znnnnc.github.io>**
+🌲 **线上地址：<https://znnnnc.github.io>**
 
-（这个仓库只是网站的源码，打开不会自动跳转，请点上面的链接。）
+种一棵属于自己的圣诞树，邀请朋友来挂礼物、留句话。平安夜八点，一起拆开。
 
-种一棵属于自己的圣诞树，邀请朋友来挂礼物、留句话，平安夜八点一起拆开。
+> 仓库只是源码和静态页面，不用仓库页面本身当入口，直接开上面的网址。
+> 后台（控制台）是内部工具，不给用户看，网页上也别出现"后台"两个字。
+
+---
+
+> 小程序方向的设计框架见 `小程序设计.md`（《圣诞奇妙夜》）。
+
+## 一、现在长什么样
+
+- 种树：名字 + 树名 + 树顶装饰，生成链接分享给朋友
+- 留言：文字（200 字）+ 配图（≤1.6MB）+ 挂饰 + 公开 / 仅主人可见 + 匿名
+- 树页：5 层松树，树上挂真实留言对应的挂饰，平安夜 20:00 前锁内容
+- **挂饰改成手绘卡通插画**（SVG 贴纸风）：26 种（含圣诞猫、苹果、薄荷糖、姜饼心、圣诞老人、驯鹿、雪人、圣诞树…），
+  每个挂饰下面显示留言人名字的小牌子（匿名的显示「匿名朋友」）
+- 树顶加了粉色「爱心」
+- 装饰：
+  - 树顶 11 种（红帽 / 薄荷 / 莓果 / 王冠 / 星星 / 光环 / 雪花 / 尖顶 / 蝴蝶结 / 爱心 / 不戴）
+  - 树形 3 种、树色 4 种、彩带 5 种
+  - 背景 5 套（星夜 / 温馨小屋 / 雪原 / 极光 / 圣诞小镇），其中有些带火星、流星、挂袜等细节
+  - 挂饰 26 种（手绘卡通 SVG 插画）
+- 音乐：8 首真实圣诞颂歌（Kevin MacLeod / incompetech.com，CC BY 4.0），放完自动下一首；
+  还要支持「我的歌单」——选本地音频文件（mp3/m4a/wav…，存浏览器 IndexedDB，不上传）或粘贴音频直链
+- 分享：二维码、保存卡片（跟页面同一份 SVG，不会走样）
+- 设置：改名、删除自己的树（需输入「删除」确认）
+- 控制台（admin.html）：数据看板、所有留言、树管理（改任何一棵树的装修、删任何一棵树）、快照与恢复
+
+---
+
+## 二、目录
+
+```
+web/
+  public/          网站源码（index.html / css / js / admin.html / robots.txt）
+  build-static.mjs 把 public 复制成 dist，并生成 404.html 和 .nojekyll
+  server.js        本地演示用的 Node 服务器（线上不用）
+  data/            本地演示数据（线上数据在 Supabase）
+  dist/            构建产物（已 gitignore，部署脚本会生成）
+supabase/functions/tree/index.ts   线上唯一的后端（Supabase Edge Function）
+scripts/
+  deploy.mjs       一键构建 + 发布网站到 GitHub Pages
+  update-function.py  推送云函数
+  snapshot.py      立刻给数据库打一份快照
+_preview/
+  tokens.local.json  本地密钥（不上传、别外发）
+miniprogram/ cloudfunctions/       早期的小程序版本，留着不维护
+启动网页版.cmd      本地起服务看效果
+```
+
+线上服务：
+
+| 东西 | 在哪 |
+| --- | --- |
+| 网站 | GitHub Pages，仓库 `znnnnc/znnnnc.github.io` |
+| 数据库 / 图片 | Supabase 项目 `eqbutzdxkhcrtpvvszyr`（表：trees / messages / visits / snapshots ...） |
+| 后端接口 | 同一个 Supabase 项目的云函数 `tree` |
+| 控制台 | `https://znnnnc.github.io/admin.html`（口令在 `_preview/tokens.local.json` 的 `admin.token`） |
+
+---
+
+## 三、怎么改、怎么发
+
+平时该跑的只有这三个：
+
+```powershell
+# 1) 改完代码，发网站（会自动换版本号 → 构建 → 原子提交 → 等 Pages 构建）
+node scripts/deploy.mjs
+
+# 2) 改了云函数才需要跑
+python scripts/update-function.py
+
+# 3) 动数据之前，先打快照
+python scripts/snapshot.py
+```
+
+说明：
+
+- `deploy.mjs` 会先把 `web/public/index.html` 里的 `?v=xxxx` 换成新戳，
+  这样手机浏览器和微信不会拿旧的 JS/CSS 缓存（之前"改了没生效"就是这个坑）。
+- 部署是**一次性原子提交**（Git Trees API 一个 commit 推全部文件），
+  不会出现"提交了一半被 Pages 抓起"的半新半旧版本（之前白屏就是这么来的）。
+- GitHub Pages 构建偶尔会排队很久，脚本会一直等到 `built`。如果报错就过一会儿再跑一次。
+- 本地预览：双击 `启动网页版.cmd`（走本地演示数据，不碰线上）。
+
+---
+
+## 四、数据保护（铁律）
+
+1. **发版只改代码，不碰数据。** 数据库里的树和留言原样保留。
+2. **数据库结构只做加法。** 只允许 `create table if not exists`、`add column if not exists`；
+   不 `drop table`、`drop column`、`truncate`，不随手 `delete`。
+3. **清理数据必须先问。** 就算看着像测试数据，也要先说清楚是哪几条、等主人确认。
+4. **动数据之前先快照。**
+
+备份机制：
+
+| 机制 | 说明 |
+| --- | --- |
+| 每日自动快照 | 每天 03:10 全量存进 `snapshots` 表，保留最近 60 份 |
+| 手动快照 | 控制台「立即快照」或 `python scripts/snapshot.py` |
+| 导出 / 导入 | 控制台可以导出 JSON 备份，也可以导入合并 |
+| 快照恢复 | 控制台「数据库快照」可以点恢复（合并语义，只补不删） |
+
+> 注意：快照是整库的，不能单独救一棵树。删树前想清楚。
+
+---
+
+## 音乐与授权
+
+- 内置曲目在 `web/public/audio/`，来自 Kevin MacLeod（incompetech.com），
+  **CC BY 4.0**：使用时必须保留署名。面板底部已经写了署名，别删。
+- 用户自己导入的歌单只存在他自己的浏览器里（IndexedDB / localStorage），不上传服务器。
+- 以前 WebAudio 现场合成的三首（"自己写的"）已经删掉，不要恢复。
+
+## 管理员入口
+
+- 树页「⚙️ 设置」面板最下面有个「🔧 管理员入口」：输口令 → 存进 sessionStorage → 跳控制台
+- 控制台里新增「调试工具 · 接口调试」：选接口、填 JSON、点发送看返回
+- 口令不在代码里（前端只看到入口，没口令进不去）；存在 `_preview/tokens.local.json` 的 admin.token
+- 云端口令是 Supabase 环境变量 ADMIN_TOKEN
+
+## 五、几个容易踩的坑
+
+- **缓存**：用户说"没变化"时先让他 Ctrl+F5（手机重开页面）；发版必须换 `?v=`。
+- **实时同步**：树页每 3 秒（手机 6 秒）静默拉一次状态，控制台改完装修，对方不刷新也会变。
+- **手机性能**：现在手机和电脑用的是同一份 CSS（不要再做"手机特供"的削弱，会掉细节）。
+  之前那些优化已经全部撤了。
+- **匿名留言**：树上只显示「匿名朋友」，树主人也看不到真名；只有控制台里能看到。
+  用户能看到的地方**不要提"后台"**。
+- **控制台**：`admin.html` 带 noindex，`robots.txt` 屏蔽，网页里没有任何入口链接。
+
+---
+
+## 六、历史
+
+- 早期做过小程序版（`miniprogram/`、`cloudfunctions/`）和"临时公网隧道"（cloudflared），
+  现在都不用了，已清理。
+- 曾经的 Netlify / Vercel 部署、旧文档、旧压缩包都已删除，以这份说明为准。
+
+## 版本存档规则（大小版本一视同仁）
+
+- **每个上线版本都存死**（大版本、小版本、修订版一样）：git tag（如 v1.8）+ 本地 `backup/<tag>-dist/` + `backup/<tag>-dist.zip` + `backup/<tag>-info.txt`
+- 发布：`node scripts/deploy.mjs v1.8` —— Pages 构建成功后自动调用 `scripts/save-major.mjs v1.8` 打 tag、复制 dist、打 zip、写 info
+- 手动补存档：`node scripts/save-major.mjs v1.8`（tag 已存在且指向不是当前 main 时会报错，不覆盖已发布的 tag）
+- 回滚到某个 tag：`node scripts/rollback.mjs v1.8`
+
+---
+
+## 《圣诞奇妙夜》网页版
+
+- `web/public/game.html`：单文件小游戏（样式 / 逻辑内联），共用 `js/` 里的 scene-art.js、hat-art.js、tree-art.js、ornaments-art.js、snowfield-art.js、music.js、**sfx.js、sound-ui.js、pets-v16.js、snowman-gallery.js、tutorial.js**（V1.6 新增）
+- 主站（`web/public/index.html` + `js/app.js` + `css/app.css`）V1.6 新增模块：`js/sfx.js`、`js/sound-ui.js`、`js/tutorial.js` + `css/tutorial.css`（统一声音面板与新手教程，两页共用）；`js/pets-v16.js`（`window.PET_PACK` 10 只宠物数据/立绘）、`js/snowman-gallery.js`（`window.SnowGallery` 雪人展览馆）、`js/snowfield-art.js`（14 类雪人部件绘制，接口向后兼容）
+- 游戏存档在 localStorage 的 `xmas_v11_state`（雪王币、雪人雪屋 `snowlist`、摆设 `props`、限定挂饰 `limitedOrns`、**雪人展览馆 `snowgallery`（≤10，`[{id,n,c,at}]`）** 等）；主站和游戏同源，主站读它来判断限定挂饰是否解锁
+- 图标 / 声音：`xmas_sfx_muted`（音效开关，V1.6 起统一面板写入；旧 `sfxOn` 只迁移一次）、`xmas_music_muted_v3`、`xmas_music_volume_v1`；教程首访标记 `xmas_tutorial_seen_v16:home` / `:game`；主站雪屋拖动位置 `xmas_hut_pos_v16`
+- 内测发布：`node scripts/preview-deploy.mjs v16` → `https://znnnnc.github.io/preview/v16/`（只发子目录，不动主站根目录）；上一版 `preview/v15/`
+- 雪地云端数据：`trees.extras` = `{ sf:[…最多 6 样 snowman/prop], c:{ball,cocoa,fw,wish}, at:{…}, hang:[…主人无留言挂饰 key，最多 14] }`；云函数 action `snowfield`（树主人布置）/ `interact`（任何人互动，kind=ball|cocoa|wish，旧 fw 兼容）/ **`hang`（V1.6，树主人设置无留言挂饰；公开的 `ornaments` 末尾追加 `{id:'hang-i', key, ornament:key, name:''}`，与留言挂饰共用 14 个树位并优先给留言）**；云函数版本 **v40**（改前快照 #26）
+- V1.6 云函数 action 清单变化：`hang` 新增；`interact` 新增 `wish`；`api.js` 对应 `Store.setHang` / `Store.wish`
+- V1.6 内测已验证：`node web/build-static.mjs` → 本地 `web/dist` 回归（`_tmp/qa-cdp.mjs`，报告 `_tmp/v16-qa-report.md`）
+
+- V1.6 修订：主站顶栏 `#coinPill` 显示雪王币余额（读 `xmas_v11_state.coins`，点它进雪屋）；**留言处小铺只卖留言处用品（雪地摆设 + 限定挂饰），雪屋「❄ 雪堆 · 商店（种树页）」只卖雪屋升级 / 盲盒 / 特效 / 宠物**，两边共用同一个雪王币钱包；旧名「雪地小铺」已全部改为「留言处小铺」。
+
+## V1.7（2026-12-15，正式上线）
+
+- **雪屋与交互**：点小雪屋进入更快；商店买完停在原地不跳顶；按钮 / 弹层响应更跟手；关卡里去掉雪人展览馆入口，改为主场景顶部「🏛️ 雪人展览馆」按钮（玩法不变）。
+- **独立入口**：每日任务、每日签到、背包、幸运转盘都从关卡 / 商店里独立出来，在雪屋主场景直接点。
+- **背包**：雪屋主场景独立入口；可卖重复物（原价 30%）、扩容（30 格起，500 币起每格 +100，最多 100 格）、打开盲盒、同款宠物升星。
+- **幸运转盘**：原盲盒改为独立转盘，80 雪王币转一次，点转盘转圈出结果（直接得挂饰 / 宠物 / 特效 / 雪王币，或转到「盲盒」）；转到盲盒先进背包，**必须去背包点「打开盲盒」才开奖**（仍按原概率池）。
+- **浇水**：每天总共 10 次，重生 / 换阶级不重置，跨天 0 点恢复。
+- **声音**：右上角 🔊 打开声音面板——背景音乐开关 + 音量 + 曲目选择（8 首内置圣诞歌，点哪首放哪首）；音效开关 + 每个音效单独调节音量（点击 / 金币 / 浇水 / 施肥 / 升级 / 成就 / 放置 / 许愿等）。
+- **宠物**：会散步、蹦跳、坐下打盹、看向点击处，点它会有回应（爱心等），不再只是左右来回走。
+- **教程 / 文档**：`web/public/js/tutorial.js` 升到 1.7（仍 5 组，共 37 节：雪屋组新增「背包」，原「盲盒」改为「幸运转盘 & 盲盒」，同步浇水 / 签到 / 展览馆 / 声音 / 宠物 / 商店不跳顶等文案）；首访标记沿用 `xmas_tutorial_seen_v16:home` / `:game`；`更新日志.md` 追加「V1.7（2026-12-15，正式上线）」。
+- 已构建并发布内测：`node web/build-static.mjs` → `node scripts/preview-deploy.mjs v17`（commit `5da5a82`）；旧链接 `preview/v16/` 也同步到同一版（commit `933fd17`）；内测地址：https://znnnnc.github.io/preview/v17/ · 雪屋/游戏：https://znnnnc.github.io/preview/v17/game.html；随后已**正式上线主站**：`node scripts/deploy.mjs` → commit `9d3dcbf`，版本标记 `V1.7`，主站 https://znnnnc.github.io/ 已是 V1.7（`preview/v17/`、`preview/v16/` 保留）
+
+
+## V1.7.1 / V1.7.2（2026-12-15 夜，手机打开慢专项 · 已上线主站）
+
+- 首屏只同步加载 7 个核心文件（index.html + app.css + cloud-config / music / sfx / ornaments-art / api / app）；**tutorial.js、tutorial.css、sound-ui.js、snowfield-art.js、qrcode.js 全部改为按需 / 后台加载**，清单在 `index.html` 底部 `<script type="application/json" id="lazyScripts">`，由 `app.js` 的 `ensureLazy(name)` 加载（`lazyUrl / loadScriptOnce / loadTutorialCss / afterWindowLoad`）。`deploy.mjs` 的 `?v=` 替换会一并更新 JSON 里的版本号。
+- 首屏缓存：`localStorage['xmas_tree_cache_v1:<树id>']`（`readTreeCache / writeTreeCache / dropTreeCache / payloadSig / userIsEditing`，app.js「V1.7.1：首屏缓存」段）。已揭晓（revealed）或 >180KB 的 payload 不缓存；7 天过期；删除树时 drop。
+- 云函数 `tree`：`stats` 与 `messages` 并行查询（v41，`python scripts/update-function.py`）；`api.js` 的 `cloudRequest(path, options, attempt)` 增加 15s AbortController 超时 + 只读请求失败重试一次 + `withTimeout(init,6000)` / 中文错误提示。
+- `music.js`：**不要在打开页面时下歌**。`init()` 只恢复曲目 + 读自定义歌单；第一次 `pointerdown/keydown`（捕获阶段）或 window load 后 4 秒才 `getPlayer(current())` 准备当前一首；`startWarmAll()` 在 `play()` 成功后晚 3 秒才开始下其余 7 首（`saveData` 时跳过）。改前每次打开都会下当前歌 + 1.2 秒后后台下全部 8 首（~14.5MB）。
+- 雪屋预热（`scheduleGameWarm` / `bindGameWarmTriggers`）：load 后 6 秒再预热；首次点按后 900ms 再 `warmGameAssets(true)`。
+- 发布：V1.7.1 `node scripts/deploy.mjs` → commit `58ae89a`（`?v=mxovjpvu`）；V1.7.2 `node scripts/deploy.mjs` → commit `a3aab17`（`?v=mxovs33g`）；云函数 v41。
+- 本地回归：`_tmp/lead_v171_e2e.mjs` 21/21 PASS；`_tmp/music_defer_test.mjs` 通过（load 后 2.5s 内 0 个 MP3 请求；load+4.0s 才开始下当前一首；点击后 1.8s 内 playing=true；之后才后台下其余 7 首）。
+
+
+## V1.7.3（2026-12-16，难度选择并入「接礼物」· 已上线主站）
+
+- `web/public/game.html`：`showLevels()` 去掉难度区块（不再有 `[data-diff]`）；`DIFFS` 仍保留。新增 `ciRender()` / `startCatch()`；`openCatch()` 改为先显示 `#catchIntro`（`.ci-diffs` 3 个 `data-cidiff` 按钮、`#ciNote`、`#catchStart`、`#catchIntroExit`），`startCatch()` 开局时把 `G.diff = S.difficulty`；局内 `DIFFS[G.diff]` 决定速度 / 掉落 / 炸弹、倍率、暂停信息与 hardBest；`catchAgain` 改为 `openCatch()`（回到难度选择）。
+- `web/public/js/tutorial.js`：「进入 / 选难度 / 开始接礼物」三条文案改为「难度在接礼物游戏自己的开始界面里选；堆雪人没有难度」。
+- 发布：`node scripts/deploy.mjs`（见本次 commit）。
+
+
+## V1.8（2026-12-16，正式上线 · 圣诞记忆翻牌）
+
+- **新增小游戏「🃏 圣诞记忆翻牌」**：只改 `web/public/game.html`（t5 修复后 3748 行，保持 CRLF；顶栏版本徽标 `.brand .ver` 在第 731 行为「**V1.8**」），三段内联代码均带 `V1.8：圣诞记忆翻牌` 锚点：
+  - CSS `/* ===== V1.8：圣诞记忆翻牌 ===== */`（第 575 行起，插在「多端适配」前）：`.memgame / .mem-top / .mem-hud / .mem-board-wrap / .mem-board（4 列 × var(--mem-rows)，max-width 540 / max-height 680）/ .mem-card / .mem-inner（3D rotateY）/ .mem-back / .mem-front / .is-flipped / .is-matched / .is-wrong / .is-justmatched / .mem-msg / .mem-over / .mem-over-in / .mem-res-row / .mem-sfx-row / .mem-switch`、keyframes `memLow / memMatchedPulse / memMatchFlash / memShake / memMsg`、360px 媒体查询与 `prefers-reduced-motion`。
+  - HTML `<div class="memgame hidden" id="memGame">`（第 889 行起，插在 `#sgModal` 前）：返回 ← / ⚙、HUD（`time / pairs / miss / combo`）、`#memBoard`、`#memMsg`、`#memIntro`（3 难度 + 说明 + 开始翻牌 + 回去）、`#memPauseOver`（游戏中「已暂停」：继续游戏 / 重新开始本局 / 退出本局（不算成绩）；开始界面与结算界面「设置」：关闭 / 回去；三处都带音效开关）、`#memOver`（标题 + 明细 + 再来一局 + 回去）。
+  - JS `// ========== V1.8：圣诞记忆翻牌 ==========`（第 2655 行起，插在 `catchIntroExit` 绑定后）：`MEM_DIFFS / MEM_FALLBACK / MEM_BACK_SVG`、状态 `M`、Fisher-Yates 洗牌、`ORNAMENT_ART` 随机不重复正面（缺资源降级 emoji）、点击翻牌（`lock` 防第 3 张、配对发光 + `sfx`、失误翻回 + `combo` 清零）、倒计时与配对 / 过关判定（开始翻牌后才走，暂停冻结）、过关与超时结算、暂停 / 重开 / 退出、`visibilitychange` 自动暂停。
+- **入口**：`showLevels()` 的 hub 新增第 3 个按钮 `data-hub="memory"`，顺序 接礼物 → 堆雪人 → 记忆翻牌；关卡页仍无每日任务 / 签到 / 展览馆入口。
+- **暂停 / 设置（`#memPauseOver`，`memOpenPause()` 按 `M.state` 切换文案）**：游戏中点右上角「⚙」→「已暂停」，显示剩余秒数、已配对 / 总对数、本局难度，倒计时与配对 / 过关判定冻结（`memFreezeTimers` / `memResumeTimers`），按钮「继续游戏」「重新开始本局」（重新发牌，不结算不算成绩）「退出本局（不算成绩）」（不结算，回关卡）；开始界面点「⚙」→「设置」显示「当前难度：…」，结算界面点「⚙」→「设置」显示「本局难度：…」（均为 对数 · 秒数 · 每对币数），两种都只有「关闭」「回去」（`memRestart` 隐藏，不再出现「继续游戏」「退出本局（不算成绩）」——t5 审查 F3）；三处都有「🔊 音效」开关（与统一声音面板 / `S.sfxOn` / `localStorage` 同步）；切后台自动暂停。
+- **难度（`MEM_DIFFS`）**：`easy { pairs 6, rows 3, time 50, mult 2, perPair 6, clearBonus 20, perfectBonus 20 }`、`normal { 8, 4, 70, 3, 9, 30, 30 }`、`hard { 10, 5, 95, 4, 12, 40, 40 }`；满分 76 / 132 / 200 雪王币；每对 = 3 币 × 倍率；难度在记忆翻牌自己的开始界面选，存 `S.memDiff`（与接礼物的 `S.difficulty` 独立）。
+- **存档**：`xmas_v11_state` 新增 `memDiff: 'normal'` 与 `mem: { plays, wins, perfect, pairs, maxCombo, clears: { easy, normal, hard }, bestTime: { easy, normal, hard } }`；加载旧存档时自动补默认值。
+- **每日任务 `DAILY_TASKS`**（第 1293 行起，现 6 项）：新增 `{ id: 'memory', name: '玩 1 局记忆翻牌', goal: 1, reward: 25 }`；`memFinish()` 结算后 `bumpDaily('memory')`（过关或时间到都算，重开 / 退出不算）。
+- **成就 `ACH_LIST`（8 个）**：`mem1` 记忆新手（完成 1 局，+20）、`mem10` 记忆好手（累计 10 局，+60）、`memnormal` 普通通关（+40）、`memhard` 困难全清（+100）、`memperfect` 过目不忘（零失误通关 1 次，+50）、`memcombo` 连对达人（单局最高连对达到 5 对，+50）、`mempairs` 百对纪念（累计配对 100 对，+80）、`memfast` 闪电记忆（简单 ≤25 秒通关，+40）。
+- **调试句柄**：`window.__xmasV14.mem = { state, M, DIFFS, S, open, start, pause, resume, exit }`（第 3711 行挂在 `window.__xmasV14` 上；`state()` 返回 `state / paused / lock / diff / memDiff / rem / elapsed / matched / misses / combo / maxCombo / totalPairs / lockPending / lockRemain / winPending / winRemain / cards`）；卡牌带 `data-idx` / `data-key`。
+- **教程 / 文档**：`web/public/js/tutorial.js` 升到 1.8（5 组 38 节，雪屋组新增「圣诞记忆翻牌（V1.8 新）」一节，位于「堆雪人：滚 3 个球拿评分」（`b-snow`）与「雪人 DIY：从眼睛到配饰」（`b-diy`）之间（`b-memory`）；同步「关卡三个小游戏」「每日任务 6 项」「成就范围」「雪王币来源」）；`更新日志.md` 追加「V1.8 · 2026-12-16：圣诞记忆翻牌（正式上线）」。
+- **上线记录**：先在 `preview/v18/` 内测并把关（commit `5044040`，线上复核 41 PASS / 0 FAIL），随后用 `node scripts/deploy.mjs v1.8` 正式发布主站（commit `549fe79`），自动存档 tag `v1.8` + `backup/v1.8-dist/` + `backup/v1.8-dist.zip` + `backup/v1.8-info.txt`。
+
+## V1.8.1（2026-12-16，正式上线 · 奖励重新平衡 + 宠物加成重新分工）
+
+- **记忆翻牌奖励**（`game.html` `MEM_DIFFS`）：`easy { perPair 50, clearBonus 150, perfectBonus 150 }` 满分 600、`normal { 75, 250, 250 }` 满分 1100、`hard { 100, 350, 350 }` 满分 1700（原 76 / 132 / 200）。`mult` 仅保留作参考。
+- **新增加成类型**（`pets-v16.js` `BONUS_TYPES`）：`snowCoins` 堆雪人雪王币、`memCoins` 记忆翻牌雪王币（`memFinish`: `total = base + round(base * pct / 100)`，结算表新增「宠物加成」行）、`memTime` 记忆翻牌时间（`memTimeSec(D) = round(D.time * (1 + petPct('memTime') / 100), 0.1)`，用于 `memStart` / `memPaintHud` / 超时上限 / `memFinish` 的 usedSec / 暂停信息）。
+- **宠物分工**（10 只各管一项）：snowman→snowCoins；deer→catchScore；penguin→fertGain；bunny→waterGain；gingerbread→memCoins；fox→memTime；hedgehog→dailyBonus；owl→boxPetLuck；snowleopard→catchCoins（保留）；snowelf→growAll。接礼物相关从 5 只缩到 2 只。`pets-v16.js` `VERSION` 1.8.1；`tutorial.js` `VERSION` 1.8.1 同步数值。
+- `game.html` 顶栏徽标 `V1.8.1`。
+- 细节：难度按钮的秒数也随小狐狸的加时更新（62 / 86.8 / 117.8 秒）；雪人打扮页标题固定一行；本地 36/36 回归全过。
+- 发布：`node scripts/deploy.mjs v1.8.1` → commit `3c137d65ac494fa952a456e996ae8f8e19717f7e`（短 `3c137d6`）；自动存档 tag `v1.8.1` + `backup/v1.8.1-dist/` + zip + info。
