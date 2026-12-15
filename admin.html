@@ -483,20 +483,22 @@
     var list = [];
     if (treeSortMode === 'hot') {
       list = (data.topTrees || []).map(function (t2) {
-        return { treeName: t2.treeName, ownerName: t2.ownerName, messages: t2.messages, createdAt: t2.createdAt, revealed: t2.revealed };
+        return { treeName: t2.treeName, ownerName: t2.ownerName, messages: t2.messages, createdAt: t2.createdAt, revealed: t2.revealed, lastSeenAt: t2.lastSeenAt || 0 };
       });
     } else {
       list = taTrees.slice().sort(function (a, b) {
         return treeSortMode === 'new' ? Number(b.created_at) - Number(a.created_at) : Number(a.created_at) - Number(b.created_at);
       }).slice(0, 20).map(function (t) {
-        return { treeName: t.tree_name, ownerName: t.owner_name, messages: t.message_count || 0, createdAt: t.created_at, revealed: Number(t.reveal_at || 0) <= Date.now() };
+        return { treeName: t.tree_name, ownerName: t.owner_name, messages: t.message_count || 0, createdAt: t.created_at, revealed: Number(t.reveal_at || 0) <= Date.now(), lastSeenAt: t.last_seen_at || 0 };
       });
     }
     if (!list.length) {
       $('treesBody').innerHTML = '<tr><td colspan="4" class="empty">还没有树</td></tr>';
     } else {
       $('treesBody').innerHTML = list.map(function (t2) {
-        return '<tr><td>' + esc(t2.treeName) + '<br><span class="muted" style="font-size:10px" title="创建时间">' + fmtTime(t2.createdAt) + ' 建</span></td><td>' + esc(t2.ownerName) + '</td>' +
+        return '<tr><td>' + esc(t2.treeName) + '<br><span class="muted" style="font-size:10px" title="创建时间">' + fmtTime(t2.createdAt) + ' 建</span>' +
+          (t2.lastSeenAt ? '<br><span class="muted" style="font-size:10px" title="树主人最后一次打开这棵树">🕒 最后上线 ' + fmtTime(t2.lastSeenAt) + '</span>' : '') +
+          '</td><td>' + esc(t2.ownerName) + '</td>' +
           '<td class="num">' + fmt(t2.messages) + '</td>' +
           '<td><span class="tag ' + (t2.revealed ? 'on' : '') + '">' + (t2.revealed ? '已开启' : '等待中') + '</span></td></tr>';
       }).join('');
@@ -685,7 +687,8 @@
       var sel = $('taTree');
       sel.innerHTML = taTrees.map(function (t, i) {
         return '<option value="' + i + '">' + esc(t.owner_name || '—') + ' · ' + esc(t.tree_name || '') +
-          ' · ' + (t.message_count || 0) + ' 条 · ' + fmtTime(t.created_at) + ' 建</option>';
+          ' · ' + (t.message_count || 0) + ' 条 · ' + fmtTime(t.created_at) + ' 建' +
+          (t.last_seen_at ? ' · 最后上线 ' + fmtTime(t.last_seen_at) : '') + '</option>';
       }).join('') || '<option value="">还没有树</option>';
       fillTreeAdminForm();
       try { renderTreeTable(); } catch (e) { /* ignore */ }

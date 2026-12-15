@@ -562,6 +562,14 @@ textarea {
   box-shadow: 0 0 10px rgba(111, 227, 180, 0.9);
 }
 
+/* V1.8.6：树主人最后上线时间 */
+.hero-seen {
+  margin: 8px 0 0;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-3);
+}
+
 /* ---------------- 圣诞树 ---------------- */
 .scene {
   position: relative;

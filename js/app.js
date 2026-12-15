@@ -96,6 +96,13 @@
     return d.getMonth() + 1 + ' 月 ' + d.getDate() + ' 日';
   }
 
+  // V1.8.6：树主人最后上线（树页上显示一个相对时间；精确时间放 title）
+  function lastSeenLine(tree) {
+    var ts = Number((tree && tree.lastSeenAt) || 0);
+    if (!ts) return '';
+    return '<p class="hero-seen" title="最后上线时间：' + esc(fmtFull(ts)) + '">🕒 最后上线：' + esc(fromNow(ts)) + '</p>';
+  }
+
   function breakdown(ms) {
     var left = Math.max(0, ms);
     return {
@@ -1567,7 +1574,7 @@
       '<section class="hero">' +
       '<p class="hero-hello">' + (locked ? '还在等平安夜' : '平安夜到了') + '</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
-      '<span class="hero-tag"><i></i>' + (locked ? '正在收集冬天的悄悄话' : '留言已开启') + '</span>' +
+      '<span class="hero-tag"><i></i>' + (locked ? '正在收集冬天的悄悄话' : '留言已开启') + '</span>' + lastSeenLine(tree) +
       treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'own', hatClick: true, style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
       '<div class="hero-actions">' +
       '<button class="chip" data-act="open-hat" type="button">🎄 树顶装饰</button>' +
@@ -1652,7 +1659,7 @@
         '<section class="hero">' +
         '<p class="hero-hello">平安夜到了</p>' +
         '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
-        '<span class="hero-tag"><i></i>留言已经打开</span>' +
+        '<span class="hero-tag"><i></i>留言已经打开</span>' + lastSeenLine(tree) +
         treeScene({ hat: tree.hat, ornaments: payload.ornaments, uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
         snowPlayHtml(tree) +
         '</section>' +
@@ -1683,7 +1690,7 @@
       '<section class="hero">' +
       '<p class="hero-hello">有人邀请你来挂一份礼物</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
-      '<span class="hero-tag"><i></i>' + esc(tree.treeName) + '</span>' +
+      '<span class="hero-tag"><i></i>' + esc(tree.treeName) + '</span>' + lastSeenLine(tree) +
       treeScene({ hat: tree.hat, ornaments: withPreviewOrn(payload.ornaments, f.ornament), uid: 'guest', style: tree.treeStyle, color: tree.treeColor, garland: tree.garland, scene: tree.scene, snowfield: extrasOf(tree).sf }) +
       '<div class="hero-actions"><button class="chip is-on" data-act="focus-form" type="button">✍️ 写下你的那句话</button></div>' +
       snowPlayHtml(tree) +
@@ -2411,6 +2418,16 @@
                 repaintScene();
                 refreshSnowPlay();
               });
+            }
+          }
+
+          // V1.8.6：主人最后上线时间变了 → 只改那一行字
+          if (Number(t.lastSeenAt || 0) !== Number(cur.lastSeenAt || 0)) {
+            cur.lastSeenAt = t.lastSeenAt;
+            var seenEl = document.querySelector('.hero-seen');
+            if (seenEl) {
+              seenEl.textContent = '🕒 最后上线：' + fromNow(t.lastSeenAt);
+              seenEl.title = '最后上线时间：' + fmtFull(t.lastSeenAt);
             }
           }
         })
