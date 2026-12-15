@@ -119,8 +119,8 @@
       el.classList.add('out');
       setTimeout(function () {
         el.remove();
-      }, 320);
-    }, ms || 2200);
+      }, 200);
+    }, ms || 1900);
   }
 
   function copyText(text) {
@@ -1233,7 +1233,7 @@
         var cls = 'orn orn-shape-' + info.shape + (real ? ' orn-real' : hang ? ' orn-hang' : ' orn-preview');
         var tip = real ? '点一下看看' : hang ? (info.name || '挂饰') : '你即将挂上的礼物';
         return (
-          '<span class="' + cls + '" style="left:' + slot[0] + '%;top:' + slot[1] + '%;animation-delay:' + (i * 0.12).toFixed(2) + 's"' + mid + act + ' title="' + esc(tip) + '">' +
+          '<span class="' + cls + '" style="left:' + slot[0] + '%;top:' + slot[1] + '%;animation-delay:' + (i * 0.07).toFixed(2) + 's"' + mid + act + ' title="' + esc(tip) + '">' +
           '<b class="orn-ball' + (art ? ' orn-art' : '') + '">' + (art || ('<span>' + info.emoji + '</span>')) + '</b>' +
           (nm ? '<em class="orn-name">' + esc(nm) + '</em>' : '') +
           '</span>'
@@ -1517,7 +1517,7 @@
         var santa = /圣诞老人/.test(m.nickname);
         var anonLetter = m.anonymous || m.nickname === '匿名朋友';
         return (
-          '<article class="letter glass" style="animation-delay:' + (i * 0.08).toFixed(2) + 's">' +
+          '<article class="letter glass" style="animation-delay:' + (i * 0.05).toFixed(2) + 's">' +
           '<div class="letter-top">' +
           '<span class="letter-avatar' + (anonLetter ? ' is-anon' : '') + '">' + (anonLetter ? '🎭' : esc(initialOf(m.nickname))) + '</span>' +
           '<div class="letter-meta"><span class="letter-name">' + esc(m.nickname) +
@@ -1975,7 +1975,7 @@
         old.classList.add('is-closing');
         setTimeout(function () {
           if (old.parentNode) old.remove();
-        }, 260);
+        }, 160);
       }
     }
     if (devPanel && devEnabled()) devPanel.hidden = false;
@@ -2359,17 +2359,161 @@
     try { localStorage.setItem(HUT_POS_KEY, JSON.stringify({ x: x, y: y })); } catch (e) {}
   }
 
-  function goGamePage() {
+  // ===== V1.7：雪屋点击即进 · 暖场加速 =====
+  // 之前：手指按在雪屋上稍微抖一下（位移 > 6px）就算拖动，松手后还会在 800ms 内吞掉 click，
+  // 点了没反应、得等一会儿再点一次 → “点雪屋有时候很久才进”。
+  // 现在：没真正拖动（位移 < 10px）一松手立刻进雪屋，不再依赖 click；
+  // 真拖动了（≥ 10px）才吞掉松手后紧跟着的那一次 click，并在松手时保存位置。
+  var GAME_DRAG_THRESHOLD = 10;    // px，低于它算手抖/点击
+  var GAME_SWALLOW_CLICK_MS = 450; // 拖动松手后多久内吞掉随后的 click
+  var GAME_DEDUPE_MS = 800;        // 同一个手势只导航一次
+
+  function gameBuildStamp() {
+    try {
+      var s = document.querySelector('script[src*="app.js"]');
+      var m = s && /[?&]v=([0-9a-z]+)/i.exec(s.getAttribute('src') || '');
+      return m ? m[1] : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // 与 index.html 里的 <link rel="prefetch" href="./game.html?v=..."> 保持同一 URL：
+  // 部署脚本会把 ?v= 统一重写，所以两边始终一致、预取才能命中 HTTP 缓存；hash 不参与缓存。
+  function gameEntryUrl() {
     var sc = document.body.getAttribute('data-scene') || 'night';
-    window.location.href = './game.html?scene=' + encodeURIComponent(sc) + '&t=' + Date.now();
+    var stamp = gameBuildStamp();
+    return './game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : '?t=' + Date.now()) + '#scene=' + encodeURIComponent(sc);
+  }
+
+  function goGamePage() {
+    window.location.href = gameEntryUrl();
+  }
+
+  // game.html 专用、主站没加载过的脚本（game.html 里引用不带 ?v=，预取 URL 也必须不带才能命中缓存）
+  var GAME_PREFETCH_SCRIPTS = [
+    './js/scene-art.js',
+    './js/hat-art.js',
+    './js/tree-art.js',
+    './js/snowman-gallery.js',
+    './js/pets-v16.js',
+    './js/pets-lively.js'
+  ];
+  var gameWarmStarted = false;
+  var gameWarmLinks = {};
+
+  function gameConnection() {
+    return navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  }
+
+  function prefetchAsset(url, as) {
+    if (!url || gameWarmLinks[url]) return;
+    gameWarmLinks[url] = true;
+    var link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = url;
+    if (as) link.as = as;
+    link.onerror = function () { if (link.parentNode) link.parentNode.removeChild(link); };
+    (document.head || document.documentElement).appendChild(link);
+  }
+
+  function warmGameAssets(force) {
+    if (gameWarmStarted || !document.head) return;
+    var conn = gameConnection();
+    if (conn && conn.saveData) return; // 省流模式：不预热
+    if (!force && conn && /(^|-)2g$/.test(String(conn.effectiveType || ''))) return; // 很慢的网：等用户真碰雪屋再暖
+    if (navigator.onLine === false) return;
+    gameWarmStarted = true;
+
+    // 1) game.html 本身：index.html 里通常已有静态 <link rel=prefetch>，没有才在这里补一个
+    var hasGameLink = false;
+    var links = document.querySelectorAll('link[rel="prefetch"]');
+    for (var i = 0; i < links.length; i++) {
+      if (/game\.html/i.test(links[i].getAttribute('href') || '')) { hasGameLink = true; break; }
+    }
+    if (!hasGameLink) {
+      var stamp = gameBuildStamp();
+      prefetchAsset('./game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : ''), 'document');
+    }
+
+    // 2) game 专用脚本：主站已经加载过的不重复预取
+    var loaded = {};
+    var scripts = document.querySelectorAll('script[src]');
+    for (var j = 0; j < scripts.length; j++) {
+      var src = (scripts[j].getAttribute('src') || '').replace(/^\.\//, '').split('?')[0].split('#')[0];
+      loaded[src] = true;
+    }
+    for (var k = 0; k < GAME_PREFETCH_SCRIPTS.length; k++) {
+      var u = GAME_PREFETCH_SCRIPTS[k];
+      if (loaded[u.replace(/^\.\//, '')]) continue;
+      prefetchAsset(u, 'script');
+    }
+  }
+
+  // 首屏稳定后（load + 1.6s 空闲）低优先级预热；不跟首屏抢带宽
+  function scheduleGameWarm() {
+    function kick() { if (document.visibilityState !== 'hidden') warmGameAssets(false); }
+    function afterLoad() {
+      setTimeout(function () {
+        if (window.requestIdleCallback) {
+          try { window.requestIdleCallback(kick, { timeout: 2500 }); return; } catch (e) {}
+        }
+        setTimeout(kick, 600);
+      }, 1600);
+    }
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad);
+  }
+
+  // 用户第一次碰屏幕/按键时立刻补上剩余预热（不依赖雪屋 pointerenter 是否触发）
+  function bindGameWarmTriggers() {
+    function onGesture() {
+      document.removeEventListener('pointerdown', onGesture, true);
+      document.removeEventListener('keydown', onGesture, true);
+      document.removeEventListener('touchstart', onGesture, true);
+      warmGameAssets(true);
+    }
+    try {
+      document.addEventListener('pointerdown', onGesture, true);
+      document.addEventListener('keydown', onGesture, true);
+      document.addEventListener('touchstart', onGesture, true);
+    } catch (e) {
+      document.addEventListener('pointerdown', onGesture);
+      document.addEventListener('keydown', onGesture);
+    }
   }
 
   function bindGameEntry(el) {
     if (el._hutBound) return;
     el._hutBound = true;
     var drag = null;
+    var skipClickUntil = 0;
+    var navigatedAt = 0;
+    var navigating = false;
+
+    function navigateOnce() {
+      if (navigating) return;
+      if (navigatedAt && Date.now() - navigatedAt < GAME_DEDUPE_MS) return;
+      navigating = true;
+      navigatedAt = Date.now();
+      goGamePage();
+    }
+
+    // 从雪屋 back 回来（bfcache 恢复）时复位，保证回来还能再点
+    window.addEventListener('pageshow', function () {
+      navigating = false;
+      navigatedAt = 0;
+      skipClickUntil = 0;
+      drag = null;
+      el.classList.remove('is-pressing', 'is-dragging');
+    });
+
+    el.addEventListener('pointerenter', function () { warmGameAssets(true); });
+
     el.addEventListener('pointerdown', function (e) {
       if (e.button && e.button !== 0) return;
+      if (e.isPrimary === false) return;
+      if (drag) return;
       var sc = el.closest('.scene');
       if (!sc) return;
       var er = el.getBoundingClientRect();
@@ -2380,35 +2524,40 @@
         sy: e.clientY,
         ox: er.left - sr.left,
         oy: er.top - sr.top,
+        // 尺寸按下时量一次，move 时不再反复读布局
+        sw: sc.clientWidth,
+        sh: sc.clientHeight,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
         moved: false
       };
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       el.classList.add('is-pressing');
+      warmGameAssets(true);
     });
+
     el.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.sx;
       var dy = e.clientY - drag.sy;
-      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-      var sc = el.closest('.scene');
-      if (!sc) return;
-      drag.moved = true;
-      el.classList.add('is-dragging');
+      if (!drag.moved) {
+        if (dx * dx + dy * dy < GAME_DRAG_THRESHOLD * GAME_DRAG_THRESHOLD) return; // 手抖不算拖
+        drag.moved = true;
+        el.classList.add('is-dragging');
+      }
       if (e.cancelable) e.preventDefault();
-      var sw = sc.clientWidth;
-      var sh = sc.clientHeight;
-      var w = el.offsetWidth;
-      var h = el.offsetHeight;
-      var left = Math.max(0, Math.min(Math.max(0, sw - w), drag.ox + dx));
-      var top = Math.max(0, Math.min(Math.max(0, sh - h), drag.oy + dy));
+      var left = Math.max(0, Math.min(Math.max(0, drag.sw - drag.w), drag.ox + dx));
+      var top = Math.max(0, Math.min(Math.max(0, drag.sh - drag.h), drag.oy + dy));
       el.style.left = left + 'px';
       el.style.top = top + 'px';
       el.style.right = 'auto';
       el.style.bottom = 'auto';
     });
+
     el.addEventListener('touchmove', function (e) {
       if (drag && drag.moved && e.cancelable) e.preventDefault();
     }, { passive: false });
+
     function finish(e, cancelled) {
       if (!drag || e.pointerId !== drag.id) return;
       var d = drag;
@@ -2417,20 +2566,39 @@
       el.classList.remove('is-pressing');
       if (d.moved) {
         el.classList.remove('is-dragging');
-        el._hutSkipClick = Date.now();
+        // 真拖过了：松手后短时间内吞掉浏览器补发的那一次 click，避免拖动结束误进雪屋
+        skipClickUntil = Date.now() + GAME_SWALLOW_CLICK_MS;
         if (!cancelled) saveHutPos(el);
+        return;
       }
+      // 没拖动 = 点击：松手立刻进雪屋，不等 click，也不再被任何吞点击逻辑拖住
+      if (!cancelled) navigateOnce();
     }
     el.addEventListener('pointerup', function (e) { finish(e, false); });
     el.addEventListener('pointercancel', function (e) { finish(e, true); });
+    // 指针捕获被系统意外收走（切后台、系统手势）时复位，避免卡在按下态
+    el.addEventListener('lostpointercapture', function (e) {
+      if (drag && e.pointerId === drag.id) finish(e, true);
+    });
+
     el.addEventListener('click', function (e) {
-      if (el._hutSkipClick && Date.now() - el._hutSkipClick < 800) {
+      // 拖完后的那一次 click（e.detail > 0 才是指针点出来的）吞掉
+      if (skipClickUntil) {
+        var within = Date.now() < skipClickUntil;
+        skipClickUntil = 0;
+        if (within && e.detail > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
+      // 这个手势已经在 pointerup 时跳转了，click 不要再跳第二次
+      if (navigatedAt && Date.now() - navigatedAt < GAME_DEDUPE_MS) {
         e.preventDefault();
         e.stopPropagation();
-        el._hutSkipClick = 0;
         return;
       }
-      goGamePage();
+      navigateOnce();
     });
   }
 
@@ -2453,9 +2621,9 @@
       el.style.display = 'none';
       if (el.parentNode !== document.body) document.body.appendChild(el);
     }
-    // V1.1.5：不管什么背景，入口都是雪屋
+    // V1.1.5：不管什么背景，入口都是雪屋（V1.7：已建好就不重复写 innerHTML，减少每次重渲染的开销）
     el.classList.remove('is-fireplace');
-    el.innerHTML = GAME_ENTRY_SVG + '<span>雪屋</span>';
+    if (!el.firstChild) el.innerHTML = GAME_ENTRY_SVG + '<span>雪屋</span>';
     el.title = '点雪屋进去玩 · 按住可以拖到别处';
     el.setAttribute('aria-label', '雪屋，点击进入游戏，按住可拖动');
   }
@@ -4252,6 +4420,9 @@
   }
 
   function boot() {
+    // V1.7：首屏稳定后低优先级预热雪屋（游戏页），点击更跟手
+    scheduleGameWarm();
+    bindGameWarmTriggers();
     initSoundCenter();
     initTutorialEntry();
     updateCoinPill();

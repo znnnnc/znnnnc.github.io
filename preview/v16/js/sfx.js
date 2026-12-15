@@ -1,5 +1,5 @@
 /**
- * 圣诞奇妙夜 V1.6 · 统一音效（WebAudio 合成）
+ * 圣诞奇妙夜 V1.7 · 统一音效（WebAudio 合成）
  * ------------------------------------------------------------
  * 解决的问题：
  *   1) 旧版音效在页面加载时并没有真正"解锁" AudioContext，部分浏览器/微信里要等
@@ -16,12 +16,22 @@
  *   Sfx.play('click') / sfx('click')
  *
  * 对外暴露：window.Sfx（别名 window.SFX），以及全局函数 window.sfx(name)。
- * 持久化：localStorage 'xmas_sfx_muted' = '1' 表示音效关闭，'0' 或缺省表示开启。
+ * 持久化：
+ *   - localStorage 'xmas_sfx_muted'     = '1' 表示音效关闭，'0' 或缺省表示开启。
+ *   - localStorage 'xmas_sfx_vol_v1'    = JSON { 音效名: 0~1 }，每个音效单独音量（缺省 1）。
+ * 音量接口（V1.7）：
+ *   - Sfx.setVolume(master) / Sfx.getVolume()           总音量（保持旧行为）
+ *   - Sfx.setVolume(v, name) / Sfx.setSoundVolume(name, v) 单个音效音量（持久化）
+ *   - Sfx.getVolume(name) / Sfx.getSoundVolume(name)   单个音效音量
+ *   - Sfx.getVolumes() -> { name: 0~1 }（全部音效的副本）
+ *   - Sfx.resetVolumes() -> 全部恢复 1
+ *   实际发声增益 = 该音效自身峰值 × 单独音量(volumes[name]) × 总音量(getVolume())。
  */
 (function () {
   'use strict';
 
   var KEY_MUTED = 'xmas_sfx_muted';
+  var KEY_VOLUMES = 'xmas_sfx_vol_v1';
   var MASTER_VOLUME = 1;
 
   // 音效定义：tones 为 [频率, 相对起始秒, 持续秒, 波形, 峰值增益, 滑音目标频率?]
@@ -37,6 +47,21 @@
     place: { dur: 0.16, tones: [[180, 0, 0.10, 'sine', 0.20, 110]] },
     great: { dur: 0.34, tones: [[660, 0, 0.10, 'triangle', 0.15], [880, 0.10, 0.18, 'triangle', 0.15]] },
     wish:  { dur: 0.60, tones: [[784, 0, 0.14, 'sine', 0.13], [988, 0.10, 0.14, 'sine', 0.13], [1319, 0.20, 0.26, 'sine', 0.14], [1568, 0.34, 0.24, 'sine', 0.08]] }
+  };
+
+  // 中文标签（SoundCenter 面板用来显示每个音效；按 SOUNDS 实际名字对应）
+  var SOUND_LABELS = {
+    click: '点击',
+    coin: '金币',
+    pop: '弹出',
+    bad: '失误',
+    water: '浇水',
+    fert: '施肥',
+    level: '升级',
+    ach: '成就',
+    place: '放置',
+    great: '完美',
+    wish: '许愿'
   };
 
   var enabled = true;
@@ -55,6 +80,7 @@
   var plays = 0;
   var volume = MASTER_VOLUME;
   var unlockBound = false;
+  var soundVolumes = {};
 
   function clampVolume(v) {
     v = Number(v);
@@ -69,6 +95,47 @@
       return true;
     }
   }
+
+  // ---------------- 每个音效的单独音量 ----------------
+  function normalizeVolume(v) {
+    v = Number(v);
+    if (!isFinite(v)) return 1;
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function defaultVolumes() {
+    var out = {};
+    for (var k in SOUNDS) {
+      if (Object.prototype.hasOwnProperty.call(SOUNDS, k)) out[k] = 1;
+    }
+    return out;
+  }
+
+  function loadVolumes() {
+    var out = defaultVolumes();
+    try {
+      var raw = localStorage.getItem(KEY_VOLUMES);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (var k in out) {
+            if (!Object.prototype.hasOwnProperty.call(out, k)) continue;
+            if (Object.prototype.hasOwnProperty.call(parsed, k)) {
+              var n = Number(parsed[k]);
+              if (isFinite(n)) out[k] = Math.max(0, Math.min(1, n));
+            }
+          }
+        }
+      }
+    } catch (e) { /* 读不到/坏数据就当全部默认 */ }
+    return out;
+  }
+
+  function saveVolumes() {
+    try { localStorage.setItem(KEY_VOLUMES, JSON.stringify(soundVolumes)); } catch (e) {}
+  }
+
+  soundVolumes = loadVolumes();
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -186,6 +253,9 @@
     if (!enabled) return false;
     var key = typeof name === 'string' && SOUNDS[name] ? name : 'click';
     var def = SOUNDS[key];
+    // 单个音效音量 × 总音量：任一为 0 就完全不出声（也不 duck 背景音乐）
+    var sv = normalizeVolume(soundVolumes[key]);
+    if (sv <= 0 || volume <= 0) return false;
     var c = ensureCtx();
     if (!c) return false;
     try {
@@ -200,7 +270,7 @@
       var t0 = c.currentTime + 0.008;
       for (var i = 0; i < def.tones.length; i++) {
         var t = def.tones[i];
-        tone(c, t[0], t0 + (t[1] || 0), t[2], t[3], t[4], t[5]);
+        tone(c, t[0], t0 + (t[1] || 0), t[2], t[3], t[4] * sv, t[5]);
       }
       // 连续点击可以叠加：每次调用都独立调度，active 用于观测并发
       active += 1;
@@ -240,13 +310,60 @@
   }
 
   function getVolume() {
+    if (typeof arguments[0] === 'string' && SOUNDS[arguments[0]]) return getSoundVolume(arguments[0]);
     return volume;
   }
 
-  function setVolume(v) {
+  // Sfx.setVolume(v)            → 总音量（旧行为，不持久化）
+  // Sfx.setVolume(v, name)      → 单音效音量（持久化到 xmas_sfx_vol_v1）
+  function setVolume(v, name) {
+    if (typeof name === 'string' && SOUNDS[name]) return setSoundVolume(name, v);
+    if (arguments.length > 1 && name !== undefined && name !== null) {
+      // 未知音效名：忽略，避免误写
+      return volume;
+    }
+    var changed = volume !== clampVolume(v);
     volume = clampVolume(v);
     if (master && ctx) applyMasterGain(ctx.currentTime);
+    if (changed) emit();
     return volume;
+  }
+
+  function getSoundVolume(name) {
+    if (typeof name !== 'string' || !SOUNDS[name]) return 1;
+    return normalizeVolume(soundVolumes[name]);
+  }
+
+  function setSoundVolume(name, v) {
+    if (typeof name !== 'string' || !SOUNDS[name]) return 1;
+    var nv = normalizeVolume(v);
+    var changed = soundVolumes[name] !== nv;
+    soundVolumes[name] = nv;
+    if (changed) {
+      saveVolumes();
+      emit();
+    }
+    return nv;
+  }
+
+  function getVolumes() {
+    var out = {};
+    for (var k in SOUNDS) {
+      if (Object.prototype.hasOwnProperty.call(SOUNDS, k)) out[k] = normalizeVolume(soundVolumes[k]);
+    }
+    return out;
+  }
+
+  function resetVolumes() {
+    var next = defaultVolumes();
+    var changed = false;
+    for (var k in next) {
+      if (soundVolumes[k] !== next[k]) { changed = true; break; }
+    }
+    soundVolumes = next;
+    saveVolumes();
+    if (changed) emit();
+    return getVolumes();
   }
 
   function emit() {
@@ -265,6 +382,9 @@
       plays: plays,
       playsCount: plays,
       volume: volume,
+      volumes: getVolumes(),
+      labels: SOUND_LABELS,
+      volumeKey: KEY_VOLUMES,
       contextState: ctx ? ctx.state : 'none',
       key: KEY_MUTED
     };
@@ -293,12 +413,19 @@
     unlock: function () { return safeUnlock(); },
     getVolume: getVolume,
     setVolume: setVolume,
+    getSoundVolume: getSoundVolume,
+    setSoundVolume: setSoundVolume,
+    getVolumes: getVolumes,
+    resetVolumes: resetVolumes,
     state: state,
     onChange: onChange,
     SOUNDS: SOUNDS,
+    SOUND_LABELS: SOUND_LABELS,
     KEY: KEY_MUTED,
+    VOLUME_KEY: KEY_VOLUMES,
     // 仅测试/诊断：不重置持久化，只重新读取
-    readStored: readEnabledFromStorage
+    readStored: readEnabledFromStorage,
+    readStoredVolumes: loadVolumes
   };
 
   try {

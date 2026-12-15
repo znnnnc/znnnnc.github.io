@@ -487,6 +487,17 @@
     return setTrack(allTracks[i].id);
   }
 
+  function prevTrack() {
+    if (!allTracks.length) return Promise.resolve(current().id);
+    var i = (trackIndex - 1 + allTracks.length) % allTracks.length;
+    return setTrack(allTracks[i].id);
+  }
+
+  // 停止播放（与 pause 相同，但语义上给"停止"按钮用；不改变当前选中的曲目）
+  function stop() {
+    pause();
+  }
+
   function onChange(fn) {
     listeners.push(fn);
     try {
@@ -749,6 +760,8 @@
     playTrack: playTrack,
     suspend: suspend,
     nextTrack: nextTrack,
+    prevTrack: prevTrack,
+    stop: stop,
     onChange: onChange,
     current: current,
     isPlaying: function () { return playing; },
