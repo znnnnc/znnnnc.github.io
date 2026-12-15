@@ -221,6 +221,15 @@
   .catch-pause-over.hidden { display: none; }
   .catch-pause-over h2 { margin: 0 0 6px; font-size: 22px; }
   .catch-pause-over p { margin: 0 0 16px; color: #cfe3f5; font-size: 14px; }
+  .catch-intro h2 { font-size: 24px; }
+  .catch-intro p { margin-bottom: 10px; }
+  .ci-label { font-size: 12px; color: #9fb6cc; margin: 2px 0 8px; text-align: center; padding: 0 18px; }
+  .ci-diffs { display: flex; gap: 10px; margin-bottom: 10px; }
+  .ci-diff { width: 96px; padding: 10px 6px 9px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(20,40,60,.72); color: #eaf3fb; cursor: pointer; text-align: center; line-height: 1.3; font-family: inherit; }
+  .ci-diff b { display: block; font-size: 15px; }
+  .ci-diff small { display: block; font-size: 11px; color: #a9c2d8; margin-top: 3px; }
+  .ci-diff.is-on { border-color: #f3c76a; background: rgba(243,199,106,.16); box-shadow: inset 0 0 0 1px #f3c76a; }
+  .ci-note { margin: 0 0 18px !important; font-size: 12px !important; color: #9fb6cc !important; }
   .tree-spot { cursor: pointer; }
 
 
@@ -755,6 +764,15 @@
     </div>
     <div class="catch-msg" id="catchMsg"></div>
     <div class="catch-flash" id="catchFlash"></div>
+    <div class="catch-over catch-intro hidden" id="catchIntro">
+      <h2>🧺 接礼物</h2>
+      <p>30 秒一局 · 接礼物得分 · 小心炸弹（-2 分）</p>
+      <div class="ci-label">选难度（难度只在接礼物里，堆雪人没有难度）</div>
+      <div class="ci-diffs" id="ciDiffs"></div>
+      <p class="ci-note" id="ciNote"></p>
+      <button class="btn gold" id="catchStart" type="button">开始接礼物</button>
+      <button class="btn" id="catchIntroExit" type="button" style="margin-top:8px">回去</button>
+    </div>
     <div class="catch-over hidden" id="catchOver">
       <h2 id="catchRes"></h2>
       <p id="catchSub"></p>
@@ -1557,22 +1575,14 @@
   function showLevels(opts) {
     var dk = S.difficulty || 'normal';
     if (!DIFFS[dk]) dk = 'normal';
+    // V1.7.3：难度不再放在关卡页；接礼物的难度在「接礼物」游戏自己的开始界面里选。
     var html = '<p class="desc">玩小游戏赚雪王币。赚来的币去「雪堆」商店花。每日任务和签到在主场景右侧入口。</p>' +
-      '<div class="shop-h">选择难度（奖励不一样）</div><div class="tb-row">';
-    Object.keys(DIFFS).forEach(function (k) {
-      html += '<button class="btn ' + (k === dk ? 'gold' : '') + '" data-diff="' + k + '" type="button">' + DIFFS[k].name + '</button>';
-    });
-    html += '</div>' +
-      '<p class="desc">当前：<b>' + DIFFS[dk].name + '</b> · 每分 <b>' + DIFFS[dk].mult + '</b> 雪王币（' + DIFFS[dk].note + '）</p>' +
-      '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹</small></button>' +
+      '<button class="hub-btn" data-hub="catch" type="button">接礼物 <small>30 秒一局 · 接礼物得分 · 小心炸弹<br>难度在游戏里选 · 当前：' + DIFFS[dk].name + ' ×' + DIFFS[dk].mult + '</small></button>' +
       '<button class="hub-btn" data-hub="snow" type="button">⛄ 堆雪人 <small>按住滚雪球 · 3 个球堆满 · 堆完还能自己打扮（眼睛 / 帽子 / 围巾…）</small></button>' +
       '<p class="desc">最高分：' + (S.best || 0) + ' 分 · 累计堆了：' + (S.snowmen || 0) + ' 个</p>' +
       '<p class="desc">🏠 雪屋里住着：' + ((S.snowlist && S.snowlist.length) ? S.snowlist.map(function (x2) { return x2.n || '小雪人'; }).join('、') : '还没有雪人，快去堆一个吧') + '</p>' +
       '<button class="btn block" id="lvClose" type="button">关闭</button>';
     openSheet('关卡', html, opts);
-    $('sheetBody').querySelectorAll('[data-diff]').forEach(function (b) {
-      b.onclick = function () { S.difficulty = b.getAttribute('data-diff'); save(); showLevels({ keepScroll: true }); };
-    });
     $('sheetBody').querySelector('[data-hub="catch"]').onclick = function () { openCatch(); };
     $('sheetBody').querySelector('[data-hub="snow"]').onclick = function () { openSnow(); };
     $('lvClose').onclick = closeSheet;
@@ -2288,18 +2298,53 @@
   }
 
   // ---------- 接礼物 ----------
-  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0, paused: false };
+  var G = { on: false, score: 0, t: 0, items: [], px: 0.5, last: 0, spawnT: 0, spawnEvery: 0.55, raf: 0, floats: [], shake: 0, paused: false, diff: 'normal' };
   var ITEMS = [
     ['🎁', 3], ['⭐', 2], ['🔔', 2], ['🍬', 1], ['🧦', 2], ['❄️', 1], ['🍭', 1], ['💣', -2]
   ];
 
+  // V1.7.3：接礼物的难度选择收进接礼物自己的开始界面（关卡页不再有「选择难度」）
+  function ciRender() {
+    var dk = S.difficulty || 'normal';
+    if (!DIFFS[dk]) dk = 'normal';
+    var box = $('ciDiffs');
+    if (box) {
+      box.innerHTML = Object.keys(DIFFS).map(function (k) {
+        var D = DIFFS[k];
+        return '<button class="ci-diff' + (k === dk ? ' is-on' : '') + '" type="button" data-cidiff="' + k + '"><b>' + D.name + '</b><small>每分 ×' + D.mult + '</small></button>';
+      }).join('');
+      [].forEach.call(box.querySelectorAll('[data-cidiff]'), function (b) {
+        b.onclick = function () {
+          S.difficulty = b.getAttribute('data-cidiff');
+          save();
+          ciRender();
+        };
+      });
+    }
+    var note = $('ciNote');
+    if (note) note.textContent = DIFFS[dk].note + ' · 每分 ' + DIFFS[dk].mult + ' 雪王币';
+  }
+
   function openCatch() {
     closeSheet();
     hideEl('catchOver', true);
+    hideEl('pauseOver', true);
+    G.on = false; G.paused = false;
+    cancelAnimationFrame(G.raf);
     showEl('catchGame');
     var cv = $('catchCanvas');
     cv.width = window.innerWidth * (window.devicePixelRatio || 1);
     cv.height = window.innerHeight * (window.devicePixelRatio || 1);
+    $('catchHud').textContent = '选好难度，点「开始接礼物」';
+    ciRender();
+    showEl('catchIntro');
+  }
+
+  function startCatch() {
+    hideEl('catchIntro', true);
+    hideEl('catchOver', true);
+    var cv = $('catchCanvas');
+    G.diff = DIFFS[S.difficulty] ? S.difficulty : 'normal';
     G.on = true; G.paused = false; G.score = 0; G.t = 0; G.items = []; G.px = 0.5; G.last = performance.now(); G.spawnT = 0; G.floats = []; G.shake = 0;
     hideEl('pauseOver', true);
     var cm = $('catchMsg'); if (cm) cm.classList.remove('show');
@@ -2311,7 +2356,7 @@
     G.on = false; G.paused = false;
     cancelAnimationFrame(G.raf);
     hideEl('pauseOver', true);
-    var D = DIFFS[S.difficulty] || DIFFS.normal;
+    var D = DIFFS[G.diff] || DIFFS.normal;
     // V1.6：接礼物结算通用化（只算上场宠物）：catchScore 提升得分，catchCoins 提升雪王币
     var coinPct = petPct('catchCoins');
     var scorePct = petPct('catchScore');
@@ -2322,7 +2367,7 @@
     if (effScore > S.best) S.best = effScore;
     S.stat.plays = (S.stat.plays || 0) + 1;
     S.stat.earned = (S.stat.earned || 0) + gain;
-    if ((S.difficulty || 'normal') === 'hard' && effScore > (S.stat.hardBest || 0)) S.stat.hardBest = effScore;
+    if (G.diff === 'hard' && effScore > (S.stat.hardBest || 0)) S.stat.hardBest = effScore;
     save(); paintCoin();
     bumpDaily('play');
     try { sfx('coin'); } catch (e) {}
@@ -2341,7 +2386,7 @@
     G.last = now;
     G.t += dt;
     if (G.t >= 30) return endCatch();
-    var D = DIFFS[S.difficulty] || DIFFS.normal;
+    var D = DIFFS[G.diff] || DIFFS.normal;
 
     G.spawnT -= dt;
     if (G.spawnT <= 0) {
@@ -2427,7 +2472,7 @@
   function pauseGame() {
     if (!G.on || G.paused) return;
     G.paused = true;
-    var D = DIFFS[S.difficulty] || DIFFS.normal;
+    var D = DIFFS[G.diff] || DIFFS.normal;
     $('pauseInfo').textContent = '⏱ 还剩 ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒 · ⭐ ' + G.score + ' 分 · ' + D.name;
     showEl('pauseOver');
   }
@@ -2453,12 +2498,14 @@
 
   $('treeSpot').onclick = function () { if (!S.treePlanted) plantTree(); };
 
-  $('catchAgain').onclick = function () { hideEl('catchOver', true); openCatch(); };
+  $('catchAgain').onclick = function () { openCatch(); };
   $('catchExit').onclick = function () {
     G.on = false;
     hideEl('catchGame'); // V1.6：关闭走反向淡出（180ms 后 hidden）
     showLevels();
   };
+  $('catchStart').onclick = startCatch;
+  $('catchIntroExit').onclick = function () { hideEl('catchIntro', true); hideEl('catchGame'); showLevels(); };
 
   // ========== V1.4：堆雪人 ==========
   var SN = { on: false, round: 0, r: 0, hold: false, last: 0, raf: 0, parts: [], score: 0, flash: '', flashT: 0, resT: 0 };
