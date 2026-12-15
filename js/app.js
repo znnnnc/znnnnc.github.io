@@ -629,6 +629,75 @@
     };
   }
 
+  // ===== V1.7.1：按需加载 =====
+  // 首屏只等核心脚本（api / app / music / sfx / 挂饰美术）；教程、二维码、声音面板、雪地美术
+  // 的地址写在 index.html 的 #lazyScripts 里（部署脚本会一起改 ?v=），用到时才加载。
+  var lazyUrlCache = null;
+  var lazyLoading = {};
+  var LAZY_READY = {
+    qrcode: function () { return typeof window.qrcode === 'function'; },
+    tutorial: function () { return !!(window.XmasTutorial && window.XmasTutorial.open); },
+    soundui: function () { return !!(window.SoundCenter && window.SoundCenter.init); },
+    snowfield: function () { return !!window.SNOWFIELD_ART; }
+  };
+  function lazyUrl(name) {
+    if (!lazyUrlCache) {
+      lazyUrlCache = {};
+      var el = document.getElementById('lazyScripts');
+      if (el) {
+        try { lazyUrlCache = JSON.parse(el.textContent || '{}') || {}; } catch (e) { lazyUrlCache = {}; }
+      }
+    }
+    return lazyUrlCache[name] || '';
+  }
+  function loadScriptOnce(name) {
+    return new Promise(function (resolve, reject) {
+      var ready = LAZY_READY[name];
+      if (ready && ready()) { resolve(); return; }
+      var url = lazyUrl(name);
+      if (!url) { reject(new Error('缺少脚本：' + name)); return; }
+      var s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('加载失败：' + name)); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
+  function loadTutorialCss() {
+    return new Promise(function (resolve) {
+      if (document.querySelector('link[data-lazy="tutorial-css"]')) { resolve(); return; }
+      var url = lazyUrl('tutorialCss');
+      if (!url) { resolve(); return; }
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = url;
+      l.setAttribute('data-lazy', 'tutorial-css');
+      var done = false;
+      function fin() { if (done) return; done = true; resolve(); }
+      l.onload = fin;
+      l.onerror = fin;
+      setTimeout(fin, 2500);
+      (document.head || document.documentElement).appendChild(l);
+    });
+  }
+  function ensureLazy(name) {
+    if (lazyLoading[name]) return lazyLoading[name];
+    var chain = name === 'qrcode' ? ['qrcode', 'qrcodeUtf8'] : [name];
+    var p = Promise.resolve();
+    chain.forEach(function (n) { p = p.then(function () { return loadScriptOnce(n); }); });
+    if (name === 'tutorial') p = p.then(loadTutorialCss);
+    var out = p.then(function () { return true; });
+    lazyLoading[name] = out;
+    out.catch(function () { if (lazyLoading[name] === out) delete lazyLoading[name]; });
+    return out;
+  }
+  function afterWindowLoad(fn, delay) {
+    function run() { setTimeout(fn, delay || 0); }
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run);
+  }
+
   function sfPropName(key) {
     var m = window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP ? SNOWFIELD_ART.PROP_MAP[key] : null;
     return (m && m.name) || key;
@@ -654,7 +723,15 @@
   function mountSnowfield() {
     if (!view.payload || !view.payload.tree) return;
     var sf = extrasOf(view.payload.tree).sf;
-    if (!window.SNOWFIELD_ART) return;
+    if (!window.SNOWFIELD_ART) {
+      // V1.7.1：雪地美术按需加载；这棵树雪地上有东西时，载好再重画一次
+      if (sf && sf.length) {
+        ensureLazy('snowfield').then(function () {
+          if (view.payload && view.payload.tree && extrasOf(view.payload.tree).sf.length) repaintScene();
+        }).catch(function () {});
+      }
+      return;
+    }
     document.querySelectorAll('.snowfield .sf-man').forEach(function (el) {
       var cv = el.querySelector('canvas');
       var idx = Number(el.getAttribute('data-sfi'));
@@ -895,6 +972,10 @@
 
   function openSnowfieldPanel() {
     if (!view.payload || !view.payload.tree) return;
+    if (!window.SNOWFIELD_ART) {
+      ensureLazy('snowfield').then(function () { openSnowfieldPanel(); }).catch(function () { toast('雪地没加载出来，稍后再点一次'); });
+      return;
+    }
     sfDraft = extrasOf(view.payload.tree).sf.map(function (it) {
       if (it.t === 'snowman') return { t: 'snowman', n: it.n || '小雪人', c: JSON.parse(JSON.stringify(it.c || {})), p: it.p || 0 };
       return { t: it.t, p: it.p || 0 };
@@ -1061,6 +1142,10 @@
   }
 
   function openShopPanel() {
+    if (!window.SNOWFIELD_ART) {
+      ensureLazy('snowfield').then(function () { openShopPanel(); }).catch(function () { toast('小铺没加载出来，稍后再点一次'); });
+      return;
+    }
     openPanel(
       '<div class="panel-head"><span class="panel-title">🛒 留言处小铺</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
@@ -1647,7 +1732,10 @@
   // V1.6：旧「怎么玩」静态页由教程组件替代
   function openTutorial(section) {
     if (!window.XmasTutorial) {
-      toast('教程加载中，稍后再试');
+      // V1.7.1：教程脚本按需加载，载好再打开
+      ensureLazy('tutorial').then(function () { openTutorial(section); }).catch(function () {
+        toast('教程没加载出来，稍后再点一次');
+      });
       return;
     }
     try {
@@ -2450,7 +2538,7 @@
     }
   }
 
-  // 首屏稳定后（load + 1.6s 空闲）低优先级预热；不跟首屏抢带宽
+  // 首屏稳定后（load + 3s 空闲）低优先级预热；不跟首屏抢带宽
   function scheduleGameWarm() {
     function kick() { if (document.visibilityState !== 'hidden') warmGameAssets(false); }
     function afterLoad() {
@@ -2459,7 +2547,7 @@
           try { window.requestIdleCallback(kick, { timeout: 2500 }); return; } catch (e) {}
         }
         setTimeout(kick, 600);
-      }, 1600);
+      }, 3000);
     }
     if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad);
@@ -2824,6 +2912,7 @@
         Store.deleteTree(tree.id, '删除')
           .then(function () {
             try { Store.forgetTree(tree.id); } catch (err) { /* ignore */ }
+            dropTreeCache(tree.id);
             closePanel();
             location.hash = '#/';
             toast('树已经删掉了');
@@ -3055,13 +3144,20 @@
       '<p class="share-hint">保存下来的图片可以直接发朋友圈 / 发群，朋友微信里长按识别或扫一扫就能打开。</p>'
     );
 
-    var cv = document.getElementById('qrPreview');
-    if (cv && window.qrcode) {
+    function paintQr() {
+      var cv = document.getElementById('qrPreview');
+      if (!cv || !window.qrcode) return false;
       try {
         drawQr(cv.getContext('2d'), makeQr(url), 0, 0, 320);
+        return true;
       } catch (e) {
         console.warn('QR 生成失败', e);
+        return false;
       }
+    }
+    if (!paintQr()) {
+      // V1.7.1：二维码库按需加载，载好再画
+      ensureLazy('qrcode').then(paintQr).catch(function () {});
     }
 
     var panel = document.querySelector('.panel-mask');
@@ -3080,12 +3176,18 @@
         saveBtn.disabled = true;
         saveBtn.textContent = '正在生成…';
         setTimeout(function () {
-          try {
-            saveShareCard(url);
-          } finally {
+          ensureLazy('qrcode').then(function () {
+            try {
+              saveShareCard(url);
+            } finally {
+              saveBtn.disabled = false;
+              saveBtn.textContent = oldLabel;
+            }
+          }).catch(function () {
             saveBtn.disabled = false;
             saveBtn.textContent = oldLabel;
-          }
+            toast('二维码没加载出来，稍后再点一次');
+          });
         }, 60);
       }
     });
@@ -3603,6 +3705,49 @@
     return { route: 'home', treeId: '', owner: false };
   }
 
+  // ===== V1.7.1：首屏缓存 =====
+  // 先把上次看过的树（还没到揭晓时间的那种）存在本地，下次打开 0 等待直接画出来，
+  // 再在后台悄悄刷新；就算云端很慢甚至超时，页面也不会一直转圈。
+  var TREE_CACHE_PREFIX = 'xmas_tree_cache_v1:';
+  function treeCacheKey(id) { return TREE_CACHE_PREFIX + id; }
+  function readTreeCache(id) {
+    try {
+      if (!id) return null;
+      var raw = localStorage.getItem(treeCacheKey(id));
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.payload || !obj.payload.tree) return null;
+      if (obj.payload.tree.id !== id) return null;
+      if (obj.payload.revealed) return null;
+      if (Date.now() - (Number(obj.at) || 0) > 7 * 24 * 3600 * 1000) return null;
+      return obj.payload;
+    } catch (e) { return null; }
+  }
+  function writeTreeCache(id, payload) {
+    try {
+      if (!id || !payload || !payload.tree || payload.revealed) return;
+      var raw = JSON.stringify({ at: Date.now(), payload: payload });
+      if (raw.length > 180000) return;
+      localStorage.setItem(treeCacheKey(id), raw);
+    } catch (e) { /* 存不下就算了，不影响使用 */ }
+  }
+  function dropTreeCache(id) {
+    try { localStorage.removeItem(treeCacheKey(id)); } catch (e) {}
+  }
+  function payloadSig(payload) {
+    try {
+      return JSON.stringify([payload.tree, payload.stats, payload.ornaments, payload.isOwner, payload.revealed]);
+    } catch (e) { return ''; }
+  }
+  function userIsEditing() {
+    try {
+      if (view.form && view.form.content) return true;
+      var ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+    } catch (e) {}
+    return false;
+  }
+
   function refreshTree(force) {
     var id = view.treeId;
     if (!id) return Promise.resolve(null);
@@ -3621,12 +3766,14 @@
         if (payload.isOwner) view.owned = true;
         view.payload = payload;
         view.tree = payload.tree;
+        writeTreeCache(id, payload);
         if (view.refreshPromise === req) view.refreshPromise = null;
         return payload;
       })
       .catch(function (err) {
         if (view.refreshPromise === req) view.refreshPromise = null;
         if (err.code === 404) {
+          dropTreeCache(id);
           if (view.owned) {
             Store.forgetTree(id);
             view.owned = false;
@@ -3685,6 +3832,27 @@
       view.treeId = mine[0].id;
       view.owned = true;
       view.refreshPromise = null;
+      // V1.7.1：上次看过这棵树 → 先把缓存画出来，云端在后台刷新，不再干等转圈
+      var cachedHome = readTreeCache(view.treeId);
+      if (cachedHome) {
+        view.payload = cachedHome;
+        view.tree = cachedHome.tree;
+        view.navigating = false;
+        var homeSig = payloadSig(cachedHome);
+        render();
+        refreshTree(true).then(function (payload) {
+          if (token !== view.navToken) return;
+          updateDevPanel();
+          if (!payload) {
+            if (!view.payload) { view.route = 'home'; view.payload = null; render(); }
+            return;
+          }
+          if (payloadSig(payload) === homeSig) return;
+          if (userIsEditing()) return;
+          render();
+        });
+        return;
+      }
       app.innerHTML = '<div class="boot"><div class="spin"></div><p>正在把树搬进雪地里…</p></div>';
       refreshTree().then(function (payload) {
         if (token !== view.navToken) return;
@@ -3707,6 +3875,29 @@
 
     // 单棵树
     view.navigating = true;
+    // V1.7.1：先画缓存（如果有），再在后台刷新
+    var cachedGuest = readTreeCache(parsed.treeId);
+    if (cachedGuest) {
+      view.payload = cachedGuest;
+      view.tree = cachedGuest.tree;
+      view.navigating = false;
+      if (!cachedGuest.isOwner) view.owned = false;
+      var guestSig = payloadSig(cachedGuest);
+      render();
+      refreshTree(true).then(function (payload) {
+        if (token !== view.navToken) return;
+        updateDevPanel();
+        if (!payload) {
+          if (!view.payload) { view.route = 'load-fail'; render(); }
+          return;
+        }
+        if (view.owned && !payload.isOwner) view.owned = false;
+        if (payloadSig(payload) === guestSig) return;
+        if (userIsEditing()) return;
+        render();
+      });
+      return;
+    }
     app.innerHTML = '<div class="boot"><div class="spin"></div><p>正在走近这棵圣诞树…</p></div>';
     refreshTree().then(function (payload) {
       if (token !== view.navToken) return;
@@ -4400,10 +4591,26 @@
   });
   fixViewportHeight();
 
+  // V1.7.1：声音面板 45KB，按需加载；首屏稳定后再载入。万一用户先点了按钮，就等它载完立刻打开。
+  var soundCenterReady = false;
+  function soundCenterInitNow() {
+    if (soundCenterReady) return;
+    if (!(window.SoundCenter && typeof window.SoundCenter.init === 'function')) return;
+    soundCenterReady = true;
+    try { window.SoundCenter.init(); } catch (e) {}
+  }
   function initSoundCenter() {
-    if (window.SoundCenter && typeof window.SoundCenter.init === 'function') {
-      try { window.SoundCenter.init(); } catch (e) {}
-    }
+    if (window.SoundCenter) { soundCenterInitNow(); return; }
+    afterWindowLoad(function () { ensureLazy('soundui').then(soundCenterInitNow).catch(function () {}); }, 600);
+    var sb = document.getElementById('soundBtn');
+    if (sb) sb.addEventListener('click', function early() {
+      if (soundCenterReady) return;
+      ensureLazy('soundui').then(function () {
+        soundCenterInitNow();
+        try { sb.removeEventListener('click', early); } catch (err) {}
+        try { if (window.SoundCenter && window.SoundCenter.open) window.SoundCenter.open(); } catch (err) {}
+      }).catch(function () { toast('声音面板没加载出来，稍后再点一次'); });
+    });
   }
 
   function initTutorialEntry() {
@@ -4416,7 +4623,16 @@
     }
     if (window.XmasTutorial && typeof window.XmasTutorial.maybeFirstRun === 'function') {
       try { window.XmasTutorial.maybeFirstRun({ page: 'home' }); } catch (e) {}
+      return;
     }
+    // V1.7.1：教程脚本按需加载 —— 等首屏稳定后再载入，第一次来的人照样能看到新手引导
+    afterWindowLoad(function () {
+      ensureLazy('tutorial').then(function () {
+        if (window.XmasTutorial && typeof window.XmasTutorial.maybeFirstRun === 'function') {
+          try { window.XmasTutorial.maybeFirstRun({ page: 'home' }); } catch (e) {}
+        }
+      }).catch(function () {});
+    }, 900);
   }
 
   function boot() {

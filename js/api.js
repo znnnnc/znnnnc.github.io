@@ -558,8 +558,9 @@
     return { action: path };
   }
 
-  function cloudRequest(path, options) {
+  function cloudRequest(path, options, attempt) {
     var opts = options || {};
+    attempt = attempt || 0;
     var clean = String(path).split('?')[0];
     var qs = String(path).split('?')[1] || '';
     var mapped = cloudAction(clean);
@@ -577,12 +578,58 @@
     if (token) headers['x-owner-token'] = token;
     if (opts.adminKey) headers['x-admin-key'] = opts.adminKey;
 
-    return fetch(CLOUD_URL + '/functions/v1/tree', {
+    // V1.7.1：网络差时不让人干等 —— 15 秒超时；只读查询遇到瞬时网络错误 / 5xx 自动重试一次
+    var readonly = mapped.action === 'tree' || mapped.action === 'state';
+    var ms = Number(opts.timeout) > 0 ? Number(opts.timeout) : 15000;
+    var ctrl = null;
+    var timer = null;
+    var init = {
       method: 'POST',
       headers: headers,
       cache: 'no-store',
       body: JSON.stringify({ path: mapped.action, method: opts.method || 'GET', body: body })
-    }).then(readResponse);
+    };
+    if (typeof AbortController !== 'undefined') {
+      ctrl = new AbortController();
+      init.signal = ctrl.signal;
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+    }
+
+    function retry(err, retryable) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (readonly && retryable && attempt < 1) {
+        return new Promise(function (resolve) { setTimeout(resolve, 600); }).then(function () {
+          return cloudRequest(path, options, attempt + 1);
+        });
+      }
+      throw err;
+    }
+
+    return fetch(CLOUD_URL + '/functions/v1/tree', init)
+      .then(function (res) {
+        if (timer) { clearTimeout(timer); timer = null; }
+        return readResponse(res).catch(function (err) {
+          // 5xx 才算“可能重试”的服务器抖动
+          if (err && typeof err.code === 'number' && err.code >= 500) err.retryable = true;
+          throw err;
+        });
+      })
+      .catch(function (err) {
+        if (err && err.retryable) return retry(err, true);
+        if (err && err.name === 'AbortError') {
+          var te = new Error('请求超时了，检查一下网络再试');
+          te.code = 0;
+          te.timeout = true;
+          return retry(te, false);
+        }
+        if (!err || !err.code) {
+          var ne = err || new Error('网络不太好，稍后再试');
+          if (!ne.message || /Failed to fetch|NetworkError|Load failed/i.test(ne.message)) ne.message = '网络不太好，稍后再试';
+          ne.code = 0;
+          return retry(ne, true);
+        }
+        return retry(err, false);
+      });
   }
 
   function readResponse(res) {
@@ -661,6 +708,16 @@
     };
   }
 
+  function withTimeout(init, ms) {
+    if (typeof AbortController === 'undefined') return init;
+    try {
+      var ctrl = new AbortController();
+      init.signal = ctrl.signal;
+      setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+    } catch (e) {}
+    return init;
+  }
+
   function init() {
     if (CLOUD_ON) {
       state.mode = 'cloud';
@@ -668,11 +725,11 @@
       state.cloudUrl = CLOUD_URL;
       state.publicUrl = String(CLOUD.publicUrl || location.origin).replace(/\/+$/, '');
       state.serverOffset = 0;
-      return fetch(CLOUD_URL + '/functions/v1/tree', {
+      return fetch(CLOUD_URL + '/functions/v1/tree', withTimeout({
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: CLOUD_KEY, Authorization: 'Bearer ' + CLOUD_KEY },
         body: JSON.stringify({ path: 'ping', method: 'GET', body: {} })
-      })
+      }, 6000))
         .then(function (res) { return res.json(); })
         .then(function (d) {
           if (d && typeof d.serverTime === 'number') state.serverOffset = d.serverTime - Date.now();

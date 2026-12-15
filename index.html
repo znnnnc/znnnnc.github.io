@@ -7,10 +7,11 @@
 <title>圣诞树留言 · 平安夜八点开启</title>
 <meta name="description" content="种一棵圣诞树，邀请朋友来挂礼物、留句话。平安夜八点，一起拆开。不收钱，为爱发电。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./css/app.css?v=mxout503">
-<link rel="stylesheet" href="./css/tutorial.css?v=mxout503">
-<!-- V1.7：首屏稳定后提前预热雪屋（游戏页），点雪屋不用等；?v= 由部署脚本统一重写，与 app.js 的 gameEntryUrl() 同 URL -->
-<link rel="prefetch" href="./game.html?v=mxout503" as="document">
+<link rel="stylesheet" href="./css/app.css?v=mxovjpvu">
+<link rel="preconnect" href="https://eqbutzdxkhcrtpvvszyr.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://eqbutzdxkhcrtpvvszyr.supabase.co">
+<!-- V1.7.1：教程 / 二维码 / 声音面板 / 雪地美术改为按需加载（见页面末尾 #lazyScripts 与 app.js ensureLazy()）；
+     雪屋的预热挪到首屏画完之后由 app.js 的 scheduleGameWarm() 做，不再在 head 里跟首屏抢带宽 -->
 </head>
 <body>
   <div class="bg" aria-hidden="true">
@@ -78,17 +79,15 @@
 
   <div class="toast-wrap" id="toastWrap" aria-live="assertive"></div>
 
-  <script src="./js/cloud-config.js?v=mxout503" defer></script>
-  <script src="./js/qrcode.js?v=mxout503" defer></script>
-  <script src="./js/qrcode-utf8.js?v=mxout503" defer></script>
-  <script src="./js/music.js?v=mxout503" defer></script>
-  <script src="./js/sfx.js?v=mxout503" defer></script>
-  <script src="./js/sound-ui.js?v=mxout503" defer></script>
-  <script src="./js/ornaments-art.js?v=mxout503"></script>
-  <script src="./js/snowfield-art.js?v=mxout503"></script>
-  <script src="./js/api.js?v=mxout503" defer></script>
-  <script src="./js/tutorial.js?v=mxout503" defer></script>
-  <script src="./js/app.js?v=mxout503" defer></script>
+  <!-- V1.7.1 首屏只等这些核心脚本：云配置 / 音乐 / 音效 / 挂饰美术 / 接口封装 / 主程序 -->
+  <script src="./js/cloud-config.js?v=mxovjpvu" defer></script>
+  <script src="./js/music.js?v=mxovjpvu" defer></script>
+  <script src="./js/sfx.js?v=mxovjpvu" defer></script>
+  <script src="./js/ornaments-art.js?v=mxovjpvu" defer></script>
+  <script src="./js/api.js?v=mxovjpvu" defer></script>
+  <script src="./js/app.js?v=mxovjpvu" defer></script>
+  <!-- 按需加载：教程 / 二维码 / 声音面板 / 雪地美术。地址由部署脚本统一改 ?v= -->
+  <script type="application/json" id="lazyScripts">{"tutorial":"./js/tutorial.js?v=mxovjpvu","tutorialCss":"./css/tutorial.css?v=mxovjpvu","qrcode":"./js/qrcode.js?v=mxovjpvu","qrcodeUtf8":"./js/qrcode-utf8.js?v=mxovjpvu","soundui":"./js/sound-ui.js?v=mxovjpvu","snowfield":"./js/snowfield-art.js?v=mxovjpvu"}</script>
   <script>
     // 网络慢或脚本没加载出来时，给一个能点的兜底
     window.setTimeout(function () {
