@@ -2538,7 +2538,7 @@
     }
   }
 
-  // 首屏稳定后（load + 3s 空闲）低优先级预热；不跟首屏抢带宽
+  // 首屏稳定后（load + 6s 空闲）低优先级预热；不跟首屏抢带宽
   function scheduleGameWarm() {
     function kick() { if (document.visibilityState !== 'hidden') warmGameAssets(false); }
     function afterLoad() {
@@ -2547,7 +2547,7 @@
           try { window.requestIdleCallback(kick, { timeout: 2500 }); return; } catch (e) {}
         }
         setTimeout(kick, 600);
-      }, 3000);
+      }, 6000);
     }
     if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad);
@@ -2559,7 +2559,8 @@
       document.removeEventListener('pointerdown', onGesture, true);
       document.removeEventListener('keydown', onGesture, true);
       document.removeEventListener('touchstart', onGesture, true);
-      warmGameAssets(true);
+      // V1.7.2：先让这一下点击自己的请求走完，900ms 后再偷偷预热雪屋（慢网下不抢带宽）
+      setTimeout(function () { warmGameAssets(true); }, 900);
     }
     try {
       document.addEventListener('pointerdown', onGesture, true);

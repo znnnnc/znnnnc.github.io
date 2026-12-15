@@ -312,6 +312,21 @@
     next();
   }
 
+  // V1.7.2：其余 7 首（约 13 MB）不再一打开页面就偷偷下 —— 慢网会把首屏脚本堵死。
+  // 等用户真的开始听歌（play 成功）之后，再晚 3 秒一首一首慢慢下；省流模式直接不下。
+  var warmAllStarted = false;
+  function startWarmAll() {
+    if (warmAllStarted) return;
+    try {
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && conn.saveData) return;
+    } catch (e) { /* ignore */ }
+    warmAllStarted = true;
+    setTimeout(function () {
+      try { warmAll(); } catch (e) { /* ignore */ }
+    }, 3000);
+  }
+
   // 每首歌自己的 <audio>（不换 src）
   function getPlayer(t) {
     if (!t) return null;
@@ -387,6 +402,7 @@
         lastError = '';
         saveMuted();
         emit();
+        startWarmAll();
         return true;
       }).catch(function (err) {
         playing = false;
@@ -401,6 +417,7 @@
     lastError = '';
     saveMuted();
     emit();
+    startWarmAll();
     return Promise.resolve(true);
   }
 
@@ -726,17 +743,27 @@
     }
     var i = TRACKS.findIndex(function (t) { return t.id === saved; });
     if (i >= 0) trackIndex = i;
-    // 只先把当前这首准备好（边下边播，点击立刻能出声）
-    try {
-      getPlayer(current());
-    } catch (e) {
-      /* ignore */
-    }
     loadCustom();
-    // 页面打开 1.2 秒后，后台把这首歌以外的也慢慢下好（用完即弃的内存 blob）
-    setTimeout(function () {
-      try { warmAll(); } catch (e) { /* ignore */ }
-    }, 1200);
+    // V1.7.2：歌有 1–3 MB，一打开页面就下载会把慢网的首屏脚本全堵住（实测 app.js 要 13 秒）。
+    // 所以先不下载：等用户第一次点屏幕/按键（要听歌了），或者页面 load 4 秒之后，
+    // 才把当前这首准备好；其余的等真的开始播了再由 startWarmAll() 慢慢下。
+    var kicked = false;
+    function kick() {
+      if (kicked) return;
+      kicked = true;
+      try { getPlayer(current()); } catch (e) { /* ignore */ }
+    }
+    if (document.readyState === 'complete') setTimeout(kick, 4000);
+    else window.addEventListener('load', function () { setTimeout(kick, 4000); });
+    var gestureKick = function () {
+      document.removeEventListener('pointerdown', gestureKick, true);
+      document.removeEventListener('keydown', gestureKick, true);
+      kick();
+    };
+    try {
+      document.addEventListener('pointerdown', gestureKick, true);
+      document.addEventListener('keydown', gestureKick, true);
+    } catch (e) { /* ignore */ }
   }
 
   init();
