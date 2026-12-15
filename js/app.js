@@ -792,7 +792,7 @@
           '<div class="letter-meta"><span class="letter-name">' + esc(m.nickname) +
           (santa ? '<span class="letter-badge">圣诞老人</span>' : '') + '</span>' +
           '<span class="letter-time">' + fromNow(m.createdAt) + '</span></div>' +
-          '<span class="letter-orn">' + esc(m.ornament || '⭐️') + '</span>' +
+          '<span class="letter-orn" title="' + esc((Store.ornamentOf(m.ornament) || {}).name || '礼物') + '">' + ((window.ORNAMENT_ART || {})[Store.ornamentKey(m.ornament)] || (Store.ornamentOf(m.ornament) || {}).emoji || '🎁') + '</span>' +
           '</div>' +
           '<p class="letter-content">' + esc(m.content) + '</p>' +
           '<div class="letter-foot"><span>挂在你的圣诞树上</span><span>🎄</span></div>' +
@@ -1183,7 +1183,7 @@
         saveNickname(nickname);
         view.form.image = '';
         view.stage = 'done';
-        return refreshTree().then(function () {
+        return refreshTree(true).then(function () {
           view.stage = 'done';
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2517,11 +2517,11 @@
     return { route: 'home', treeId: '', owner: false };
   }
 
-  function refreshTree() {
+  function refreshTree(force) {
     var id = view.treeId;
     if (!id) return Promise.resolve(null);
-    if (view.refreshPromise) return view.refreshPromise;
-    view.refreshPromise = Store.getTree(id)
+    if (!force && view.refreshPromise) return view.refreshPromise;
+    var req = Store.getTree(id)
       .then(function (payload) {
         // 本地调试用的"立即开启"：只影响当前浏览器
         var dev = Store.revealAtOf(payload.tree);
@@ -2535,11 +2535,11 @@
         if (payload.isOwner) view.owned = true;
         view.payload = payload;
         view.tree = payload.tree;
-        view.refreshPromise = null;
+        if (view.refreshPromise === req) view.refreshPromise = null;
         return payload;
       })
       .catch(function (err) {
-        view.refreshPromise = null;
+        if (view.refreshPromise === req) view.refreshPromise = null;
         if (err.code === 404) {
           if (view.owned) {
             Store.forgetTree(id);
@@ -2551,7 +2551,8 @@
         }
         return null;
       });
-    return view.refreshPromise;
+    view.refreshPromise = req;
+    return req;
   }
 
   function loadRoute(force) {

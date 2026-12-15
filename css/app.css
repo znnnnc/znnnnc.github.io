@@ -3741,3 +3741,5 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
 @keyframes v11Ember { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-150px); } }
 .v11-fw { position: absolute; width: 5px; height: 5px; border-radius: 50%; pointer-events: none; animation: v11Fw .9s ease-out forwards; }
 @keyframes v11Fw { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
+
+.letter-orn svg { width: 24px; height: 24px; display: block; }
