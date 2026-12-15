@@ -672,12 +672,19 @@
     return typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
   }
 
+  // V1.6 修订：外面的顶栏也显示雪王币余额（和雪屋共用一个钱包）
+  function updateCoinPill() {
+    var el = document.getElementById('coinNum');
+    if (el) el.textContent = String(gameCoins());
+  }
+
   function spendGameCoins(n) {
     var g = gameStateRaw();
     var cur = typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
     if (cur < n) return false;
     g.coins = cur - n;
     try { localStorage.setItem('xmas_v11_state', JSON.stringify(g)); } catch (e) { return false; }
+    updateCoinPill();
     return true;
   }
 
@@ -686,6 +693,7 @@
     var cur = typeof g.coins === 'number' && isFinite(g.coins) ? g.coins : 120;
     g.coins = cur + n;
     try { localStorage.setItem('xmas_v11_state', JSON.stringify(g)); } catch (e) {}
+    updateCoinPill();
   }
 
   function snowPlayHtml(tree) {
@@ -706,6 +714,7 @@
   }
 
   function refreshSnowPlay() {
+    updateCoinPill();
     if (!view.payload) return;
     var ex = extrasOf(view.payload.tree);
     var stat = document.getElementById('spStat');
@@ -873,7 +882,7 @@
     return '<div class="sfp-sec"><b>现在摆着的（' + now.length + ' / 6）</b><div class="sfp-now" id="sfpNow">' + nowHtml + '</div></div>' +
       '<div class="sfp-sec"><b>我的雪屋收藏</b><div class="sfp-lib" id="sfpLib">' + libHtml + '</div></div>' +
       '<div class="sfp-actions"><button class="btn btn-gold btn-block" id="sfpSave" type="button">保存雪地布置</button>' +
-      '<button class="btn btn-ghost btn-block" data-sfp-shop type="button">🛒 去雪地小铺挑摆设</button>' +
+      '<button class="btn btn-ghost btn-block" data-sfp-shop type="button">🛒 去留言处小铺挑摆设</button>' +
       '<a class="btn btn-ghost btn-block" href="./game.html">去雪屋堆雪人 / 赚雪王币</a></div>';
   }
 
@@ -950,7 +959,7 @@
     });
   }
 
-  // ------------------------------------------------------------ 雪地小铺（主站留言处）
+  // ------------------------------------------------------------ 留言处小铺（主站留言处）
   function limitedOrnList() {
     return (Store.ORNAMENTS || []).filter(function (o) { return o && o.limited; });
   }
@@ -995,7 +1004,7 @@
       '<a class="shop-go" href="./game.html">去雪屋赚雪王币 →</a></div>' +
       '<div class="shop-sec"><b>雪地摆设 <em>摆在树下雪地上（最多 6 样）</em></b><div class="shop-grid">' + propsHtml + '</div></div>' +
       '<div class="shop-sec"><b>限定挂饰 <em>留言或主人挂饰时可选</em></b><div class="shop-grid">' + lornsHtml + '</div></div>' +
-      '<p class="shop-tip">雪王币和雪屋游戏页共用同一个钱包，买完立刻到账。</p>';
+      '<p class="shop-tip">留言处小铺只卖留言处用的摆设和挂饰；雪屋和圣诞树的用品去雪屋商店买。雪王币两边共用同一个钱包，买完立刻到账。</p>';
   }
 
   function refreshShopBody() {
@@ -1044,6 +1053,7 @@
       return false;
     }
     playSfx('coin');
+    updateCoinPill();
     toast(kind === 'prop'
       ? '买到啦：' + name + ' · 去「⛄ 雪地」摆上它'
       : '解锁限定挂饰：' + name + ' · 去「🎀 挂饰」挂到树上');
@@ -1052,9 +1062,9 @@
 
   function openShopPanel() {
     openPanel(
-      '<div class="panel-head"><span class="panel-title">🛒 雪地小铺</span>' +
+      '<div class="panel-head"><span class="panel-title">🛒 留言处小铺</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
-      '<p class="panel-desc">把雪地里的小摆设、树上的限定挂饰搬到这里啦。用雪王币就能买，买完马上能摆上树、挂上树。</p>' +
+      '<p class="panel-desc">留言处用的雪地摆设、树上的限定挂饰都在这里卖，用雪王币就能买，买完马上能摆上树、挂上树。雪屋和圣诞树的用品，请去雪屋「❄ 雪堆 · 商店」买。</p>' +
       '<div id="shopBody" class="shop-body">' + shopBody() + '</div>'
     );
     var panel = document.querySelector('.panel-mask');
@@ -1094,7 +1104,7 @@
     }
     var limHtml = limited.length
       ? limited.map(itemHtml).join('')
-      : '<p class="hang-empty">还没有限定挂饰，可以去「🛒 小铺」或雪屋换一个。</p>';
+      : '<p class="hang-empty">还没有限定挂饰，可以去「🛒 小铺」换一个。</p>';
     return '<div class="hang-top"><span>已挂 <b id="hangCount">' + hangDraft.length + '</b> / ' + Store.LIMITS.maxOrnaments + '</span>' +
       '<span class="hang-msg">留言挂饰 ' + msgCount + ' 个</span></div>' +
       '<p class="hang-note">和留言挂饰共用 ' + Store.LIMITS.maxOrnaments + ' 个树位，你挂的无留言挂饰优先显示；挂饰不带名字标签，只作为树的装饰。' +
@@ -4244,6 +4254,11 @@
   function boot() {
     initSoundCenter();
     initTutorialEntry();
+    updateCoinPill();
+    window.addEventListener('pageshow', updateCoinPill);
+    window.addEventListener('focus', updateCoinPill);
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xmas_v11_state') updateCoinPill(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updateCoinPill(); });
     // Netlify 免费版右下角有水印，给底部留出空间，避免挡住按钮
     try {
       if (/\.netlify\.app$/i.test(location.hostname)) {

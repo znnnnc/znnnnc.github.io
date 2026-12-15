@@ -3966,7 +3966,7 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
 /* ============================================================
    V1.6 · 主站改版
    弹层上滑过渡 / 统一声音 / 雪屋拖动 / cabin 装饰 /
-   雪地小铺 / 无留言挂饰 / 多端适配
+   留言处小铺 / 无留言挂饰 / 多端适配
    ============================================================ */
 
 /* ---------- 1. 所有弹出卡片：从下到上 240ms，关闭反向 ---------- */
@@ -4130,7 +4130,7 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
   .cdeco-cal { width: 15%; right: 1%; }
 }
 
-/* ---------- 5. 雪地小铺（主站留言处） ---------- */
+/* ---------- 5. 留言处小铺（主站留言处） ---------- */
 .shop-body { padding-bottom: 2px; }
 .shop-top {
   display: flex;
@@ -4409,4 +4409,35 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
 @media (orientation: landscape) and (max-height: 560px) {
   .scene { max-width: 340px; }
   .game-entry { max-width: 78px; min-width: 46px; }
+}
+
+/* ---------- V1.6 修订：顶栏雪王币余额（和雪屋共用同一个钱包） ---------- */
+.topbar-actions .coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 207, 143, 0.32);
+  background: rgba(245, 207, 143, 0.09);
+  color: #ffe4a8;
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: 0.15s;
+}
+.topbar-actions .coin-pill .coin-ico { width: 14px; height: 14px; flex: none; display: block; }
+.topbar-actions .coin-pill b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.topbar-actions .coin-pill .coin-unit { font-size: 11px; opacity: 0.82; }
+.topbar-actions .coin-pill:active { transform: scale(0.96); }
+@media (max-width: 560px) {
+  .topbar-actions .coin-pill .coin-unit { display: none; }
+}
+@media (max-width: 379px) {
+  .topbar-actions .coin-pill { height: 32px; padding: 0 8px; font-size: 11px; }
+  .topbar-actions .coin-pill b { font-size: 13px; }
 }

@@ -1528,15 +1528,6 @@
   }
   var ORN_KEYS = ['cat', 'apple', 'candy', 'ginger', 'santa', 'deer', 'heart', 'bell', 'star', 'gift'];
   var FX_NAMES = { fireworks: '烟花', aurora: '极光', meteor: '流星雨' };
-  var LIMITED_ORNS = [
-    { key: 'cocoa', name: '热可可', price: 150 },
-    { key: 'sleigh', name: '小雪橇', price: 220 },
-    { key: 'gingerhouse', name: '姜饼屋', price: 260 },
-    { key: 'snowglobe', name: '雪花球', price: 320 },
-    { key: 'aurora', name: '极光球', price: 380 },
-    { key: 'nutcracker', name: '胡桃夹子', price: 420 }
-  ];
-
   function pickWeighted(pool) {
     var total = 0; pool.forEach(function (p) { total += p.w; });
     var r = Math.random() * total;
@@ -1547,7 +1538,7 @@
   var lastBoxOut = '';
 
   function showShop() {
-    var html = '<p class="desc">用雪王币买东西的地方。</p>';
+    var html = '<p class="desc">这里是种树页（雪屋 + 你的圣诞树）的商店：只卖雪屋升级、盲盒、特效、宠物。留言处用的雪地摆设和限定挂饰，请回留言处的「🛒 留言处小铺」买。</p>';
     var hlv = S.houseLv || 1;
 
     html += '<div class="shop-h">🏠 雪屋升级</div><div class="shop-grid">' +
@@ -1580,27 +1571,6 @@
           : '<button class="btn gold" data-fxbuy="' + k + '" type="button">' + FX_PRICE + ' 币</button>') + '</div>';
     });
     html += '</div>';
-
-    var SFPROPS = (window.SNOWFIELD_ART && window.SNOWFIELD_ART.PROPS) ? window.SNOWFIELD_ART.PROPS : [];
-    html += '<div class="shop-h">⛄ 雪地摆设（摆在圣诞树页的雪地上）</div><div class="shop-grid prop-grid">';
-    SFPROPS.forEach(function (p) {
-      var pOwned = (S.props || []).indexOf(p.key) >= 0;
-      html += '<div class="shop-card"><div class="shop-big">' + p.svg + '</div>' +
-        '<div class="sc-name">' + p.name + '</div><div class="sc-desc">' + p.desc + '</div>' +
-        (pOwned ? '<span class="btn pet-max">已拥有</span>' : '<button class="btn gold" data-prop="' + p.key + '" type="button">' + p.price + ' 币</button>') +
-        '</div>';
-    });
-    html += '</div><p class="desc">买回来之后，去圣诞树页的「⛄ 雪地」把它摆上，来看这棵树的人都能看到。</p>';
-
-    html += '<div class="shop-h">✨ 限定挂饰（可挂在树上 / 留言里）</div><div class="shop-grid prop-grid">';
-    LIMITED_ORNS.forEach(function (o) {
-      var oOwned = (S.limitedOrns || []).indexOf(o.key) >= 0;
-      html += '<div class="shop-card"><div class="shop-big">' + ((window.ORNAMENT_ART || {})[o.key] || '') + '</div>' +
-        '<div class="sc-desc">' + o.name + '</div>' +
-        (oOwned ? '<span class="btn pet-max">已拥有</span>' : '<button class="btn gold" data-lorn="' + o.key + '" type="button">' + o.price + ' 币</button>') +
-        '</div>';
-    });
-    html += '</div><p class="desc">限定挂饰只能在这里换。买下后，在圣诞树页给树留言时就能选它当礼物。</p>';
 
     html += '<div class="shop-h">🐾 宠物（升级 + 升星）</div><div class="shop-grid pet-grid">';
     PET_IDS.forEach(function (id) {
@@ -1651,7 +1621,7 @@
     html += '<p class="desc">已收集挂饰：' + S.orns.length + (ADMIN ? ' · 👑 管理员 ' + ADMIN + '（雪王币无限）' : '') + '</p>' +
       '<button class="btn block" id="shopClose" type="button">回去</button>' +
       '<button class="btn block" id="adminLoginBtn" type="button" style="opacity:.55">👑 管理员登录</button>';
-    openSheet('❄ 雪堆 · 商店', html);
+    openSheet('❄ 雪堆 · 商店（种树页）', html);
 
     $('shopClose').onclick = closeSheet;
     var alb = $('adminLoginBtn');
@@ -1808,33 +1778,6 @@
         if (S.coins < d.price) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
         S.coins -= d.price; S.pets.push(id);
         save(); paintCoin(); renderPets(); showShop(); toast(d.name + ' 来啦！');
-      };
-    });
-    $('sheetBody').querySelectorAll('[data-prop]').forEach(function (b) {
-      b.onclick = function () {
-        var k = b.getAttribute('data-prop');
-        var p = (window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP) ? SNOWFIELD_ART.PROP_MAP[k] : null;
-        if (!p) return;
-        if (S.coins < p.price) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
-        S.coins -= p.price;
-        S.props = S.props || [];
-        if (S.props.indexOf(k) < 0) S.props.push(k);
-        save(); paintCoin(); showShop();
-        toast('买到了：' + p.name + ' · 去圣诞树页「⛄ 雪地」摆上它');
-      };
-    });
-    $('sheetBody').querySelectorAll('[data-lorn]').forEach(function (b) {
-      b.onclick = function () {
-        var k = b.getAttribute('data-lorn');
-        var o = null;
-        LIMITED_ORNS.forEach(function (x) { if (x.key === k) o = x; });
-        if (!o) return;
-        if (S.coins < o.price) { toast('雪王币不够，去圣诞老人那里玩一局'); return; }
-        S.coins -= o.price;
-        S.limitedOrns = S.limitedOrns || [];
-        if (S.limitedOrns.indexOf(k) < 0) S.limitedOrns.push(k);
-        save(); paintCoin(); showShop();
-        toast('解锁限定挂饰：' + o.name + ' · 留言时可以挂上它');
       };
     });
   }
