@@ -86,7 +86,10 @@
   .entry {
     position: absolute; z-index: 6; background: none; border: none; padding: 0;
     width: 86px; color: #eaf6ff; font-size: 11px; text-align: center; line-height: 1.2; cursor: pointer;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
+  .entry.is-dragging { z-index: 9; }
+  .entry.is-dragging svg { filter: drop-shadow(0 0 12px rgba(255,224,168,.9)); transform: scale(1.04); }
   .entry svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
   .entry span { display: block; margin-top: 2px; text-shadow: 0 1px 4px #000; }
   .entry:active svg { transform: scale(.95); }
@@ -603,12 +606,15 @@
   .sd-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 12px; }
   .sd-stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
   .sd-panel { flex: none; padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(6,16,26,.65); border-top: 1px solid rgba(255,255,255,.08); }
-  .sd-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 0 7px; }
-  .sd-tabs button { flex: none; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: #cfe3f5; font-size: 12px; cursor: pointer; }
+  .sd-body { display: flex; gap: 8px; align-items: stretch; height: min(30vh, 250px); min-height: 176px; }
+  .sd-tabs { flex: none; width: 66px; display: flex; flex-direction: column; gap: 5px; padding: 2px 0 6px; overflow-y: auto; overscroll-behavior: contain; }
+  .sd-tabs button { flex: none; padding: 7px 3px; border-radius: 11px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: #cfe3f5; font-size: 11px; line-height: 1.25; cursor: pointer; text-align: center; white-space: nowrap; }
   .sd-tabs button.on { background: linear-gradient(135deg,#f7dda8,#e8b96e); color: #06231a; border-color: transparent; font-weight: 700; }
-  .sd-opts { display: flex; flex-wrap: wrap; gap: 6px; max-height: 88px; overflow-y: auto; padding: 0 0 8px; }
-  .sd-opts button { padding: 7px 11px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #eaf6ff; font-size: 12px; cursor: pointer; }
-  .sd-opts button.on { border-color: #f5cf8f; color: #ffe4a8; background: rgba(245,207,143,.16); }
+  .sd-opts { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-content: start; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px 0; }
+  .sd-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 3px 6px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #eaf6ff; font-size: 10.5px; line-height: 1.2; cursor: pointer; min-width: 0; text-align: center; }
+  .sd-opt canvas.sd-thumb { width: 100%; height: 56px; display: block; border-radius: 8px; background: radial-gradient(120% 100% at 50% 20%, rgba(125,169,205,.22), rgba(10,24,38,.25)); pointer-events: none; }
+  .sd-opt .sd-opt-nm { display: block; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  .sd-opt.on { border-color: #f5cf8f; color: #ffe4a8; background: rgba(245,207,143,.16); box-shadow: 0 0 0 1px rgba(245,207,143,.35) inset; }
   .sd-foot { display: flex; gap: 8px; align-items: center; }
   .sd-foot .btn { padding: 10px 12px; font-size: 13px; white-space: nowrap; }
   .sd-name { flex: 1; min-width: 0; height: 38px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; padding: 0 10px; font-size: 13px; outline: none; }
@@ -670,12 +676,11 @@
   .sg-empty b { color: #ffe4a8; }
   .sg-tip { margin-top: 12px; text-align: center; font-size: 11px; color: #9db4c8; line-height: 1.6; }
 
-  /* 雪人 DIY：14 类新部件（选项多时换行 + 滚动） */
-  .sd-tabs { flex-wrap: wrap; gap: 5px; max-height: 96px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .sd-tabs button { padding: 5px 8px; font-size: 11.5px; }
-  .sd-opts { max-height: 112px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .sd-opts button { min-height: 34px; }
-  .sd-stage canvas { width: 100%; height: auto; max-width: 100%; display: block; margin: 0 auto; image-rendering: auto; }
+  /* 雪人 DIY（V1.8.3：左边分类 / 右边图卡） */
+  .sd-tabs, .sd-opts { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .sd-opts::-webkit-scrollbar, .sd-tabs::-webkit-scrollbar { width: 4px; }
+  .sd-opts::-webkit-scrollbar-thumb, .sd-tabs::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 4px; }
+  .sd-stage canvas { width: 100%; height: 100%; max-width: 100%; display: block; margin: 0 auto; image-rendering: auto; }
   .sd-foot { flex-wrap: wrap; }
   .sd-name { min-width: 96px; }
 
@@ -785,7 +790,8 @@
     .shop-big svg { height: 60px; }
     .sg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .sg-btn { font-size: 10.5px; padding: 7px 7px; }
-    .sd-tabs { max-height: 84px; }
+    .sd-tabs { width: 60px; }
+    .sd-opt canvas.sd-thumb { height: 46px; }
     .gallery-btn { top: 86px; right: 8px; font-size: 11px; padding: 6px 10px 6px 8px; }
   }
   @media (max-width: 340px) {
@@ -798,7 +804,7 @@
     .sg-panel { border-radius: 24px; max-height: 86vh; max-width: min(920px, 94vw); padding-bottom: 20px; }
     .pet-grid { grid-template-columns: repeat(3, 1fr); }
     .pet svg { width: 48px; }
-    .sd-tabs { max-height: 72px; }
+    .sd-body { height: 300px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .sheet:not(.hidden), .catch-over:not(.hidden), .sg-modal:not(.hidden), .catchgame:not(.hidden), .snowgame:not(.hidden),
@@ -845,19 +851,28 @@
     .side-entry { width: 42px; font-size: 9px; }
     .side-entry .se-ic { width: 36px; height: 36px; font-size: 17px; }
   }
+  /* ===== V1.8.3：设置 / 震动 ===== */
+  .set-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); margin: 0 0 12px; }
+  .set-row .set-ico { font-size: 20px; line-height: 1; flex: none; }
+  .set-row .set-main { flex: 1 1 0; min-width: 0; }
+  .set-row .set-main b { display: block; font-size: 14px; color: #f3f7fa; }
+  .set-row .set-main small { display: block; font-size: 11px; color: #9db4c8; line-height: 1.45; margin-top: 2px; }
+  .set-actions { margin-top: 4px; }
+  #settingsBtn { font-size: 15px; }
 </style>
 </head>
 <body>
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.2</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.3</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
     <div class="subhud-right">
       <button id="tutorialBtn" class="help-btn" type="button" aria-label="怎么玩" title="怎么玩">❓<span>怎么玩</span></button>
       <button id="soundBtn" class="round-btn sound-btn" type="button" aria-label="声音设置" aria-haspopup="dialog" aria-expanded="false">🔊</button>
+      <button id="settingsBtn" class="round-btn" type="button" aria-label="设置" title="设置" aria-haspopup="dialog">⚙️</button>
     </div>
   </div>
 
@@ -957,6 +972,7 @@
     <div class="catch-pause-over hidden" id="pauseOver">
       <h2>已暂停</h2>
       <p id="pauseInfo"></p>
+      <div class="mem-sfx-row"><span>📳 震动</span><button class="mem-switch" id="catchVibeBtn" type="button" role="switch" aria-checked="true" aria-label="震动开关"><i></i></button><span id="catchVibeTxt">开</span></div>
       <button class="btn gold" id="resumeBtn" type="button">继续游戏</button>
       <button class="btn" id="quitBtn" type="button" style="margin-top:8px">退出本局（不算成绩）</button>
     </div>
@@ -1001,9 +1017,11 @@
   </div>
   <div class="sd-stage"><canvas id="sdCanvas" width="360" height="480"></canvas></div>
   <div class="sd-panel">
-    <div class="sd-tip">点下面的选项给它换装 · 弄满意了再收进雪屋</div>
-    <div class="sd-tabs" id="sdTabs"></div>
-    <div class="sd-opts" id="sdOpts"></div>
+    <div class="sd-tip">点左边选分类，点右边的样子换装 · 弄满意了再收进雪屋</div>
+    <div class="sd-body">
+      <div class="sd-tabs" id="sdTabs" role="tablist" aria-label="装饰分类"></div>
+      <div class="sd-opts" id="sdOpts" role="group" aria-label="样子"></div>
+    </div>
     <div class="sd-foot">
       <button class="btn" id="sdDice" type="button">🎲 随机</button>
       <input class="sd-name" id="sdName" maxlength="8" placeholder="给它起个名字" autocomplete="off" />
@@ -1033,6 +1051,7 @@
       <h2 id="memPauseTitle">已暂停</h2>
       <p id="memPauseInfo"></p>
       <div class="mem-sfx-row"><span>🔊 音效</span><button class="mem-switch" id="memSfxBtn" type="button" role="switch" aria-checked="true" aria-label="音效开关"><i></i></button><span id="memSfxTxt">开</span></div>
+      <div class="mem-sfx-row"><span>📳 震动</span><button class="mem-switch" id="memVibeBtn" type="button" role="switch" aria-checked="true" aria-label="震动开关"><i></i></button><span id="memVibeTxt">开</span></div>
       <button class="btn gold" id="memResume" type="button">继续游戏</button>
       <button class="btn" id="memRestart" type="button" style="margin-top:8px">重新开始本局</button>
       <button class="btn" id="memQuit" type="button" style="margin-top:8px">退出本局（不算成绩）</button>
@@ -1090,7 +1109,7 @@
   'use strict';
 
   var LS = 'xmas_v11_state';
-  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, scene: 'night', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'], bag: [], bagCap: 30, petStar: {}, ach: {}, stat: { plays: 0, boxes: 0, waters: 0, ferts: 0, hardBest: 0, earned: 0, snowPlays: 0, perfectSnow: 0, signins: 0 }, signin: { last: '', streak: 0 }, snowmen: 0, snowlist: [], snowgallery: [], props: [], limitedOrns: [], sfxOn: true, memDiff: 'normal', mem: { plays: 0, wins: 0, perfect: 0, pairs: 0, maxCombo: 0, clears: { easy: 0, normal: 0, hard: 0 }, bestTime: { easy: 0, normal: 0, hard: 0 } } };
+  var S = { coins: 120, best: 0, pets: [], fx: [], fxOn: [], orns: [], treePlanted: false, treeLevel: 1, treeGrowth: 0, difficulty: 'normal', treeStyle: 'normal', treeColor: 'pine', treeGarland: 'gold', ownedColors: ['pine'], ownedGarlands: ['gold', 'none'], petLv: {}, houseLv: 1, treeTop: 'classic', ownedTops: ['classic', 'none'], waterDate: '', waterUsed: 0, vibeOn: true, scene: 'night', tier: 0, seed: 'xmas', daily: null, ownedBg: ['night'], bag: [], bagCap: 30, petStar: {}, ach: {}, stat: { plays: 0, boxes: 0, waters: 0, ferts: 0, hardBest: 0, earned: 0, snowPlays: 0, perfectSnow: 0, signins: 0 }, signin: { last: '', streak: 0 }, snowmen: 0, snowlist: [], snowgallery: [], props: [], limitedOrns: [], sfxOn: true, memDiff: 'normal', mem: { plays: 0, wins: 0, perfect: 0, pairs: 0, maxCombo: 0, clears: { easy: 0, normal: 0, hard: 0 }, bestTime: { easy: 0, normal: 0, hard: 0 } } };
   try {
     var raw = localStorage.getItem(LS);
     if (raw) {
@@ -1103,6 +1122,7 @@
   ['plays', 'boxes', 'waters', 'ferts', 'hardBest', 'earned', 'snowPlays', 'perfectSnow', 'signins'].forEach(function (k) { if (typeof S.stat[k] !== 'number') S.stat[k] = 0; });
   if (typeof S.snowmen !== 'number') S.snowmen = 0;
   if (S.sfxOn === undefined) S.sfxOn = true;
+  if (S.vibeOn === undefined) S.vibeOn = true;
   if (S.memDiff !== 'easy' && S.memDiff !== 'normal' && S.memDiff !== 'hard') S.memDiff = 'normal';
   if (!S.mem || typeof S.mem !== 'object') S.mem = {};
   if (typeof S.mem.plays !== 'number') S.mem.plays = 0;
@@ -1156,6 +1176,24 @@
   // ===== V1.6：统一音效入口（sfx.js：window.Sfx + 全局 sfx(name)） =====
   // 旧内联合成器已移除：点击音、自动 duck、静音判定（xmas_sfx_muted）统一由 sfx.js 负责。
   var sfx = (typeof window.sfx === 'function') ? window.sfx : function () {};
+
+  // ===== V1.8.3：触感反馈（滚动 & 开关统一走这里；不支持的设备浏览器会静默忽略）=====
+  function vibeOn() { return S.vibeOn !== false; }
+  function vibe(pattern) { if (!vibeOn()) return; try { if (navigator.vibrate) navigator.vibrate(pattern || 20); } catch (e) {} }
+  function paintVibeUI() {
+    var on = vibeOn();
+    ['setVibeBtn', 'memVibeBtn', 'catchVibeBtn'].forEach(function (id) {
+      var b = $(id); if (!b) return;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    ['setVibeTxt', 'memVibeTxt', 'catchVibeTxt'].forEach(function (id) { var t = $(id); if (t) t.textContent = on ? '开' : '关'; });
+  }
+  function setVibeOn(on) {
+    S.vibeOn = !!on;
+    try { save({ quiet: true }); } catch (e) {}
+    paintVibeUI();
+    if (on) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {} }
+  }
 
   // ---------- 背景 ----------
   var SCENE_KEYS = ['night', 'cabin', 'snow', 'aurora', 'village'];
@@ -1304,6 +1342,7 @@
       var wg = waterGain();
       S.treeGrowth += wg; checkLevelUp(); save(); renderTree(); renderTreeBar();
       try { sfx('water'); } catch (e) {}
+      vibe(12);
       toast('💧 浇水 +' + wg + ' 成长（今天还剩 ' + waterLeft() + ' 次）');
     };
     $('fertBtn').onclick = function () {
@@ -1314,6 +1353,7 @@
       var fg = fertGain();
       S.treeGrowth += fg; checkLevelUp(); save(); paintCoin(); renderTree(); renderTreeBar();
       try { sfx('fert'); } catch (e) {}
+      vibe(12);
       toast('🧪 施肥 +' + fg + ' 成长（-30 雪王币）');
     };
     $('diyBtn').onclick = showDiy;
@@ -1327,6 +1367,7 @@
     while (S.treeGrowth >= 100 && S.treeLevel < 100) {
       S.treeLevel += 1; S.treeGrowth -= 100;
       try { sfx('level'); } catch (e) {}
+      vibe(18);
       toast('🎉 升级！Lv.' + S.treeLevel);
     }
     if (S.treeLevel >= 100) { S.treeLevel = 100; if (S.treeGrowth > 100) S.treeGrowth = 100; }
@@ -1479,6 +1520,7 @@
     list.forEach(function (a, i) {
       setTimeout(function () {
         try { sfx('ach'); } catch (e) {}
+        vibe(25);
         toast('🏆 成就达成：' + a.name + '（+' + a.reward + ' 雪王币）');
       }, 700 + i * 950);
     });
@@ -1567,6 +1609,7 @@
     S.treePlanted = false; S.seed = 'xmas';
     save();
     paintCoin(); renderTreeArt(); renderTree(); renderTreeBar(); renderPets(); applyFx();
+    vibe([30, 40, 60]);
     toast('♻️ 重生成功！阶级 ' + S.tier + '（宠物加成 +' + (S.tier * 10) + '%）');
   }
 
@@ -2237,6 +2280,7 @@
     save(); paintCoin(); renderPets(); applyFx();
     bumpDaily('box');
     try { sfx('great'); } catch (e) {}
+    vibe(25);
     openBagPanel({ keepScroll: true, reward: true });
   }
 
@@ -2341,6 +2385,7 @@
       if (h2) { h2.disabled = false; h2.innerHTML = '<b>转</b><span>' + WHEEL_COST + ' 币</span>'; }
       var r2 = $('wheelResult');
       if (r2) { r2.innerHTML = html; bindWheelResult(); }
+      vibe(28);
       var c2 = $('wheelCoins'); if (c2) c2.textContent = ADMIN ? '∞' : S.coins;
     }, 2850);
   }
@@ -2755,7 +2800,7 @@
       if (it2.y > 0.82 && it2.y < 0.97 && Math.abs(it2.x - G.px) < 0.11) {
         G.score += it2.pts;
         G.floats.push({ x: it2.x, y: 0.80, text: (it2.pts > 0 ? '+' : '') + it2.pts, life: 0.9, bad: it2.pts < 0 });
-        if (it2.pts < 0) { bombHit(it2.pts); try { sfx('bad'); } catch (e) {} } else { try { sfx('pop'); } catch (e) {} }
+        if (it2.pts < 0) { bombHit(it2.pts); try { sfx('bad'); } catch (e) {} } else { try { sfx('pop'); } catch (e) {} vibe(8); }
         G.items.splice(i, 1);
         continue;
       }
@@ -2801,6 +2846,7 @@
   var _bombTimer = 0;
   function bombHit(pts) {
     G.shake = 0.38;
+    vibe(60);
     var cm = $('catchMsg'), cf = $('catchFlash');
     if (cm) { cm.textContent = '💣 接到炸弹！' + pts + ' 分'; cm.classList.add('show'); }
     if (cf) { cf.classList.add('show'); setTimeout(function () { cf.classList.remove('show'); }, 70); }
@@ -2826,6 +2872,7 @@
     G.paused = true;
     var D = DIFFS[G.diff] || DIFFS.normal;
     $('pauseInfo').textContent = '⏱ 还剩 ' + Math.max(0, Math.ceil(30 - G.t)) + ' 秒 · ⭐ ' + G.score + ' 分 · ' + D.name;
+    paintVibeUI();
     showEl('pauseOver');
   }
   function resumeGame() {
@@ -2843,6 +2890,7 @@
   $('pauseBtn').onclick = pauseGame;
   $('exitBtn').onclick = function () { quitRound(); };
   $('resumeBtn').onclick = resumeGame;
+  $('catchVibeBtn').onclick = function () { setVibeOn(!vibeOn()); };
   $('quitBtn').onclick = quitRound;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && G.on && !G.paused) pauseGame();
@@ -3101,6 +3149,7 @@
       $('memQuit').textContent = '回去';
     }
     memPaintSfx();
+    paintVibeUI();
     showEl('memPauseOver');
   }
   function memClosePause() {
@@ -3196,6 +3245,7 @@
       M.pairCoins += D.perPair;
       a.matched = true; b.matched = true;
       try { sfx('pop'); } catch (e) {}
+      vibe(12);
       var comboNow = M.combo, gainNow = D.perPair;
       memPaintHud();
       memScheduleLock(function () {
@@ -3222,6 +3272,7 @@
       M.misses += 1;
       M.combo = 0;
       try { sfx('bad'); } catch (e) {}
+      vibe(35);
       a2.el.classList.add('is-wrong'); b2.el.classList.add('is-wrong');
       memPaintHud();
       memScheduleLock(function () {
@@ -3287,6 +3338,7 @@
     paintCoin();
     bumpDaily('memory');
     try { sfx(win ? 'level' : 'wish'); } catch (e) {}
+    vibe(win ? 30 : 15);
     try { if (total > 0) setTimeout(function () { try { sfx('coin'); } catch (e) {} }, 320); } catch (e) {}
 
     var rows = '';
@@ -3330,6 +3382,7 @@
   $('memAgain').onclick = memShowIntro;
   $('memBack').onclick = memExitToLevels;
   $('memSfxBtn').onclick = function () { memSetSfx(!memSfxOn()); };
+  $('memVibeBtn').onclick = function () { setVibeOn(!vibeOn()); };
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && M.state === 'playing' && !M.paused) memOpenPause();
   });
@@ -3428,6 +3481,7 @@
     bumpDaily('snow');
     save(); paintCoin();
     try { sfx(perfect ? 'ach' : score >= 6 ? 'great' : 'pop'); } catch (e) {}
+    vibe(perfect ? 30 : 12);
     SD.score = score; SD.perfect = perfect; SD.coins = coins; SD.snowPct = snowPct;
     if (window.SNOWFIELD_ART) { openSnowDress(); }
     else { snowShowOver(); }
@@ -3477,21 +3531,70 @@
     try { SNOWFIELD_ART.drawSnowman(cv, SD.cfg); } catch (e) {}
   }
 
+  var SD_CROP = {
+    e: [36, 21, 48, 34], n: [42, 30, 44, 32], m: [40, 38, 40, 30], h: [26, 0, 68, 46],
+    s: [26, 48, 68, 56], a: [0, 44, 120, 68], b: [38, 56, 44, 60], x: [0, 0, 120, 160],
+    br: [37, 16, 46, 26], bl: [36, 30, 48, 30], gl: [36, 22, 48, 32], hr: [32, 2, 56, 42],
+    sk: [42, 50, 58, 50], pin: [24, 56, 48, 48]
+  };
+  var _sdTmp = null;
+  // V1.8.3：右边每个选项画一张「换成这个之后长什么样」的小图（按部位裁切放大）
+  function sdThumbs() {
+    var opts = $('sdOpts');
+    if (!opts || !window.SNOWFIELD_ART) return;
+    var cats = sdCats(), cur = null;
+    cats.forEach(function (c) { if (c.k === SD.tab) cur = c; });
+    if (!cur) return;
+    var crop = SD_CROP[cur.k] || [0, 0, 120, 160];
+    var cvss = opts.querySelectorAll('canvas.sd-thumb');
+    if (!cvss.length) return;
+    if (!_sdTmp) _sdTmp = document.createElement('canvas');
+    var TW = 360, TH = 480;
+    if (_sdTmp.width !== TW) { _sdTmp.width = TW; _sdTmp.height = TH; }
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var sx = crop[0] * 3, sy = crop[1] * 3, sw = crop[2] * 3, sh = crop[3] * 3;
+    cvss.forEach(function (cv) {
+      var i = Number(cv.getAttribute('data-i')) || 0;
+      var c2 = {};
+      for (var k in SD.cfg) c2[k] = SD.cfg[k];
+      c2[cur.k] = i;
+      try { SNOWFIELD_ART.drawSnowman(_sdTmp, c2); } catch (e) { return; }
+      var cw = Math.round((cv.clientWidth || 82) * dpr);
+      var ch = Math.round((cv.clientHeight || 52) * dpr);
+      if (cw < 2 || ch < 2) return;
+      cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, cw, ch);
+      var sc = Math.min(cw / sw, ch / sh);
+      var dw = sw * sc, dh = sh * sc;
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      try { ctx.drawImage(_sdTmp, sx, sy, sw, sh, (cw - dw) / 2, (ch - dh) / 2, dw, dh); } catch (e) {}
+    });
+  }
+
   function sdRender() {
     var tabs = $('sdTabs'), opts = $('sdOpts');
     if (!tabs || !opts) return;
+    var tabsScroll = tabs.scrollTop || 0;
+    var optsScroll = opts.scrollTop || 0;
     var cats = sdCats();
     // 当前分类不在新 CATS 里（极端旧缓存）时回退到第一类
     var cur = null;
     cats.forEach(function (c) { if (c.k === SD.tab) cur = c; });
     if (!cur) { cur = cats[0]; SD.tab = cur ? cur.k : 'e'; }
     tabs.innerHTML = cats.map(function (c) {
-      return '<button type="button" data-sdt="' + c.k + '"' + (SD.tab === c.k ? ' class="on"' : '') + '>' + c.name + '</button>';
+      return '<button type="button" role="tab" aria-selected="' + (SD.tab === c.k ? 'true' : 'false') + '" data-sdt="' + c.k + '"' + (SD.tab === c.k ? ' class="on"' : '') + '>' + c.name + '</button>';
     }).join('');
     var list = cur ? cur.list : sdList(SD.tab);
     opts.innerHTML = list.map(function (nm, i) {
-      return '<button type="button" data-sdo="' + i + '"' + (SD.cfg[SD.tab] === i ? ' class="on"' : '') + '>' + nm + '</button>';
+      return '<button type="button" class="sd-opt' + (SD.cfg[SD.tab] === i ? ' on' : '') + '" data-sdo="' + i + '" aria-pressed="' + (SD.cfg[SD.tab] === i ? 'true' : 'false') + '">' +
+        '<canvas class="sd-thumb" data-i="' + i + '" aria-hidden="true"></canvas>' +
+        '<span class="sd-opt-nm">' + nm + '</span></button>';
     }).join('');
+    tabs.scrollTop = tabsScroll;
+    opts.scrollTop = optsScroll;
     tabs.querySelectorAll('[data-sdt]').forEach(function (b) {
       b.onclick = function () {
         SD.tab = b.getAttribute('data-sdt'); sdRender();
@@ -3499,10 +3602,21 @@
       };
     });
     opts.querySelectorAll('[data-sdo]').forEach(function (b) {
-      b.onclick = function () { SD.cfg[SD.tab] = Number(b.getAttribute('data-sdo')); sdRender(); try { sfx('click'); } catch (e) {} };
+      b.onclick = function () {
+        var keep = opts.scrollTop;
+        SD.cfg[SD.tab] = Number(b.getAttribute('data-sdo'));
+        sdRender();
+        opts.scrollTop = keep;
+        try { sfx('click'); } catch (e) {}
+      };
     });
-    var onOpt = opts.querySelector('button.on');
-    if (onOpt && onOpt.scrollIntoView) { try { onOpt.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+    var onOpt = opts.querySelector('.sd-opt.on');
+    if (onOpt) {
+      var or = onOpt.getBoundingClientRect(), br2 = opts.getBoundingClientRect();
+      if (or.top < br2.top) opts.scrollTop -= (br2.top - or.top) + 2;
+      else if (or.bottom > br2.bottom) opts.scrollTop += (or.bottom - br2.bottom) + 2;
+    }
+    sdThumbs();
     sdPaint();
   }
 
@@ -3515,11 +3629,16 @@
     var w = Math.max(200, Math.min(420, boxW));
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var base = 360;
+    // V1.8.3：分类/图卡面板变高后，按「舞台剩余高度」也收紧画布宽度，避免雪人盖住顶部分数条
+    var stageH = (stage && stage.clientHeight) ? stage.clientHeight : 0;
+    var widthCap = base;
+    if (stageH > 0) widthCap = Math.min(widthCap, Math.floor((stageH - 10) * 0.75));
+    widthCap = Math.max(170, Math.min(widthCap, w));
     cv.width = Math.round(base * dpr);
     cv.height = Math.round(base * 4 / 3 * dpr);
     cv.style.width = '100%';
     cv.style.height = 'auto';
-    cv.style.maxWidth = base + 'px';
+    cv.style.maxWidth = widthCap + 'px';
   }
 
   // editId：传入馆藏雪人 id 时为「重新打扮」，不传为刚堆好的新雪人
@@ -3938,6 +4057,88 @@
       setTimeout(function () { toast('🏆 新达成 ' + got.length + ' 项成就，+' + total + ' 雪王币（点底栏「成就」查看）'); }, 500);
     }
   })();
+
+  // ---------- V1.8.3：可拖动圣诞老人 / 雪堆（位置保存在本机，拖动不会误触点击） ----------
+  var ENTRY_POS_KEY = 'xmas_v11_entry_pos_v1';
+  function entryPosAll() { try { var o = JSON.parse(localStorage.getItem(ENTRY_POS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function entryClamp(el, x, y) {
+    var w = el.offsetWidth || 80, h = el.offsetHeight || 96;
+    return { x: Math.max(0, Math.min(Math.max(0, window.innerWidth - w), x)), y: Math.max(0, Math.min(Math.max(0, window.innerHeight - h), y)) };
+  }
+  function entryApplyPos(el, id) {
+    if (!el) return;
+    var p = entryPosAll()[id];
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return;
+    var xy = entryClamp(el, p.x * window.innerWidth, p.y * window.innerHeight);
+    el.style.left = xy.x + 'px'; el.style.top = xy.y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+  }
+  function entrySavePos(el, id) {
+    var r = el.getBoundingClientRect();
+    var all = entryPosAll();
+    all[id] = { x: r.left / window.innerWidth, y: r.top / window.innerHeight };
+    try { localStorage.setItem(ENTRY_POS_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function initEntryDrag(el, id) {
+    if (!el) return;
+    entryApplyPos(el, id);
+    var st = null;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var r = el.getBoundingClientRect();
+      st = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.pid) return;
+      var dx = e.clientX - st.sx, dy = e.clientY - st.sy;
+      if (!st.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      st.moved = true;
+      el.classList.add('is-dragging');
+      var xy = entryClamp(el, st.ox + dx, st.oy + dy);
+      el.style.left = xy.x + 'px'; el.style.top = xy.y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!st) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== st.pid) return;
+      if (!st.moved) { st = null; return; }
+      st = null;
+      el.classList.remove('is-dragging');
+      el._draggedAt = Date.now();
+      entrySavePos(el, id);
+    }
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('click', function (e) {
+      if (el._draggedAt && Date.now() - el._draggedAt < 600) { e.preventDefault(); e.stopImmediatePropagation(); el._draggedAt = 0; }
+    }, true);
+    el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
+  initEntryDrag($('santaBtn'), 'santaBtn');
+  initEntryDrag($('snowpileBtn'), 'snowpileBtn');
+  window.addEventListener('resize', function () { entryApplyPos($('santaBtn'), 'santaBtn'); entryApplyPos($('snowpileBtn'), 'snowpileBtn'); });
+
+  // ---------- V1.8.3：设置（震动开关 / 声音 / 新手引导） ----------
+  function openSettings() {
+    var on = vibeOn();
+    var html = '<p class="desc">这些开关会记在这台设备上，之后随时都能改。</p>' +
+      '<div class="set-row"><span class="set-ico">📳</span><div class="set-main"><b>震动反馈</b><small>接到炸弹、配对失误、过关领奖时轻轻震一下（需要手机支持）</small></div>' +
+      '<button class="mem-switch" id="setVibeBtn" type="button" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="震动开关"><i></i></button><span id="setVibeTxt">' + (on ? '开' : '关') + '</span></div>' +
+      '<div class="set-actions">' +
+      '<button class="btn block" id="setSoundBtn" type="button">🔊 声音设置（音乐 / 音效）</button>' +
+      '<button class="btn block" id="setTutBtn" type="button" style="margin-top:8px">❓ 重看新手引导</button>' +
+      '</div>';
+    openSheet('⚙️ 设置', html);
+    paintVibeUI();
+    var vb = $('setVibeBtn');
+    if (vb) vb.onclick = function () { setVibeOn(!vibeOn()); };
+    var sb = $('setSoundBtn');
+    if (sb) sb.onclick = function () { closeSheet(); try { if (window.SoundCenter && SoundCenter.open) SoundCenter.open(); } catch (e) {} };
+    var tb = $('setTutBtn');
+    if (tb) tb.onclick = function () { closeSheet(); if (window.XmasTutorial && XmasTutorial.open) { try { XmasTutorial.open(); } catch (e) {} } };
+  }
+  var settingsBtn = $('settingsBtn');
+  if (settingsBtn) settingsBtn.onclick = function () { openSettings(); };
 
   // ---------- V1.6：新手教程入口（tutorial.js / XmasTutorial） ----------
   var tutorialBtn = $('tutorialBtn');
