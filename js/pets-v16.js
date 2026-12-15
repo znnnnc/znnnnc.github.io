@@ -1,5 +1,6 @@
 /**
  * 圣诞奇妙夜 V1.6 · 宠物图鉴数据包（10 只）
+ * V1.8.1：加成重新分工——10 只宠物各管一项（新增 snowCoins / memCoins / memTime）
  * ------------------------------------------------------------
  * window.PET_PACK —— 数组（10 只，按商店展示顺序），并附带：
  *   .pets        同数组本身（PET_PACK.pets === PET_PACK）
@@ -8,7 +9,7 @@
  *   .boxPool     完整盲盒权重池（挂饰 52 + 宠物 33 + 特效 15 = 100，可直接替换 game.html 的 BOX_POOL）
  *   .boxTable    完整概率表 [{ kind, id, key, label, weight, pct }...]（weight 合计 100，pct === weight）
  *   .boxWeightSum / .petBoxWeightTotal / .BOX_TOTAL
- *   .BONUS_TYPES 7 种加成类型的文案与生效规则
+ *   .BONUS_TYPES 10 种加成类型的文案与生效规则
  *   .LV_MAX(10) / .HOUSE_MAX(10)
  *   .houseSlots(houseLv)            雪屋可同时上场几只（1~10）
  *   .activeKeys(owned, houseLv)     从 S.pets 取前 houseLv 只（已去重、忽略无效 key）→ 传给 totalPct
@@ -41,7 +42,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.6.0';
+  var VERSION = '1.8.1';
   var LV_MAX = 10;
   var HOUSE_MAX = 10;
   var BOX_TOTAL = 100;
@@ -103,6 +104,21 @@
       label: '每日签到/任务奖励',
       text: '每日签到与每日任务奖励 +{pct}%',
       rule: '每日签到 S.coins += Math.round(rw * (1 + pct/100))；每日任务领奖同理（bumpDaily/领奖处）。'
+    },
+    snowCoins: {
+      label: '堆雪人雪王币',
+      text: '堆雪人雪王币 +{pct}%',
+      rule: '堆雪人结算：coins = Math.round((score * 10 + (9/9 满分 ? 30 : 0)) * (1 + ΣsnowCoins.pct / 100))。'
+    },
+    memCoins: {
+      label: '记忆翻牌雪王币',
+      text: '记忆翻牌雪王币 +{pct}%',
+      rule: '记忆翻牌结算：total = Math.round((配对 + 全清 + 完美奖励) * (1 + ΣmemCoins.pct / 100))。'
+    },
+    memTime: {
+      label: '记忆翻牌时间',
+      text: '记忆翻牌时间 +{pct}%',
+      rule: '记忆翻牌开局：本局倒计时 = D.time * (1 + ΣmemTime.pct / 100) 秒。'
     }
   };
 
@@ -114,7 +130,7 @@
     {
       key: 'snowman',
       name: '小雪人',
-      desc: '红围巾一甩就摇摇晃晃的小雪人，最会帮你把接到的礼物换成雪王币。',
+      desc: '红围巾一甩就摇摇晃晃的小雪人，堆起雪人来格外拿手，雪王币也更多。',
       art: art(
         '<ellipse cx="60" cy="128" rx="32" ry="6" fill="rgba(0,0,0,.25)"/>' +
         '<circle cx="60" cy="100" r="26" fill="#ffffff" stroke="#cfe6f5" stroke-width="2"/>' +
@@ -132,7 +148,7 @@
         sparkle(24, 30, 3.4, '#cfe9ff', 0.85) + sparkle(98, 44, 2.8, '#cfe9ff', 0.8) + sparkle(16, 96, 2.4, '#cfe9ff', 0.7)
       ),
       price: 400, up: 120, bonus: 20, bonusPerLv: 5,
-      bonusType: 'catchCoins', bonusLabel: '接礼物雪王币', bonusUnit: '%',
+      bonusType: 'snowCoins', bonusLabel: '堆雪人雪王币', bonusUnit: '%',
       boxWeight: 6, rarity: 'starter', isNew: false
     },
     {
@@ -232,7 +248,7 @@
     {
       key: 'gingerbread',
       name: '姜饼人',
-      desc: '刚出炉的姜饼人，口袋里装满肉桂香气和招财的好运，接礼物时雪王币格外多。',
+      desc: '刚出炉的姜饼人，口袋里装满肉桂香气和好记性，记忆翻牌时雪王币格外多。',
       art: art(
         '<ellipse cx="60" cy="128" rx="29" ry="6" fill="rgba(0,0,0,.25)"/>' +
         '<g transform="rotate(-24 35 66)"><rect x="20" y="60" width="30" height="12" rx="6" fill="#c98546" stroke="#8a5324" stroke-width="2"/><path d="M27 61 v10 M32 61 v10" stroke="#ffffff" stroke-width="2.2" opacity=".95" stroke-linecap="round"/></g>' +
@@ -254,13 +270,13 @@
         sparkle(17, 34, 3.4, '#cfe9ff', 0.85) + sparkle(103, 42, 2.8, '#cfe9ff', 0.8) + sparkle(14, 102, 2.2, '#cfe9ff', 0.7) + sparkle(106, 108, 2.4, '#cfe9ff', 0.65)
       ),
       price: 480, up: 140, bonus: 22, bonusPerLv: 2,
-      bonusType: 'catchCoins', bonusLabel: '接礼物雪王币', bonusUnit: '%',
+      bonusType: 'memCoins', bonusLabel: '记忆翻牌雪王币', bonusUnit: '%',
       boxWeight: 4, rarity: 'common', isNew: true
     },
     {
       key: 'fox',
       name: '小狐狸',
-      desc: '把大尾巴当围巾的小狐狸，雪地里跑起来像一团火，接礼物又快又准。',
+      desc: '把大尾巴当围巾的小狐狸，脑袋转得快，记忆翻牌时倒计时更充裕。',
       art: art(
         '<ellipse cx="60" cy="128" rx="31" ry="6" fill="rgba(0,0,0,.25)"/>' +
         '<g transform="rotate(-28 92 92)"><ellipse cx="92" cy="92" rx="26" ry="13" fill="#f08a3c" stroke="#b5531e" stroke-width="2"/><ellipse cx="108" cy="92" rx="9" ry="9" fill="#fff5e6" stroke="#b5531e" stroke-width="2"/></g>' +
@@ -287,7 +303,7 @@
         sparkle(16, 30, 3.6, '#cfe9ff', 0.85) + sparkle(100, 38, 2.8, '#cfe9ff', 0.8) + sparkle(12, 104, 2.2, '#cfe9ff', 0.7) + sparkle(84, 132, 2, '#cfe9ff', 0.6)
       ),
       price: 560, up: 150, bonus: 24, bonusPerLv: 3,
-      bonusType: 'catchScore', bonusLabel: '接礼物得分', bonusUnit: '%',
+      bonusType: 'memTime', bonusLabel: '记忆翻牌时间', bonusUnit: '%',
       boxWeight: 3, rarity: 'common', isNew: true
     },
     {

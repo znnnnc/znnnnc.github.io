@@ -475,8 +475,8 @@
     background: linear-gradient(180deg, #07182b 0%, #0d2a42 55%, #163b52 100%); }
   .snowdress.hidden { display: none; }
   .sd-top { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 0; }
-  .sd-top b { font-size: 16px; letter-spacing: .5px; }
-  .sd-score { margin-left: auto; font-size: 12px; color: #ffe4a8; text-align: right; line-height: 1.3; }
+  .sd-top b { font-size: 16px; letter-spacing: .5px; white-space: nowrap; flex: none; }
+  .sd-score { margin-left: auto; font-size: 12px; color: #ffe4a8; text-align: right; line-height: 1.3; flex: 1 1 0; min-width: 0; }
   .sd-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 12px; }
   .sd-stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
   .sd-panel { flex: none; padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(6,16,26,.65); border-top: 1px solid rgba(255,255,255,.08); }
@@ -728,7 +728,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.8</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.1</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -2654,11 +2654,13 @@
 
   // ========== V1.8：圣诞记忆翻牌 ==========
   var MEM_DIFFS = {
-    easy: { name: '简单', cols: 4, rows: 3, pairs: 6, time: 50, mult: 2, perPair: 6, clearBonus: 20, perfectBonus: 20 },
-    normal: { name: '普通', cols: 4, rows: 4, pairs: 8, time: 70, mult: 3, perPair: 9, clearBonus: 30, perfectBonus: 30 },
-    hard: { name: '困难', cols: 4, rows: 5, pairs: 10, time: 95, mult: 4, perPair: 12, clearBonus: 40, perfectBonus: 40 }
+    easy: { name: '简单', cols: 4, rows: 3, pairs: 6, time: 50, mult: 2, perPair: 50, clearBonus: 150, perfectBonus: 150 },
+    normal: { name: '普通', cols: 4, rows: 4, pairs: 8, time: 70, mult: 3, perPair: 75, clearBonus: 250, perfectBonus: 250 },
+    hard: { name: '困难', cols: 4, rows: 5, pairs: 10, time: 95, mult: 4, perPair: 100, clearBonus: 350, perfectBonus: 350 }
   };
   var MEM_KEYS = ['easy', 'normal', 'hard'];
+  // V1.8.1：记忆翻牌加时（小狐狸 memTime）——实际倒计时 = 基础秒数 ×(1 + memTime% / 100)
+  function memTimeSec(D) { return Math.round(D.time * (1 + petPct('memTime') / 100) * 10) / 10; }
   var MEM_FALLBACK = ['🎁', '⭐', '🔔', '🍬', '🧦', '❄️', '🍭', '🕯️', '🦌', '⛄', '🎀', '🍎', '🕊️', '🔮', '🧸', '🥁'];
   // 挂饰中文名（与 js/api.js 的 ORNAMENT_LIST 保持一致，仅用于读屏 aria-label）
   var MEM_NAMES = { bauble: '玻璃球', bell: '铃铛', sock: '圣诞袜', star: '星星', gift: '礼物盒', snow: '雪花', candy: '糖果', candle: '蜡烛', bubble: '泡泡', orange: '橘子', ribbon: '蝴蝶结', bear: '小熊', lolli: '棒棒糖', wreath: '小树', snowman: '雪人', deer: '驯鹿', santa: '圣诞老人', ginger: '姜饼人', holly: '冬青', apple: '苹果', dove: '和平鸽', cupcake: '纸杯蛋糕', chestnut: '栗子', chime: '风铃', cat: '圣诞猫', heart: '爱心', cocoa: '热可可', sleigh: '小雪橇', gingerhouse: '姜饼屋', snowglobe: '雪花球', aurora: '极光球', nutcracker: '胡桃夹子' };
@@ -2714,7 +2716,7 @@
     if (box) {
       box.innerHTML = MEM_KEYS.map(function (k) {
         var D = MEM_DIFFS[k];
-        return '<button class="ci-diff' + (k === dk ? ' is-on' : '') + '" type="button" data-memdiff="' + k + '"><b>' + D.name + '</b><small>' + D.pairs + ' 对 · ' + D.time + ' 秒</small></button>';
+        return '<button class="ci-diff' + (k === dk ? ' is-on' : '') + '" type="button" data-memdiff="' + k + '"><b>' + D.name + '</b><small>' + D.pairs + ' 对 · ' + memTimeSec(D) + ' 秒</small></button>';
       }).join('');
       [].forEach.call(box.querySelectorAll('[data-memdiff]'), function (b) {
         b.onclick = function () {
@@ -2732,13 +2734,15 @@
     if (note) {
       var Dn = MEM_DIFFS[dk];
       var full = Dn.pairs * Dn.perPair + Dn.clearBonus + Dn.perfectBonus;
-      note.textContent = '4 列 × ' + Dn.rows + ' 行 · ' + Dn.pairs + ' 对 · ' + Dn.time + ' 秒 · 每对 ' + Dn.perPair + ' 雪王币（×' + Dn.mult + '）· 全清 +' + Dn.clearBonus + ' · 零失误完美 +' + Dn.perfectBonus + ' · 满分 ' + full;
+      var tPct = petPct('memTime');
+      var cBonusPct = petPct('memCoins');
+      note.textContent = '4 列 × ' + Dn.rows + ' 行 · ' + Dn.pairs + ' 对 · ' + memTimeSec(Dn) + ' 秒' + (tPct > 0 ? '（宠物加时 +' + tPct + '%）' : '') + ' · 每对 ' + Dn.perPair + ' 雪王币 · 全清 +' + Dn.clearBonus + ' · 零失误完美 +' + Dn.perfectBonus + ' · 满分 ' + full + (cBonusPct > 0 ? '（宠物雪王币另加 +' + cBonusPct + '%）' : '');
     }
   }
   function memPaintHud() {
     var playing = M.state === 'playing';
     var D = MEM_DIFFS[playing ? M.diff : (S.memDiff || 'normal')] || MEM_DIFFS.normal;
-    var rem = playing ? Math.max(0, M.rem) : D.time;
+    var rem = playing ? Math.max(0, M.rem) : memTimeSec(D);
     var tv = $('memHudTimeVal');
     if (tv) tv.textContent = rem.toFixed(1);
     var tm = $('memHudTime');
@@ -2851,7 +2855,7 @@
       M.last = now;
       if (M.rem <= 0) {
         M.rem = 0;
-        M.elapsed = Math.min(M.elapsed, (MEM_DIFFS[M.diff] || MEM_DIFFS.normal).time);
+        M.elapsed = Math.min(M.elapsed, memTimeSec(MEM_DIFFS[M.diff] || MEM_DIFFS.normal));
         memPaintHud();
         memTimeout();
         return;
@@ -2876,7 +2880,7 @@
       // V1.8 t5（审查 F3）：结算遮罩上打开设置时只是设置面板，不出现「继续游戏 / 退出本局（不算成绩）」。
       var D3 = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
       $('memPauseTitle').textContent = '设置';
-      $('memPauseInfo').textContent = '本局难度：' + D3.name + ' · ' + D3.pairs + ' 对 · ' + D3.time + ' 秒 · 每对 ' + D3.perPair + ' 币';
+      $('memPauseInfo').textContent = '本局难度：' + D3.name + ' · ' + D3.pairs + ' 对 · ' + memTimeSec(D3) + ' 秒 · 每对 ' + D3.perPair + ' 币';
       $('memResume').textContent = '关闭';
       $('memRestart').classList.add('hidden');
       $('memQuit').textContent = '回去';
@@ -2884,7 +2888,7 @@
       // V1.8 t5（审查 F3）：开始界面的设置面板按钮为「关闭」「回去」。
       var D2 = MEM_DIFFS[S.memDiff] || MEM_DIFFS.normal;
       $('memPauseTitle').textContent = '设置';
-      $('memPauseInfo').textContent = '当前难度：' + D2.name + ' · ' + D2.pairs + ' 对 · ' + D2.time + ' 秒 · 每对 ' + D2.perPair + ' 币';
+      $('memPauseInfo').textContent = '当前难度：' + D2.name + ' · ' + D2.pairs + ' 对 · ' + memTimeSec(D2) + ' 秒 · 每对 ' + D2.perPair + ' 币';
       $('memResume').textContent = '关闭';
       $('memRestart').classList.add('hidden');
       $('memQuit').textContent = '回去';
@@ -2927,7 +2931,7 @@
     M.round += 1;
     M.state = 'playing'; M.paused = false; M.lock = false;
     M.diff = dk;
-    M.rem = D.time; M.elapsed = 0; M.first = null;
+    M.rem = memTimeSec(D); M.elapsed = 0; M.first = null;
     M.matched = 0; M.misses = 0; M.combo = 0; M.maxCombo = 0; M.pairCoins = 0;
     M.last = performance.now();
     hideEl('memIntro', true); hideEl('memOver', true); hideEl('memPauseOver', true);
@@ -3049,11 +3053,15 @@
   function memFinish(win) {
     var D = MEM_DIFFS[M.diff] || MEM_DIFFS.normal;
     var dk = M.diff;
-    var usedSec = win ? Math.round(Math.min(D.time, Math.max(0, M.elapsed)) * 10) / 10 : D.time;
+    var timeLimit = memTimeSec(D);
+    var usedSec = win ? Math.round(Math.min(timeLimit, Math.max(0, M.elapsed)) * 10) / 10 : D.time;
     var pairCoins = M.matched * D.perPair;
     var clearBonus = win ? D.clearBonus : 0;
     var perfectBonus = (win && M.misses === 0) ? D.perfectBonus : 0;
-    var total = pairCoins + clearBonus + perfectBonus;
+    var baseTotal = pairCoins + clearBonus + perfectBonus;
+    var memPct = petPct('memCoins');
+    var petBonus = Math.round(baseTotal * memPct / 100);
+    var total = baseTotal + petBonus;
     var m = S.mem;
     var oldBest = (m.bestTime && m.bestTime[dk]) || 0;
     var newBest = win && (!oldBest || usedSec < oldBest);
@@ -3088,6 +3096,7 @@
     rows += memRow('配对奖励', M.matched + ' 对 × ' + D.perPair + ' 币', '+' + pairCoins);
     rows += memRow('全清奖励', win ? '全部配对' : '时间到 · 未获得', '+' + clearBonus, win ? '' : 'zero');
     rows += memRow('完美奖励', win ? (M.misses === 0 ? '零失误达成' : '有失误 · 未达成') : '时间到 · 未获得', '+' + perfectBonus, perfectBonus > 0 ? '' : 'zero');
+    if (petBonus > 0) rows += memRow('宠物加成', '记忆翻牌雪王币 +' + memPct + '%', '+' + petBonus);
     rows += memRow('共获得', '', '+' + total + ' 雪王币', 'total');
     $('memResTitle').textContent = win ? '🎉 全部配对成功！' : '⏰ 时间到！';
     $('memRes').innerHTML = rows;
@@ -3202,7 +3211,8 @@
     SN.on = false; cancelAnimationFrame(SN.raf);
     var score = SN.score;
     var perfect = score === 9 ? 1 : 0;
-    var coins = score * 10 + (perfect ? 30 : 0);
+    var snowPct = petPct('snowCoins');
+    var coins = Math.round((score * 10 + (perfect ? 30 : 0)) * (1 + snowPct / 100));
     S.snowmen = (S.snowmen || 0) + 1;
     S.coins += coins;
     S.stat.snowPlays = (S.stat.snowPlays || 0) + 1;
@@ -3211,7 +3221,7 @@
     bumpDaily('snow');
     save(); paintCoin();
     try { sfx(perfect ? 'ach' : score >= 6 ? 'great' : 'pop'); } catch (e) {}
-    SD.score = score; SD.perfect = perfect; SD.coins = coins;
+    SD.score = score; SD.perfect = perfect; SD.coins = coins; SD.snowPct = snowPct;
     if (window.SNOWFIELD_ART) { openSnowDress(); }
     else { snowShowOver(); }
   }
@@ -3219,7 +3229,7 @@
   function snowShowOver() {
     var score = SD.score, perfect = SD.perfect, coins = SD.coins;
     $('snowRes').textContent = perfect ? '✨ 完美雪人！' + score + ' / 9 分' : '⛄ 雪人堆好啦 · ' + score + ' / 9 分';
-    $('snowSub').textContent = '雪王币 +' + coins + (perfect ? '（含完美奖励 +30）' : '') + ' · 累计堆了 ' + (S.snowmen || 0) + ' 个雪人 · 雪屋里 ' + (S.snowlist || []).length + ' 个';
+    $('snowSub').textContent = '雪王币 +' + coins + (perfect ? '（含完美奖励 +30）' : '') + ((SD.snowPct || 0) > 0 ? '（含宠物加成 +' + SD.snowPct + '%）' : '') + ' · 累计堆了 ' + (S.snowmen || 0) + ' 个雪人 · 雪屋里 ' + (S.snowlist || []).length + ' 个';
     showEl('snowOver');
   }
 
@@ -3319,7 +3329,7 @@
       SD.editId = null;
       SD.cfg = SNOWFIELD_ART.norm({ e: 1, n: 0, m: 0, h: 0, s: 1, a: 0, b: 2, x: 0 });
       $('sdName').value = '';
-      $('sdScore').textContent = (SD.perfect ? '✨ 完美 ' : '') + SD.score + ' / 9 分 · +' + SD.coins + ' 雪王币';
+      $('sdScore').textContent = (SD.perfect ? '✨ 完美 ' : '') + SD.score + ' / 9 分 · +' + SD.coins + ' 雪王币' + ((SD.snowPct || 0) > 0 ? '（宠物 +' + SD.snowPct + '%）' : '');
     }
     hideEl('snowOver', true);
     hideEl('snowGame', true);
