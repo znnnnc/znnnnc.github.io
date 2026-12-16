@@ -273,3 +273,12 @@ python scripts/snapshot.py
 - `snowfield-art.js`：`drawSnowman(canvas, cfg, pose)` 新增 `pose`（`{blink:true}` 闭眼；墨镜眼不眨）；`app.js` `ensureLazy` 加 `snowlively` 链、`snowfieldHtml`/`mountSnowfield` 挂载；`index.html` lazyScripts 注册；`game.html` 引入脚本并给 `renderYard` / `refreshGallery` 挂载。
 - `tutorial.js` VERSION 1.8.7 + 雪地 / 院子 / 看馆藏 文案；`game.html` `.ver` → V1.8.7。
 - 发布：`node scripts/deploy.mjs v1.8.7` → commit 764a200369157954fedc2956c9c14d7454b8d94f（短 `764a200`）；tag `v1.8.7` + backup；无数据库 / 云函数改动。
+
+
+## V1.8.8（2026-12-16，雪人会散步 + 修底部按钮弹回顶部）
+
+- `web/public/js/snow-lively.js`（VERSION 1.8.8）：主站树页雪地 `.snowfield .sf-man` 与雪屋院子 `#snowyard .yard-snow` 的雪人会自己左右散步（每 1.8–5.6 秒决定一次：附近 / 回原位附近 / 全范围随机；速度 18–30 px/s，一次 ≤6.5 秒），走路时 `sl-walk` 摇摆、`.sl-flip > canvas { scale: -1 1 }` 转身；选点避开其他雪人（一个身位 + 2px，拥挤时自适应），没空位就歇；正在走时不做原地小动作；`getState()` 增 `walkers`/`walking`；resize / orientationchange 重新量；`prefers-reduced-motion` 不走路。展览馆卡片仍只原地动画。
+- `web/public/js/app.js`：`focusout` 里删掉 `window.scrollTo(0, 0)`（只保留 `fixViewportHeight()`）——修复点底部按钮后页面被弹回顶部。
+- `tutorial.js` VERSION 1.8.8 + 雪地 / 院子「雪人也散步（V1.8.8）」文案；`game.html` `.ver` → V1.8.8。
+- 回归：本地无头 Edge 散步 / 间距 / 展览馆 / 真实点击滚动全 PASS（详见 更新日志 V1.8.8）。
+- 发布：`node scripts/deploy.mjs v1.8.8` → commit 2d70d8be15d175118562c3d4613dfa791a65240e（短 `2d70d8b`）；tag `v1.8.8` + backup；无数据库 / 云函数改动。
