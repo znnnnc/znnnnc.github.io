@@ -265,3 +265,11 @@ python scripts/snapshot.py
 - 主站：`app.js` `lastSeenLine(tree)` → `.hero-seen`「🕒 最后上线：…」（主人页 / 访客页都显示，title 为精确时间）；3 秒轮询里同步这行字；`app.css` `.hero-seen`。
 - 控制台 `admin.html`：树列表每棵树一行「🕒 最后上线 …」，树管理下拉同样带「· 最后上线 …」。
 - 发布：`node scripts/deploy.mjs v1.8.6` → commit b7a3cb7；tag v1.8.6 + backup。
+
+
+## V1.8.7（2026-12-16，雪人动起来）
+
+- 新增 `web/public/js/snow-lively.js`（`window.SnowLively`，V1.8.7）：主站树页雪地 `.snowfield .sf-man`、雪屋院子 `.yard-snow`、雪人展览馆 `.sg-canvas` 三处雪人都会「呼吸 + 随机动作（hop/sway/leanL/leanR/stretch/nod）+ 眨眼 + 小气泡」；点一下会开心蹦跳、冒爱心并 `sfx('pop')`，旁边 1–2 个邻居跟着动；尊重 `prefers-reduced-motion`，`document.hidden` 时暂停。
+- `snowfield-art.js`：`drawSnowman(canvas, cfg, pose)` 新增 `pose`（`{blink:true}` 闭眼；墨镜眼不眨）；`app.js` `ensureLazy` 加 `snowlively` 链、`snowfieldHtml`/`mountSnowfield` 挂载；`index.html` lazyScripts 注册；`game.html` 引入脚本并给 `renderYard` / `refreshGallery` 挂载。
+- `tutorial.js` VERSION 1.8.7 + 雪地 / 院子 / 看馆藏 文案；`game.html` `.ver` → V1.8.7。
+- 发布：`node scripts/deploy.mjs v1.8.7` → commit 764a200369157954fedc2956c9c14d7454b8d94f（短 `764a200`）；tag `v1.8.7` + backup；无数据库 / 云函数改动。
