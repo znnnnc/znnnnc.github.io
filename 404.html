@@ -9,7 +9,7 @@
 <title>圣诞奇妙夜</title>
 <meta name="description" content="圣诞奇妙夜 · 雪屋：浇水养树、接礼物、记忆翻牌、堆雪人、养宠物，赚雪王币；点「留言箱」回到圣诞树留言处。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./css/tutorial.css?v=mxq878u3">
+<link rel="stylesheet" href="./css/tutorial.css?v=mxq96stl">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -533,7 +533,6 @@
     background: rgba(6,16,26,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,.06); }
   .hud .brand { font-size: 17px; font-weight: 600; letter-spacing: .5px; flex: none; }
   .hud .brand small { display: none; }
-  .nav-back { position: absolute; left: 4px; top: 3px; width: 40px; height: 40px; border: none; background: none; color: #fff; font-size: 30px; line-height: 1; padding: 0; cursor: pointer; }
   .wx-capsule { position: absolute; right: 10px; top: 8px; width: 76px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: space-evenly; font-size: 12px; color: #fff; }
   .wx-capsule i { display: block; width: 1px; height: 16px; background: rgba(255,255,255,.22); }
   .subhud { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 0; }
@@ -884,8 +883,7 @@
 <body>
 <div id="app">
   <header class="hud">
-    <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.9</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.9.1</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -1112,22 +1110,22 @@
   </div>
 </div>
 
-<script src="./js/cloud-config.js?v=mxq878u3"></script>
-<script src="./js/qrcode.js?v=mxq878u3"></script>
-<script src="./js/qrcode-utf8.js?v=mxq878u3"></script>
-<script src="./js/music.js?v=mxq878u3"></script>
-<script src="./js/sfx.js?v=mxq878u3"></script>
-<script src="./js/sound-ui.js?v=mxq878u3"></script>
-<script src="./js/scene-art.js?v=mxq878u3"></script>
-<script src="./js/hat-art.js?v=mxq878u3"></script>
-<script src="./js/tree-art.js?v=mxq878u3"></script>
-<script src="./js/ornaments-art.js?v=mxq878u3"></script>
-<script src="./js/snowfield-art.js?v=mxq878u3"></script>
-<script src="./js/snowman-gallery.js?v=mxq878u3"></script>
-<script src="./js/snow-lively.js?v=mxq878u3"></script>
-<script src="./js/pets-v16.js?v=mxq878u3"></script>
-<script src="./js/pets-lively.js?v=mxq878u3"></script>
-<script src="./js/tutorial.js?v=mxq878u3"></script>
+<script src="./js/cloud-config.js?v=mxq96stl"></script>
+<script src="./js/qrcode.js?v=mxq96stl"></script>
+<script src="./js/qrcode-utf8.js?v=mxq96stl"></script>
+<script src="./js/music.js?v=mxq96stl"></script>
+<script src="./js/sfx.js?v=mxq96stl"></script>
+<script src="./js/sound-ui.js?v=mxq96stl"></script>
+<script src="./js/scene-art.js?v=mxq96stl"></script>
+<script src="./js/hat-art.js?v=mxq96stl"></script>
+<script src="./js/tree-art.js?v=mxq96stl"></script>
+<script src="./js/ornaments-art.js?v=mxq96stl"></script>
+<script src="./js/snowfield-art.js?v=mxq96stl"></script>
+<script src="./js/snowman-gallery.js?v=mxq96stl"></script>
+<script src="./js/snow-lively.js?v=mxq96stl"></script>
+<script src="./js/pets-v16.js?v=mxq96stl"></script>
+<script src="./js/pets-lively.js?v=mxq96stl"></script>
+<script src="./js/tutorial.js?v=mxq96stl"></script>
 <script>
 (function () {
   'use strict';
@@ -1341,11 +1339,9 @@
     bar.style.display = '';
     if (!S.treePlanted) {
       bar.innerHTML = '<div class="dock">' +
-        '<button class="dock-btn" id="msgBtn" type="button"><b>📬</b><span>留言箱</span></button>' +
         '<button class="dock-btn" id="bgBtn" type="button"><b>🖼</b><span>背景</span></button>' +
         '<button class="dock-btn" id="achBtn" type="button"><b>🏆</b><span>成就</span></button>' +
         '</div>';
-      $('msgBtn').onclick = goMailbox;
       $('bgBtn').onclick = showBg;
       $('achBtn').onclick = showAch;
       return;
@@ -1354,7 +1350,6 @@
       '<button class="dock-btn" id="waterBtn" type="button"><b>💧</b><span>浇水 ' + waterLeft() + '</span></button>' +
       '<button class="dock-btn" id="fertBtn" type="button"><b>🧪</b><span>施肥 30</span></button>' +
       '<button class="dock-btn" id="diyBtn" type="button"><b>🎨</b><span>装扮</span></button>' +
-      '<button class="dock-btn" id="msgBtn" type="button"><b>📬</b><span>留言箱</span></button>' +
       '<button class="dock-btn" id="bgBtn" type="button"><b>🖼</b><span>背景</span></button>' +
       '<button class="dock-btn" id="shareBtn" type="button"><b>📤</b><span>分享</span></button>' +
       '<button class="dock-btn" id="achBtn" type="button"><b>🏆</b><span>成就</span></button>' +
@@ -1383,7 +1378,6 @@
       toast('🧪 施肥 +' + fg + ' 成长（-30 雪王币）');
     };
     $('diyBtn').onclick = showDiy;
-    $('msgBtn').onclick = goMailbox;
     $('bgBtn').onclick = showBg;
     $('shareBtn').onclick = shareGame;
     $('achBtn').onclick = showAch;
@@ -4031,10 +4025,7 @@
     if (SD.on) { sdSizeCanvas(); sdPaint(); }
   });
 
-  // ---------- 返回 & 音乐 ----------
-  $('backBtn').onclick = function () {
-    if (history.length > 1) history.back(); else window.location.href = './tree.html';
-  };
+  // ---------- 音乐 ----------
 
   // ---------- V1.6：统一声音入口（SoundCenter 单 🔊 按钮 → 背景音乐 / 音效 两开关） ----------
   (function initSound() {
@@ -4211,6 +4202,102 @@
   loadMyTree();
   loadAdmin();
   refreshGallery();
+  // ---------- V1.9.1：进入留言箱（tree.html）加速 ----------
+  // 1) 页面空闲时，把 tree.html 及其核心脚本/样式拉进浏览器缓存（GitHub Pages 带 max-age=600，导航时能直接复用）
+  // 2) 有自己留言树的话，顺手把「树的数据」用和 app.js 相同的缓存格式先存好；点开留言箱先画缓存，再后台刷新
+  var mailboxWarmStarted = false;
+  function mailboxWarmTreeData() {
+    try {
+      if (!window.CLOUD || !window.CLOUD.supabaseUrl || !window.CLOUD.supabaseAnonKey) return;
+      var list = JSON.parse(localStorage.getItem('xmas_web_my_tree') || '[]');
+      if (!list || !list.length) return;
+      var sorted = list.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+      var latest = sorted[0];
+      if (!latest || !latest.id) return;
+      var id = String(latest.id);
+      var key = 'xmas_tree_cache_v1:' + id;
+      try {
+        var cur = JSON.parse(localStorage.getItem(key) || 'null');
+        if (cur && cur.payload && cur.at && Date.now() - cur.at < 45000) return;
+      } catch (e) {}
+      var token = latest.token || '';
+      if (!token) {
+        try { var tk = JSON.parse(localStorage.getItem('xmas_web_owner_tokens') || '{}'); token = (tk && tk[id]) || ''; } catch (e) {}
+      }
+      if (!token) return;
+      var devReveal = false;
+      try { devReveal = !!sessionStorage.getItem('xmas_web_dev_reveal_' + id); } catch (e) {}
+      var headers = {
+        'Content-Type': 'application/json',
+        apikey: window.CLOUD.supabaseAnonKey,
+        Authorization: 'Bearer ' + window.CLOUD.supabaseAnonKey,
+        'x-owner-token': token
+      };
+      var reqBody = { path: 'tree', method: 'GET', body: { treeId: id } };
+      if (devReveal) reqBody.body.devReveal = true;
+      var url = String(window.CLOUD.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/tree';
+      fetch(url, { method: 'POST', headers: headers, cache: 'no-store', body: JSON.stringify(reqBody) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || data.ok === false || !data.tree || data.tree.id !== id) return;
+          var pack = JSON.stringify({ at: Date.now(), payload: data });
+          if (pack.length > 180000) return;
+          try {
+            var old = JSON.parse(localStorage.getItem(key) || 'null');
+            if (old && old.at && old.at > Date.now() - 4000) return;
+            localStorage.setItem(key, pack);
+          } catch (e) {}
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+  function warmMailboxAssets() {
+    if (mailboxWarmStarted) return;
+    if (navigator.onLine === false) return;
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c && (c.saveData || /(^|-)2g$/.test(String(c.effectiveType || '')))) return;
+    mailboxWarmStarted = true;
+    var stamp = '';
+    try {
+      var sc = document.querySelector('script[src*="music.js"]');
+      var mm = sc && /[?&]v=([^&#]+)/.exec(sc.getAttribute('src') || '');
+      if (mm) stamp = mm[1];
+    } catch (e) {}
+    var q = stamp ? ('?v=' + encodeURIComponent(stamp)) : '';
+    var urls = [
+      './tree.html',
+      './css/app.css' + q,
+      './js/cloud-config.js' + q,
+      './js/music.js' + q,
+      './js/sfx.js' + q,
+      './js/ornaments-art.js' + q,
+      './js/api.js' + q,
+      './js/app.js' + q
+    ];
+    urls.forEach(function (u) {
+      try { fetch(u, { priority: 'low', credentials: 'same-origin' }).catch(function () {}); } catch (e) {}
+    });
+    setTimeout(mailboxWarmTreeData, 1600);
+  }
+  function scheduleMailboxWarm() {
+    function kick() {
+      setTimeout(function () {
+        try {
+          if (typeof requestIdleCallback === 'function') requestIdleCallback(function () { warmMailboxAssets(); }, { timeout: 2500 });
+          else warmMailboxAssets();
+        } catch (e) {}
+      }, 1800);
+    }
+    if (document.readyState === 'complete') kick();
+    else window.addEventListener('load', kick, { once: true });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+      window.addEventListener(ev, warmMailboxAssets, { once: true, passive: true });
+    });
+    var mb = document.getElementById('mailboxEntry');
+    if (mb) mb.addEventListener('pointerenter', warmMailboxAssets, { passive: true });
+  }
+  scheduleMailboxWarm();
+
   // 首次进入游戏页弹一次 5 步引导（已看过记住：xmas_tutorial_seen_v16:game）
   try {
     if (window.XmasTutorial && XmasTutorial.maybeFirstRun) XmasTutorial.maybeFirstRun({ page: 'game', delay: 900 });

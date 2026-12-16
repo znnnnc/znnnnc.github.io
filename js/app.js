@@ -1858,7 +1858,13 @@
   }
 
   // ------------------------------------------------------------ 页面渲染
+  // V1.9.1：底部加载进度条（tree.html 末尾内联脚本定义了 window.__treeLoad；没有就什么都不做）
+  function treeLoadSet(v, label) { try { if (window.__treeLoad && window.__treeLoad.set) window.__treeLoad.set(v, label); } catch (e) {} }
+  function treeLoadDone(label) { try { if (window.__treeLoad && window.__treeLoad.done) window.__treeLoad.done(label || '打开啦'); } catch (e) {} }
   function render() {
+    try { renderCore(); } finally { treeLoadDone(view.route === 'load-fail' ? '加载出了点状况' : '打开啦'); }
+  }
+  function renderCore() {
     stopCountdown();
     removeGuestBar();
     applyScene();
@@ -3811,14 +3817,13 @@
       var obj = JSON.parse(raw);
       if (!obj || !obj.payload || !obj.payload.tree) return null;
       if (obj.payload.tree.id !== id) return null;
-      if (obj.payload.revealed) return null;
       if (Date.now() - (Number(obj.at) || 0) > 7 * 24 * 3600 * 1000) return null;
       return obj.payload;
     } catch (e) { return null; }
   }
   function writeTreeCache(id, payload) {
     try {
-      if (!id || !payload || !payload.tree || payload.revealed) return;
+      if (!id || !payload || !payload.tree) return;
       var raw = JSON.stringify({ at: Date.now(), payload: payload });
       if (raw.length > 180000) return;
       localStorage.setItem(treeCacheKey(id), raw);
@@ -3847,6 +3852,7 @@
     if (!force && view.refreshPromise) return view.refreshPromise;
     var req = Store.getTree(id)
       .then(function (payload) {
+        treeLoadSet(86, '马上就好…');
         // 本地调试用的"立即开启"：只影响当前浏览器
         var dev = Store.revealAtOf(payload.tree);
         if (dev <= Store.now() && !payload.revealed) {
@@ -3889,6 +3895,8 @@
       openTutorial();
       parsed = parseHash();
     }
+    // V1.9.1：进度条 46% —— 路由已经知道，开始取数据
+    treeLoadSet(46, parsed.route === 'guest' ? '正在走近这棵圣诞树…' : '正在打开留言箱…');
     // 链接里带了主人令牌（换域名/换隧道后仍能认回自己的树）
     if (parsed.owner && parsed.treeId && String(parsed.owner).length > 8) {
       Store.rememberTree(parsed.treeId, parsed.owner);
@@ -4737,6 +4745,7 @@
   }
 
   function boot() {
+    treeLoadSet(24);
     // V1.7：首屏稳定后低优先级预热雪屋（游戏页），点击更跟手
     scheduleGameWarm();
     bindGameWarmTriggers();
