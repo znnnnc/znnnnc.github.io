@@ -4627,11 +4627,11 @@
   window.addEventListener('orientationchange', function () {
     setTimeout(fixViewportHeight, 300);
   });
+  // V1.8.8：以前这里一收到 focusout 就 scrollTo(0, 0)（本意只是修软键盘收起后的高度）。
+  // 但点任何按钮（如留言处的「树顶装饰」）也会让按钮失焦 → 200ms 后强制跳回顶部。
+  // 现在只重新量高度，绝不改滚动位置；滚动位置交给浏览器 / 用户。
   document.addEventListener('focusout', function () {
-    setTimeout(function () {
-      fixViewportHeight();
-      try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
-    }, 200);
+    setTimeout(function () { fixViewportHeight(); }, 200);
   });
   fixViewportHeight();
 

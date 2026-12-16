@@ -1,5 +1,5 @@
 /**
- * 圣诞奇妙夜 V1.8.7 · 雪人灵性动画 SnowLively
+ * 圣诞奇妙夜 V1.8.8 · 雪人灵性动画 SnowLively
  *
  * 给「主站雪地里的雪人」「雪屋院子里的雪人」「雪人展览馆里的雪人」加上灵性：
  *   - 呼吸、轻微摇摆（idle，CSS）
@@ -8,6 +8,8 @@
  *   - 冒小泡泡（❄️ ✨ ♪ ☃️ 💛 ⛄ ❤️ 🎵）
  *   - 点一下：开心地跳 + 冒爱心 + 音效；旁边的雪人也会跟着动
  *   - 你点过的地方，雪人下次会朝那边歪头看你
+ *   - V1.8.8：雪地里的雪人 + 雪屋院子里的雪人会像宠物一样自己散步（方向翻转 / 摇摇摆摆走路 / 停一停），
+ *     雪人展览馆里的卡片雪人保持原地小动作、不走路。
  *
  * 用法：渲染完雪人之后调用 SnowLively.mount(container)。
  * 约定：宿主元素带 data-sl-snow 属性，且元素上有 _slCfg（雪人 cfg）。
@@ -18,7 +20,7 @@
   var doc = root.document;
   if (!doc) return;
 
-  var VERSION = '1.8.7';
+  var VERSION = '1.8.8';
   var STYLE_ID = 'snowLivelyStyle';
   var TICK_MS = 340;
 
@@ -43,6 +45,149 @@
   var ACT_CLASSES = ['sl-hop', 'sl-sway', 'sl-lean-l', 'sl-lean-r', 'sl-stretch', 'sl-nod'];
 
   function now() { return Date.now(); }
+  function clampNum(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ---------- V1.8.8：会走路的雪人 ---------- */
+  // 只有「主站树页雪地 .snowfield」和「雪屋院子 #snowyard」里的雪人会走；
+  // 雪人展览馆的卡片（.sg-canvas）继续只做原地小动画。
+  function walkKind(el) {
+    try {
+      if (el.classList.contains('sg-canvas')) return '';
+      if (el.closest && el.closest('#snowyard')) return 'yard';
+      if (el.closest && el.closest('.snowfield')) return 'field';
+    } catch (e) {}
+    return '';
+  }
+
+  function walkMetrics(w) {
+    var el = w.el, cont = w.cont, cw = 0, ew = 0, left = 0;
+    try {
+      cw = cont.clientWidth || Math.round(cont.getBoundingClientRect().width);
+      ew = el.offsetWidth || Math.round(el.getBoundingClientRect().width);
+      if (w.hasHome) left = w.homePx0;
+      else if (el.offsetParent === cont) left = el.offsetLeft;
+      else left = Math.round(el.getBoundingClientRect().left - cont.getBoundingClientRect().left);
+    } catch (e) {}
+    if (!cw || !ew) return false;
+    w.cw = cw; w.ew = ew;
+    if (!w.hasHome) {
+      w.homePct = left / cw;
+      w.homePx0 = left;
+      w.hasHome = true;
+    }
+    w.homePx = Math.round(w.homePct * cw);
+    if (w.kind === 'yard') { w.lo = Math.round(cw * 0.15); w.hi = Math.round(cw * 0.85) - ew; }
+    else { w.lo = Math.round(cw * 0.005); w.hi = Math.round(cw * 0.995) - ew; }
+    if (w.hi < w.lo) w.hi = w.lo;
+    return true;
+  }
+
+  function initWalker(s) {
+    if (s.w) return true;
+    if (!s.wk || !s.el.parentNode) return false;
+    var w = {
+      el: s.el, cont: s.el.parentNode, kind: s.wk,
+      cw: 0, ew: 0, homePct: 0, homePx0: 0, homePx: 0, hasHome: false,
+      x: 0, targetX: 0, dir: 1, walking: false, walkEndAt: 0, nextWalkAt: 0, _te: null
+    };
+    if (!walkMetrics(w)) return false;
+    w.x = Math.round(w.homePx);
+    s.w = w;
+    try { s.el.style.left = w.x + 'px'; } catch (e) {}
+    w._te = function (ev) { if (!ev || ev.propertyName === 'left') finishWalk(s); };
+    try { s.el.addEventListener('transitionend', w._te); } catch (e) {}
+    w.nextWalkAt = now() + rand(1800, 5600);
+    return true;
+  }
+
+  // V1.8.8：别停在别的雪人身上（按它现在站着的 / 正走去的目标位置来避让）
+  function spotTaken(w, x) {
+    var i, o, ow, n = 0, avail = w.hi - w.lo;
+    for (i = 0; i < instances.length; i++) {
+      o = instances[i]; ow = o.w;
+      if (ow && ow !== w && o.el.parentNode === w.cont) n++;
+    }
+    // 想要的间距 = 整个身位 + 2px；挤满（5~6 个）时按可用宽度自动收一点
+    var need = w.ew + 2;
+    if (n > 1) need = Math.min(need, Math.max(w.ew * 0.86, avail / (n - 1) * 0.95));
+    for (i = 0; i < instances.length; i++) {
+      o = instances[i]; ow = o.w;
+      if (!ow || ow === w || o.el.parentNode !== w.cont) continue;
+      var ox = ow.walking ? ow.targetX : ow.x;
+      if (Math.abs(x - ox) < need) return true;
+    }
+    return false;
+  }
+
+  function pickWalkTarget(w) {
+    var span = w.cw * (w.kind === 'yard' ? 0.2 : 0.13);
+    if (span < 26) span = 26;
+    for (var tries = 0; tries < 12; tries++) {
+      var r = Math.random(), t;
+      if (r < 0.55) t = w.x + rand(-span, span);
+      else if (r < 0.8) t = w.homePx + rand(-span, span) * 1.2;
+      else t = rand(w.lo, w.hi);
+      t = clampNum(t, w.lo, w.hi);
+      if (Math.abs(t - w.x) < 14) {
+        t = clampNum(w.x + (Math.random() < 0.5 ? -1 : 1) * rand(18, Math.max(30, span)), w.lo, w.hi);
+      }
+      if (Math.abs(t - w.x) < 8) {
+        t = clampNum(w.x + (t <= w.x ? 1 : -1) * 22, w.lo, w.hi);
+      }
+      if (!spotTaken(w, t)) return Math.round(t);
+    }
+    return null;
+  }
+
+  function startWalk(s) {
+    var w = s.w;
+    if (!w || w.walking || reduce) return;
+    var t = pickWalkTarget(w);
+    if (t === null) { w.nextWalkAt = now() + rand(1400, 2800); return; } // 没空位就原地歇会儿
+    var dist = Math.abs(t - w.x);
+    if (dist < 8) { w.nextWalkAt = now() + rand(1200, 2600); return; }
+    var speed = w.kind === 'yard' ? rand(17, 27) : rand(18, 30); // px / 秒
+    var dur = Math.min(6.5, dist / speed);
+    w.targetX = t;
+    w.walking = true;
+    w.walkEndAt = now() + dur * 1000 + 100;
+    w.dir = t > w.x ? 1 : -1;
+    try {
+      s.el.classList.toggle('sl-flip', w.dir < 0);
+      s.el.classList.add('sl-walk');
+      s.el.style.transition = 'left ' + dur.toFixed(2) + 's linear';
+      s.el.style.left = t.toFixed(1) + 'px';
+    } catch (e) {}
+  }
+
+  function finishWalk(s) {
+    var w = s.w;
+    if (!w || !w.walking) return;
+    w.walking = false;
+    w.x = w.targetX;
+    try {
+      s.el.style.transition = '';
+      s.el.style.left = w.x.toFixed(1) + 'px';
+      s.el.classList.remove('sl-walk');
+    } catch (e) {}
+    w.nextWalkAt = now() + rand(2200, 6200);
+  }
+
+  function onResizeWalkers() {
+    for (var i = 0; i < instances.length; i++) {
+      var s = instances[i], w = s.w;
+      if (!w) continue;
+      if (w.walking) {
+        w.x = w.targetX;
+        w.walking = false;
+        try { s.el.style.transition = ''; s.el.classList.remove('sl-walk'); } catch (e) {}
+      }
+      if (!walkMetrics(w)) continue;
+      w.x = clampNum(w.x, w.lo, w.hi);
+      try { s.el.style.left = w.x + 'px'; } catch (e) {}
+      w.nextWalkAt = now() + rand(1200, 3600);
+    }
+  }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
@@ -50,6 +195,15 @@
 .sl-live { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; transform-origin: 50% 100%; will-change: transform; animation: slIdle var(--sl-idle-dur, 4.4s) ease-in-out var(--sl-idle-delay, 0s) infinite; }
 .snowfield .sf.sl-live, #snowyard .yard-snow.sl-live, .sg-canvas.sl-live, [data-sl-snow].sl-live { pointer-events: auto; }
 .sg-canvas.sl-live { position: relative; }
+/* V1.8.8：会走路的雪人（只用 left 过渡移动；走路时用 slWalk 摇摆，方向翻转只翻 canvas 不翻名字） */
+.sl-live.sl-walk { animation: slWalk .64s ease-in-out infinite; }
+.sl-live.sl-flip > canvas { scale: -1 1; transform-origin: 50% 100%; }
+@keyframes slWalk {
+  0%, 100% { transform: translateY(0) rotate(-2.2deg); }
+  25% { transform: translateY(-3%) rotate(1.8deg); }
+  50% { transform: translateY(0) rotate(2.4deg); }
+  75% { transform: translateY(-3%) rotate(-1.6deg); }
+}
 .sl-live.sl-hop { animation: slHop .84s cubic-bezier(.3,.7,.4,1) both; }
 .sl-live.sl-sway { animation: slSway 1.62s ease-in-out both; }
 .sl-live.sl-lean-l { animation: slLeanL 1.42s ease-in-out both; }
@@ -114,7 +268,7 @@
 .snowfield .sf-man .sl-bub { font-size: 13px; bottom: 90%; }
 #snowyard .yard-snow .sl-bub { font-size: 12px; bottom: 92%; }
 @media (prefers-reduced-motion: reduce) {
-  .sl-live, .sl-live.sl-hop, .sl-live.sl-sway, .sl-live.sl-lean-l, .sl-live.sl-lean-r, .sl-live.sl-stretch, .sl-live.sl-nod { animation: none !important; }
+  .sl-live, .sl-live.sl-hop, .sl-live.sl-sway, .sl-live.sl-lean-l, .sl-live.sl-lean-r, .sl-live.sl-stretch, .sl-live.sl-nod, .sl-live.sl-walk { animation: none !important; }
   .sl-bub { animation: none !important; opacity: 1; }
 }
 `;
@@ -202,6 +356,7 @@
   }
 
   function autoAct(s) {
+    if (s.w && s.w.walking) return; // 正在散步时不做原地小动作，避免动画打架
     var r = Math.random();
     if (r < 0.24) { doBlink(s); return; }
     if (r < 0.44) { act(s, 'hop'); if (Math.random() < 0.4) chorus(s, 1); return; }
@@ -243,6 +398,8 @@
     if (bound) return;
     bound = true;
     doc.addEventListener('pointerdown', onPointerDown, { passive: true });
+    root.addEventListener('resize', onResizeWalkers);
+    root.addEventListener('orientationchange', function () { setTimeout(onResizeWalkers, 320); });
     try {
       var mq = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
       if (mq) {
@@ -268,6 +425,8 @@
     };
     el.__slInst = s;
     el.classList.add('sl-live');
+    s.wk = walkKind(el);
+    if (s.wk) { try { initWalker(s); } catch (e) {} }
     try {
       el.style.setProperty('--sl-idle-dur', rand(3.8, 5.6).toFixed(2) + 's');
       el.style.setProperty('--sl-idle-delay', (-rand(0, 4)).toFixed(2) + 's');
@@ -305,6 +464,12 @@
       if (!s.el.isConnected) { instances.splice(i, 1); continue; }
       if (reduce) continue;
       if (!visible(s.el)) continue;
+      // V1.8.8：会走的雪人（刚挂载时容器还没量到尺寸的话，下一拍再量一次）
+      if (!s.w && s.wk && t >= (s.wRetry || 0)) { s.wRetry = t + 1200; try { initWalker(s); } catch (e) {} }
+      if (s.w) {
+        if (s.w.walking) { if (t >= s.w.walkEndAt) finishWalk(s); }
+        else if (t >= s.w.nextWalkAt) startWalk(s);
+      }
       if (t >= s.nextAt) {
         s.nextAt = t + rand(1600, 5200);
         autoAct(s);
@@ -321,6 +486,7 @@
     for (var i = 0; i < instances.length; i++) {
       var s = instances[i];
       clearTimeout(s.blinkT); clearTimeout(s.actT);
+      if (s.w && s.w._te) { try { s.el.removeEventListener('transitionend', s.w._te); } catch (e) {} }
       try {
         s.el.classList.remove('sl-live');
         for (var k = 0; k < ACT_CLASSES.length; k++) s.el.classList.remove(ACT_CLASSES[k]);
@@ -341,7 +507,9 @@
     getState: function () {
       return {
         version: VERSION, count: instances.length, reduce: reduce,
-        visible: instances.filter(function (s) { return s.el.isConnected && visible(s.el); }).length
+        visible: instances.filter(function (s) { return s.el.isConnected && visible(s.el); }).length,
+        walkers: instances.filter(function (s) { return !!s.w; }).length,
+        walking: instances.filter(function (s) { return !!(s.w && s.w.walking); }).length
       };
     }
   };
