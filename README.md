@@ -282,3 +282,12 @@ python scripts/snapshot.py
 - `tutorial.js` VERSION 1.8.8 + 雪地 / 院子「雪人也散步（V1.8.8）」文案；`game.html` `.ver` → V1.8.8。
 - 回归：本地无头 Edge 散步 / 间距 / 展览馆 / 真实点击滚动全 PASS（详见 更新日志 V1.8.8）。
 - 发布：`node scripts/deploy.mjs v1.8.8` → commit 2d70d8be15d175118562c3d4613dfa791a65240e（短 `2d70d8b`）；tag `v1.8.8` + backup；无数据库 / 云函数改动。
+
+
+## V1.9（2026-12-16，首页就是种树页 + 留言箱独立小按钮）
+
+- 首页不再有欢迎页：打开主站（无树时）就是种树页 `plantPageHtml()` —— 「种一棵只属于你的圣诞树」+ 实时圣诞树预览（选帽即换）+ 你的名字 / 给树起个名字（选填）/ 11 种帽子 / 「种下它」；`welcomeHtml()` 与 `openPlantPanel()` 删除，种树成功直接进入 `#/t/<id>?owner=<token>` 主人页。
+- 主人页单栏 `.owner-main`：树和 8 个 chip 下面多了一个金色小按钮「📬 留言箱」（`.mailbox-btn`，有留言显示条数）。点开是弹层：锁定中 = 倒计时 + 留言统计（谁写了多少字）+ 邀请/分享；到点解锁 = 「平安夜的信」+ 统计 + 邀请。弹层开着时数据刷新会 `refreshOpenMailbox()` 原地更新。
+- `app.js`：`view.plant` / `freshPlantState()` / `bindPlantPage()` / `pickPlantHat()` / `focusPlantName()` / `doPlant()` / `mailboxPanelHtml()` / `openMailboxPanel()` / `refreshOpenMailbox()`；点击处理 `[data-plant-hat]`、`plant-submit`、`open-mailbox`。`app.css` 末尾追加 V1.9 样式。
+- `tutorial.js` VERSION 1.9.0（种树 / 拆信 / 主人面板 / 访客文案改写）；`game.html` `.ver` → V1.9。
+- 发布：`node scripts/deploy.mjs v1.9` → commit 986554ac90226de5be716579bf5408a775154c4e（短 986554a）；tag `v1.9` + backup。
