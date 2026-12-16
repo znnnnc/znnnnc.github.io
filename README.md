@@ -294,3 +294,13 @@ python scripts/snapshot.py
 - **构建/部署**：`scripts/deploy.mjs` 的 `?v=` 重写扩到 `['index.html', 'tree.html']`；`web/build-static.mjs` 的 404.html 仍是 index.html 的副本。`tutorial.js` VERSION 1.9.0（入口 / 雪屋 / 种树 / 留言章节文案改写，全文「主站」→「留言处」）。
 - 回归（本地 headless Edge 390×844，本地演示模式，35/35 PASS、0 JS 报错）：清空 localStorage 打开 `/` → 雪屋；`#mailboxEntry` / `#msgBtn` 可见；点留言箱 → `/tree.html` 种树页 → 填名/树名/选帽种下 → 主人页（`.mailbox-btn`）；留言箱弹层正常且邀请链接 `http://127.0.0.1:8765/tree.html#/t/<id>`；关弹层后真实鼠标点左下角雪屋 → 回 `/`；雪屋 dock 留言箱 → 回 `/tree.html` 主人页；`/#/about`（同文档 hashchange 与直接加载）→ tree.html 教程；`/#/t/<id>` → `/tree.html#/t/<id>`；`/game.html?scene=night` → `/?scene=night`；`/game.html#scene=aurora` → `/#scene=aurora`；`/?scene=snow#scene=snow` 不误跳；再刷新 `/` 仍停在雪屋。线上复核通过。
 - 发布：`node scripts/deploy.mjs` → commit `7147e8e95bb8b1e8e280b89ecfc0494a32ec19dd`（短 `7147e8e`）；tag `v1.9` + `backup/v1.9-dist` + zip + info。无数据库 / 云函数改动；小程序未上线。
+
+## V1.9.1（2026-12-16，雪屋首页体验打磨 + 留言处加载进度条）
+
+- **雪屋首页 `index.html`**：删掉左上角 `#backBtn`（`.nav-back` CSS、`backBtn.onclick` 绑定一并删）；只保留金色 `#mailboxEntry` 入口去留言处（dock 里的 `#msgBtn` 也删了）。
+- **留言处 `tree.html`**：顶栏左侧 `#exitBtn.exit-btn`（「‹ 退出」，`href="./"`）回雪屋。
+- **预热 / 更快**：`index.html` 里 `warmMailboxAssets()`（`requestIdleCallback` timeout 2500 或首屏后延迟；首次 `pointerdown/keydown/touchstart` 或 hover 留言箱触发；`fetch` 进 HTTP 缓存；saveData / 2g / 离线跳过）预取 tree.html + app.css/cloud-config.js/music.js/sfx.js/ornaments-art.js/api.js/app.js 共 8 个；云模式 `mailboxWarmTreeData()` 延迟 1600ms 预取「我的最新一棵树」写 `xmas_tree_cache_v1:<id>`；app.js loadRoute 缓存优先渲染调整。
+- **进度条**：`tree.html` 底部 `#loadbar.loadbar`（`#lbTxt` / `#lbPct` / `#lbFill`），内联脚本 0→7–19% 左右（计时器节流时直接跳 100），`boot()` 24%，`loadRoute()` 45%，`refreshTree()` 86%，完成 100%「打开啦」→ `is-done` → `is-hidden`；加载时只显示「正在打开留言箱…」。
+- **版本**：`.ver` V1.9.1（index.html、tree.html）；`tutorial.js` VERSION `1.9.1`，相关文案更新。
+- 验证：本地 390×844 headless Edge 演示模式：t1 5/5、t2 9/9、t4 8/8、t5 截图（限速+清缓存下进度条 0→7→10→12→15→17→19→100、底部「正在打开留言箱… 15%」）；留言箱面板 `[data-act="open-mailbox"]` 打开/关闭正常；0 JS 报错。
+- 发布：`node scripts/deploy.mjs v1.9.1` → commit `bfc6b6b9cf1003b6efa627588a20b47b46b882c1`（短 `bfc6b6b`）；tag `v1.9.1` + `backup/v1.9.1-dist` + zip + info；无数据库 / 云函数改动。
