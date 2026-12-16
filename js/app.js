@@ -60,8 +60,13 @@
       anonymous: false
     },
     lastSent: null,
-    letterSeen: false
+    letterSeen: false,
+    plant: { name: '', treeName: '', hat: 'classic', submitting: false }
   };
+
+  function freshPlantState() {
+    return { name: '', treeName: '', hat: 'classic', submitting: false };
+  }
 
   // ------------------------------------------------------------ 基础工具
   function esc(str) {
@@ -1550,31 +1555,125 @@
     );
   }
 
-  function welcomeHtml() {
+  // V1.9：首页就是种树页面——进来直接填名字、选帽子、种下它
+  function plantPageHtml() {
+    var st = view.plant;
+    var hatGrid = Object.keys(HATS)
+      .map(function (key) {
+        var h = HATS[key];
+        return (
+          '<button class="hat-opt' + (key === st.hat ? ' is-on' : '') + '" data-plant-hat="' + key + '" type="button" aria-pressed="' + (key === st.hat ? 'true' : 'false') + '">' +
+          '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
+          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : h.shape === 'halo' ? '◎' : h.shape === 'heart' ? '♥' : h.shape === 'flake' ? '❄' : h.shape === 'spire' ? '▲' : '') +
+          '</span>' +
+          '<span class="hat-name">' + h.name + '</span></button>'
+        );
+      })
+      .join('');
     return (
-      '<div class="welcome">' +
-      '<div class="welcome-tree">' +
-      '<svg class="welcome-tree-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="圣诞树">' +
-      starsSvg('welcome', 'normal', 'pine', 'gold') +
-      '<g transform="translate(133.5,4.3) scale(0.53)">' + starTopperSvg('welcome') + '</g>' +
-      '</svg>' +
+      '<div class="plantpage">' +
+      '<h1 class="pp-title">种一棵只属于你的圣诞树</h1>' +
+      '<p class="pp-sub">邀请朋友来挂礼物、留句话<br>平安夜八点，一起拆开</p>' +
+      '<div class="pp-scene" id="ppScene">' +
+      treeScene({ hat: st.hat || 'classic', ornaments: [], uid: 'plant' }) +
       '</div>' +
-      '<h1>种一棵只属于你的圣诞树</h1>' +
-      '<p>邀请朋友来挂礼物、留句话\n平安夜八点，一起拆开</p>' +
-      '<button class="btn btn-gold" data-act="plant" type="button">🎄 开始种树</button>' +
+      '<section class="card glass pp-card">' +
+      '<div class="field"><label class="field-label" for="plantName">你的名字</label>' +
+      '<input class="field-input" id="plantName" maxlength="12" placeholder="朋友会看到这个名字" autocomplete="name" value="' + esc(st.name) + '"></div>' +
+      '<div class="field"><label class="field-label" for="plantTree">给树起个名字 <span style="color:#7d93a7">（选填）</span></label>' +
+      '<input class="field-input" id="plantTree" maxlength="16" placeholder="比如：二零二六的冬天" value="' + esc(st.treeName) + '"></div>' +
+      '<div class="field"><span class="field-label">先戴一顶帽子</span><div class="hat-grid">' + hatGrid + '</div></div>' +
+      '<button class="btn btn-gold btn-block" data-act="plant-submit" type="button" style="margin-top:20px">种下它</button>' +
+      '<p class="privacy-note" style="margin-top:14px">⚠️ 这里不会给你发微信或短信通知，<br>记得时不时回来看看有没有新留言。</p>' +
+      '</section>' +
       '<p class="welcome-foot">不要钱 · 不卖花 · 纯粹为爱发电</p>' +
       '</div>'
     );
   }
 
+  function bindPlantPage() {
+    var nameInput = document.getElementById('plantName');
+    var treeInput = document.getElementById('plantTree');
+    if (nameInput) {
+      nameInput.addEventListener('input', function () {
+        view.plant.name = nameInput.value;
+      });
+      nameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') doPlant();
+      });
+    }
+    if (treeInput) {
+      treeInput.addEventListener('input', function () {
+        view.plant.treeName = treeInput.value;
+      });
+      treeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') doPlant();
+      });
+    }
+  }
+
+  function pickPlantHat(key) {
+    if (!HATS[key]) return;
+    view.plant.hat = key;
+    var opts = document.querySelectorAll('[data-plant-hat]');
+    Array.prototype.forEach.call(opts, function (b) {
+      var on = b.getAttribute('data-plant-hat') === key;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var sc = document.getElementById('ppScene');
+    if (sc) sc.innerHTML = treeScene({ hat: key, ornaments: [], uid: 'plant' });
+  }
+
+  function focusPlantName() {
+    var n = document.getElementById('plantName');
+    if (n) {
+      if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      n.focus();
+    }
+  }
+
+  function doPlant() {
+    var st = view.plant;
+    if (st.submitting) return;
+    var name = (st.name || '').trim();
+    if (!name) {
+      toast('先留个名字吧');
+      focusPlantName();
+      return;
+    }
+    var btn = document.querySelector('[data-act="plant-submit"]');
+    st.submitting = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '正在种树…';
+    }
+    Store.createTree({ ownerName: name, treeName: (st.treeName || '').trim(), hat: st.hat || 'classic' })
+      .then(function (data) {
+        st.submitting = false;
+        view.plant = freshPlantState();
+        toast('种好啦 🎄');
+        var t = Store.ownerToken(data.tree.id);
+        location.hash = '#/t/' + data.tree.id + (t ? '?owner=' + t : '');
+        loadRoute(true);
+      })
+      .catch(function (err) {
+        st.submitting = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '种下它';
+        }
+        toast(err.message || '种树失败');
+      });
+  }
+
   function ownerTreeCard(payload) {
     var tree = payload.tree;
     var locked = payload.locked;
-    var stats = statsHtml(payload.stats, 'owner');
+    var msgCount = (payload.stats && payload.stats.count) || 0;
 
     return (
-      '<div class="layout">' +
-      '<div class="main">' +
+      '<div class="main owner-main">' +
       '<section class="hero">' +
       '<p class="hero-hello">' + (locked ? '还在等平安夜' : '平安夜到了') + '</p>' +
       '<h1 class="hero-name">' + esc(tree.ownerName) + '<small>的圣诞树</small></h1>' +
@@ -1590,35 +1689,17 @@
       '<button class="chip" data-act="open-shop" type="button">🛒 小铺</button>' +
       '<button class="chip" data-act="share" type="button">📤 分享 / 二维码</button>' +
       '</div>' +
+      '<div class="mailbox-row">' +
+      '<button class="mailbox-btn" data-act="open-mailbox" type="button">' +
+      '<span class="mb-ic">📬</span><span class="mb-name">留言箱</span>' +
+      (msgCount ? '<span class="mb-count">' + msgCount + '</span>' : '') +
+      '</button>' +
+      '</div>' +
       snowPlayHtml(tree) +
       '</section>' +
-      (!locked ? revealLettersHtml(payload) : '') +
       '<p class="hero-footnote">' +
       (locked ? '朋友会看到：谁写了多少字。内容留到平安夜八点。' : '这些都是朋友留给你的，慢慢看。') +
       '</p>' +
-      '</div>' +
-      '<div class="side">' +
-      (locked
-        ? '<section class="card glass">' +
-          '<div class="lock-head">' +
-          '<span class="lock-icon">🔒</span>' +
-          '<div class="lock-titles"><b class="lock-title">留言将在平安夜开启</b>' +
-          '<span class="lock-sub">' + fmtFull(Store.revealAtOf(tree)) + ' · 等你亲手拆开</span></div>' +
-          '</div>' +
-          countdownHtml(payload) +
-          stats +
-          inviteHtml(payload) +
-          '</section>'
-        : '<section class="card glass">' +
-          '<div class="lock-head">' +
-          '<span class="lock-icon">🎉</span>' +
-          '<div class="lock-titles"><b class="lock-title">平安夜快乐，留言已经打开</b>' +
-          '<span class="lock-sub">一共 ' + payload.stats.count + ' 份悄悄话，慢慢看</span></div>' +
-          '</div>' +
-          stats +
-          inviteHtml(payload) +
-          '</section>') +
-      '</div>' +
       '</div>'
     );
   }
@@ -1803,8 +1884,9 @@
     if (route === 'home') {
       var payload = view.payload;
       if (!payload) {
-        app.innerHTML = welcomeHtml();
+        app.innerHTML = plantPageHtml();
         updateGameEntry();
+        bindPlantPage();
         setMusicEnabled(false);
         return;
       }
@@ -1815,13 +1897,15 @@
       startCountdown(payload);
       setMusicEnabled(true);
       maybeCelebrate(payload);
+      refreshOpenMailbox();
       return;
     }
 
     if (route === 'guest') {
       if (!view.payload) {
-        app.innerHTML = welcomeHtml();
+        app.innerHTML = plantPageHtml();
         updateGameEntry();
+        bindPlantPage();
         return;
       }
       // 自己点开自己的分享链接：当成主人视角
@@ -1833,6 +1917,7 @@
         startCountdown(view.payload);
         setMusicEnabled(true);
         maybeCelebrate(view.payload);
+        refreshOpenMailbox();
         return;
       }
       if (view.payload.revealed) {
@@ -2102,92 +2187,56 @@
     if (devPanel && devEnabled()) devPanel.hidden = false;
   }
 
-  function openPlantPanel() {
-    var state = { name: '', treeName: '', hat: 'classic' };
-    var hatGrid = Object.keys(HATS)
-      .map(function (key) {
-        var h = HATS[key];
-        return (
-          '<button class="hat-opt' + (key === state.hat ? ' is-on' : '') + '" data-hat="' + key + '" type="button">' +
-          '<span class="hat-dot hat-dot-' + (h.shape || 'hat') + '" style="background:linear-gradient(140deg,' + h.body + ',' + h.body2 + ')">' +
-          (h.shape === 'star' ? '★' : h.shape === 'bow' ? '🎀' : h.shape === 'none' ? '∅' : h.shape === 'halo' ? '◎' : h.shape === 'heart' ? '♥' : h.shape === 'flake' ? '❄' : h.shape === 'spire' ? '▲' : '') + '</span>' +
-          '<span class="hat-name">' + h.name + '</span></button>'
-        );
-      })
-      .join('');
-
-    openPanel(
-      '<div class="panel-head"><span class="panel-title">种一棵圣诞树</span>' +
+  // V1.9：留言箱——从页面侧栏收进一个独立小按钮，点开是弹层
+  function mailboxPanelHtml(payload) {
+    var tree = payload.tree;
+    var locked = payload.locked;
+    return (
+      '<div class="panel-head"><span class="panel-title">📬 留言箱</span>' +
       '<button class="panel-close" data-close type="button" aria-label="关闭">✕</button></div>' +
-      '<p class="panel-desc">树只属于你。朋友来留言、挂上礼物，平安夜八点你才能看见它们。</p>' +
-      '<div class="field"><label class="field-label" for="plantName">你的名字</label>' +
-      '<input class="field-input" id="plantName" maxlength="12" placeholder="朋友会看到这个名字" autocomplete="name"></div>' +
-      '<div class="field"><label class="field-label" for="plantTree">给树起个名字 <span style="color:#7d93a7">（选填）</span></label>' +
-      '<input class="field-input" id="plantTree" maxlength="16" placeholder="比如：二零二六的冬天"></div>' +
-      '<div class="field"><span class="field-label">先戴一顶帽子</span><div class="hat-grid">' + hatGrid + '</div></div>' +
-      '<button class="btn btn-gold btn-block" data-plant-submit type="button" style="margin-top:20px">种下它</button>' +
-      '<p class="privacy-note" style="margin-top:14px">⚠️ 这里不会给你发微信或短信通知，<br>记得时不时回来看看有没有新留言。</p>'
+      '<div class="mailbox-body" data-mailbox-panel>' +
+      (locked
+        ? '<div class="lock-head">' +
+          '<span class="lock-icon">🔒</span>' +
+          '<div class="lock-titles"><b class="lock-title">留言将在平安夜开启</b>' +
+          '<span class="lock-sub">' + fmtFull(Store.revealAtOf(tree)) + ' · 等你亲手拆开</span></div>' +
+          '</div>' +
+          countdownHtml(payload) +
+          statsHtml(payload.stats, 'owner') +
+          inviteHtml(payload)
+        : '<div class="lock-head">' +
+          '<span class="lock-icon">🎉</span>' +
+          '<div class="lock-titles"><b class="lock-title">平安夜快乐，留言已经打开</b>' +
+          '<span class="lock-sub">一共 ' + payload.stats.count + ' 份悄悄话，慢慢看</span></div>' +
+          '</div>' +
+          statsHtml(payload.stats, 'owner') +
+          revealLettersHtml(payload) +
+          inviteHtml(payload)) +
+      '</div>'
     );
-
-    var nameInput = document.getElementById('plantName');
-    var treeInput = document.getElementById('plantTree');
-    var submit = document.querySelector('[data-plant-submit]');
-    if (nameInput) {
-      setTimeout(function () {
-        nameInput.focus();
-      }, 60);
-      nameInput.addEventListener('input', function () {
-        state.name = nameInput.value;
-      });
-      nameInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') doPlant();
-      });
-    }
-    if (treeInput) {
-      treeInput.addEventListener('input', function () {
-        state.treeName = treeInput.value;
-      });
-    }
-
-    var panel = document.querySelector('.panel-mask');
-    panel.addEventListener('click', function (e) {
-      var close = e.target.closest('[data-close]');
-      if (close) closePanel();
-      var hatBtn = e.target.closest('[data-hat]');
-      if (hatBtn) {
-        state.hat = hatBtn.getAttribute('data-hat');
-        panel.querySelectorAll('[data-hat]').forEach(function (b) {
-          b.classList.toggle('is-on', b === hatBtn);
-        });
-      }
-      if (e.target.closest('[data-plant-submit]')) doPlant();
-    });
-
-    function doPlant() {
-      var name = (state.name || '').trim();
-      if (!name) {
-        toast('先留个名字吧');
-        if (nameInput) nameInput.focus();
-        return;
-      }
-      submit.disabled = true;
-      submit.textContent = '正在种树…';
-      Store.createTree({ ownerName: name, treeName: state.treeName, hat: state.hat })
-        .then(function (data) {
-          closePanel();
-          toast('种好啦 🎄');
-          var t = Store.ownerToken(data.tree.id);
-          location.hash = '#/t/' + data.tree.id + (t ? '?owner=' + t : '');
-          loadRoute(true);
-        })
-        .catch(function (err) {
-          submit.disabled = false;
-          submit.textContent = '种下它';
-          toast(err.message || '种树失败');
-        });
-    }
   }
 
+  function openMailboxPanel() {
+    var payload = view.payload;
+    if (!payload || !payload.isOwner) return;
+    var mask = openPanel(mailboxPanelHtml(payload));
+    mask.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) closePanel();
+    });
+    startCountdown(payload);
+  }
+
+  // 弹层开着时页面重新渲染（留言数变了、到点解锁）也跟着换新内容
+  function refreshOpenMailbox() {
+    var old = document.querySelector('.panel-mask [data-mailbox-panel]');
+    if (!old) return;
+    if (!view.payload || !view.payload.isOwner) return;
+    var panel = old.closest('.panel');
+    if (!panel) return;
+    stopCountdown();
+    panel.innerHTML = mailboxPanelHtml(view.payload);
+    startCountdown(view.payload);
+  }
 
   // 五套背景：全部用内联 SVG 画，缩放不糊
   var SCENE_ART = {
@@ -3859,6 +3908,7 @@
     view.form.content = '';
     view.form.nickname = view.form.nickname || readNickname();
     view.form.ornament = view.form.ornament || '⭐️';
+    view.plant = freshPlantState();
     closePanel();
     updateDevPanel();
 
@@ -4245,11 +4295,18 @@
 
   // ------------------------------------------------------------ 事件
   document.addEventListener('click', function (e) {
+    var plantHat = e.target.closest('[data-plant-hat]');
+    if (plantHat) return pickPlantHat(plantHat.getAttribute('data-plant-hat'));
     var actEl = e.target.closest('[data-act]');
     if (!actEl) return;
     var act = actEl.getAttribute('data-act');
 
-    if (act === 'plant') return openPlantPanel();
+    if (act === 'plant') return focusPlantName();
+    if (act === 'plant-submit') return doPlant();
+    if (act === 'open-mailbox') {
+      openMailboxPanel();
+      return;
+    }
     if (act === 'open-hat') {
       if (view.payload && view.payload.isOwner) openHatPanel(view.payload.tree);
       return;

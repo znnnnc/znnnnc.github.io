@@ -20,7 +20,7 @@
   var doc = root.document;
   if (!doc) return;
 
-  var VERSION = '1.8.8';
+  var VERSION = '1.9.0';
   var STYLE_ID = 'snowLivelyStyle';
   var TICK_MS = 340;
 
