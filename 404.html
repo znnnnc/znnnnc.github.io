@@ -2,14 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<script>/* V1.10：主页换成雪屋。旧版留言处书签（#/t/…、#/about 等）自动转去 tree.html */
+<script>/* V1.9：主页换成雪屋。旧版留言处书签（#/t/…、#/about 等）自动转去 tree.html */
 (function () { function toTree() { var h = location.hash || ''; if (h.indexOf('#/') === 0) location.replace('./tree.html' + location.search + h); } toTree(); window.addEventListener('hashchange', toTree); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050d16">
 <title>圣诞奇妙夜</title>
 <meta name="description" content="圣诞奇妙夜 · 雪屋：浇水养树、接礼物、记忆翻牌、堆雪人、养宠物，赚雪王币；点「留言箱」回到圣诞树留言处。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./css/tutorial.css?v=mxq7uoq9">
+<link rel="stylesheet" href="./css/tutorial.css?v=mxq878u3">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -835,7 +835,7 @@
   .side-entry .se-ic { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 19px; line-height: 1; background: rgba(8,20,32,.62); border: 1px solid rgba(255,255,255,.18); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(0,0,0,.28); transition: transform .08s ease; }
   .side-entry .se-txt { display: block; white-space: nowrap; }
   .side-entry:active .se-ic { transform: scale(.9); }
-  /* V1.10：留言箱入口（回到圣诞树留言 · tree.html） */
+  /* V1.9：留言箱入口（回到圣诞树留言 · tree.html） */
   .side-entry-mail .se-ic { background: linear-gradient(160deg, rgba(255,231,176,.96), rgba(223,178,106,.96)); border-color: rgba(255,236,190,.85); box-shadow: 0 6px 18px rgba(245,207,143,.3); }
   .side-entry-mail .se-txt { color: #ffe4a8; font-weight: 700; }
   .se-dot { position: absolute; top: -3px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: linear-gradient(135deg,#ffb37a,#ff6b6b); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); text-shadow: none; }
@@ -885,7 +885,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.10</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.9</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -1112,22 +1112,22 @@
   </div>
 </div>
 
-<script src="./js/cloud-config.js?v=mxq7uoq9"></script>
-<script src="./js/qrcode.js?v=mxq7uoq9"></script>
-<script src="./js/qrcode-utf8.js?v=mxq7uoq9"></script>
-<script src="./js/music.js?v=mxq7uoq9"></script>
-<script src="./js/sfx.js?v=mxq7uoq9"></script>
-<script src="./js/sound-ui.js?v=mxq7uoq9"></script>
-<script src="./js/scene-art.js?v=mxq7uoq9"></script>
-<script src="./js/hat-art.js?v=mxq7uoq9"></script>
-<script src="./js/tree-art.js?v=mxq7uoq9"></script>
-<script src="./js/ornaments-art.js?v=mxq7uoq9"></script>
-<script src="./js/snowfield-art.js?v=mxq7uoq9"></script>
-<script src="./js/snowman-gallery.js?v=mxq7uoq9"></script>
-<script src="./js/snow-lively.js?v=mxq7uoq9"></script>
-<script src="./js/pets-v16.js?v=mxq7uoq9"></script>
-<script src="./js/pets-lively.js?v=mxq7uoq9"></script>
-<script src="./js/tutorial.js?v=mxq7uoq9"></script>
+<script src="./js/cloud-config.js?v=mxq878u3"></script>
+<script src="./js/qrcode.js?v=mxq878u3"></script>
+<script src="./js/qrcode-utf8.js?v=mxq878u3"></script>
+<script src="./js/music.js?v=mxq878u3"></script>
+<script src="./js/sfx.js?v=mxq878u3"></script>
+<script src="./js/sound-ui.js?v=mxq878u3"></script>
+<script src="./js/scene-art.js?v=mxq878u3"></script>
+<script src="./js/hat-art.js?v=mxq878u3"></script>
+<script src="./js/tree-art.js?v=mxq878u3"></script>
+<script src="./js/ornaments-art.js?v=mxq878u3"></script>
+<script src="./js/snowfield-art.js?v=mxq878u3"></script>
+<script src="./js/snowman-gallery.js?v=mxq878u3"></script>
+<script src="./js/snow-lively.js?v=mxq878u3"></script>
+<script src="./js/pets-v16.js?v=mxq878u3"></script>
+<script src="./js/pets-lively.js?v=mxq878u3"></script>
+<script src="./js/tutorial.js?v=mxq878u3"></script>
 <script>
 (function () {
   'use strict';
@@ -2576,7 +2576,7 @@
     });
   }
 
-  // V1.10：主页 = 雪屋；「留言箱」入口 → 圣诞树留言处（原首页，现在是 tree.html）
+  // V1.9：主页 = 雪屋；「留言箱」入口 → 圣诞树留言处（原首页，现在是 tree.html）
   function goMailbox() { window.location.href = './tree.html'; }
 
   function gameShareUrl() {

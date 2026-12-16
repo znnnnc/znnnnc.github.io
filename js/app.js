@@ -2558,7 +2558,7 @@
     }
   }
 
-  // V1.10：雪屋是首页（./ = index.html）。部署脚本会把 ?v= 统一重写，预取 URL 与首页脚本、样式地址保持一致，才能命中 HTTP 缓存；hash 不参与缓存。
+  // V1.9：雪屋是首页（./ = index.html）。部署脚本会把 ?v= 统一重写，预取 URL 与首页脚本、样式地址保持一致，才能命中 HTTP 缓存；hash 不参与缓存。
   function gameEntryUrl() {
     var sc = document.body.getAttribute('data-scene') || 'night';
     var stamp = gameBuildStamp();
@@ -2569,7 +2569,7 @@
     window.location.href = gameEntryUrl();
   }
 
-  // 雪屋首页专用、留言处没加载过的脚本（V1.10 起首页脚本也带 ?v=，预取时拼同一个 stamp）
+  // 雪屋首页专用、留言处没加载过的脚本（V1.9 起首页脚本也带 ?v=，预取时拼同一个 stamp）
   var GAME_PREFETCH_SCRIPTS = [
     './js/scene-art.js',
     './js/hat-art.js',
