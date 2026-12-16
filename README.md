@@ -36,7 +36,7 @@
 
 ```
 web/
-  public/          网站源码（index.html / css / js / admin.html / robots.txt）
+  public/          网站源码（index.html=雪屋首页 / tree.html=圣诞树留言处 / game.html=旧链接跳转页 / css / js / admin.html / robots.txt）
   build-static.mjs 把 public 复制成 dist，并生成 404.html 和 .nojekyll
   server.js        本地演示用的 Node 服务器（线上不用）
   data/            本地演示数据（线上数据在 Supabase）
@@ -291,3 +291,13 @@ python scripts/snapshot.py
 - `app.js`：`view.plant` / `freshPlantState()` / `bindPlantPage()` / `pickPlantHat()` / `focusPlantName()` / `doPlant()` / `mailboxPanelHtml()` / `openMailboxPanel()` / `refreshOpenMailbox()`；点击处理 `[data-plant-hat]`、`plant-submit`、`open-mailbox`。`app.css` 末尾追加 V1.9 样式。
 - `tutorial.js` VERSION 1.9.0（种树 / 拆信 / 主人面板 / 访客文案改写）；`game.html` `.ver` → V1.9。
 - 发布：`node scripts/deploy.mjs v1.9` → commit 986554ac90226de5be716579bf5408a775154c4e（短 986554a）；tag `v1.9` + backup。
+
+## V1.10（2026-12-16，打开网站默认就是雪屋；留言箱单独进圣诞树留言）
+
+- **首页与留言处对调**：`web/public/index.html` 现在是「圣诞奇妙夜」雪屋（原 `game.html` 全部内容，`.ver` → V1.10）；原来的圣诞树留言页整体搬到 `web/public/tree.html`（hash 路由 `#/`、`#/t/<id>`、`#/about` 不变）；旧 `game.html` 改为跳转页（`location.replace('./' + location.search + location.hash)` + meta refresh + 「点这里进入」链接）。（之前各版写「`game.html`」的地方，现在指 `index.html`。）
+- **雪屋 → 留言箱**：雪屋右侧快捷入口最上面新增金色圆按钮 `#mailboxEntry`（`.side-entry-mail`），底部 dock 第一个按钮 `#msgBtn`（没种树时原本的「留言」按钮也统一叫「留言箱」）→ `goMailbox()` → `./tree.html`。雪屋左上角 `‹`（`#backBtn`）：有上一页 `history.back()`，没有上一页则回 `./tree.html`。
+- **留言处 → 雪屋**：`gameEntryUrl()` 改为 `./?v=<stamp>#scene=<sc>`，左下角小屋 `.game-entry`、顶栏金币胶囊 `#coinPill`、`app.js` 里 3 处「去雪屋」链接都指向 `./`；`shareUrl()` 改为 `.../tree.html#/t/<id>`；`warmGameAssets` 的预取地址 `./?v=<stamp>`（`hash` 识别 `/(game\.html|\.\/\?v=)/i`）。
+- **旧链接兼容**：`index.html` 的 `<head>` 内联脚本：`location.hash` 以 `#/` 开头（`#/t/<id>`、`#/about` 等）→ `location.replace('./tree.html' + location.search + hash)`；并监听 `hashchange`（已经在雪屋页时改 hash 也会转）。`#scene=...` 不受影响。实测 `/#/about` → `tree.html` 并自动弹出教程（沿用 V1.6 逻辑）；`/#/t/<id>` → `tree.html#/t/<id>?owner=...`（本机有 owner token 时自动升级为主人视图）。
+- **构建/部署**：`scripts/deploy.mjs` 的 `?v=` 重写扩到 `['index.html', 'tree.html']`；`web/build-static.mjs` 的 404.html 仍是 index.html 的副本。`tutorial.js` VERSION 1.10.0（入口 / 雪屋 / 种树 / 留言章节文案改写，全文「主站」→「留言处」）。
+- 回归（本地 headless Edge 390×844，本地演示模式，35/35 PASS、0 JS 报错）：清空 localStorage 打开 `/` → 雪屋；`#mailboxEntry` / `#msgBtn` 可见；点留言箱 → `/tree.html` 种树页 → 填名/树名/选帽种下 → 主人页（`.mailbox-btn`）；留言箱弹层正常且邀请链接 `http://127.0.0.1:8765/tree.html#/t/<id>`；关弹层后真实鼠标点左下角雪屋 → 回 `/`；雪屋 dock 留言箱 → 回 `/tree.html` 主人页；`/#/about`（同文档 hashchange 与直接加载）→ tree.html 教程；`/#/t/<id>` → `/tree.html#/t/<id>`；`/game.html?scene=night` → `/?scene=night`；`/game.html#scene=aurora` → `/#scene=aurora`；`/?scene=snow#scene=snow` 不误跳；再刷新 `/` 仍停在雪屋。
+- 发布：`node scripts/deploy.mjs v1.10` → commit `b67ed30a6d0acdfbe03651515203694027d4ca7d`（短 `b67ed30`）；tag `v1.10` + `backup/v1.10-dist` + zip + info。无数据库 / 云函数改动；小程序未上线。
