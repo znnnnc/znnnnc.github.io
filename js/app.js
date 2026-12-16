@@ -191,7 +191,7 @@
 
   function shareUrl(id) {
     var base = (Store.state && Store.state.publicUrl ? String(Store.state.publicUrl) : '').replace(/\/+$/, '');
-    if (base) return base + '/#/t/' + id;
+    if (base) return base + '/tree.html#/t/' + id;
     return location.origin + location.pathname + '#/t/' + id;
   }
 
@@ -983,12 +983,12 @@
             '<span class="sfp-art">' + art + '</span><span class="sfp-name">' + esc(nm) + '</span>' +
             (on ? '<span class="sfp-tag">已摆上</span>' : '') + '</button>';
         }).join('')
-      : '<p class="sfp-empty">雪屋收藏还是空的。去雪屋（<a href="./game.html">点这里</a>）堆雪人、逛雪堆商店，就能带回来布置啦。</p>';
+      : '<p class="sfp-empty">雪屋收藏还是空的。去雪屋（<a href="./">点这里</a>）堆雪人、逛雪堆商店，就能带回来布置啦。</p>';
     return '<div class="sfp-sec"><b>现在摆着的（' + now.length + ' / 6）</b><div class="sfp-now" id="sfpNow">' + nowHtml + '</div></div>' +
       '<div class="sfp-sec"><b>我的雪屋收藏</b><div class="sfp-lib" id="sfpLib">' + libHtml + '</div></div>' +
       '<div class="sfp-actions"><button class="btn btn-gold btn-block" id="sfpSave" type="button">保存雪地布置</button>' +
       '<button class="btn btn-ghost btn-block" data-sfp-shop type="button">🛒 去留言处小铺挑摆设</button>' +
-      '<a class="btn btn-ghost btn-block" href="./game.html">去雪屋堆雪人 / 赚雪王币</a></div>';
+      '<a class="btn btn-ghost btn-block" href="./">去雪屋堆雪人 / 赚雪王币</a></div>';
   }
 
   function refreshSfPanel() {
@@ -1113,7 +1113,7 @@
         '</div>';
     }).join('');
     return '<div class="shop-top"><span class="shop-coins">我的雪王币 <b id="shopCoins">' + st.coins + '</b></span>' +
-      '<a class="shop-go" href="./game.html">去雪屋赚雪王币 →</a></div>' +
+      '<a class="shop-go" href="./">去雪屋赚雪王币 →</a></div>' +
       '<div class="shop-sec"><b>雪地摆设 <em>摆在树下雪地上（最多 6 样）</em></b><div class="shop-grid">' + propsHtml + '</div></div>' +
       '<div class="shop-sec"><b>限定挂饰 <em>留言或主人挂饰时可选</em></b><div class="shop-grid">' + lornsHtml + '</div></div>' +
       '<p class="shop-tip">留言处小铺只卖留言处用的摆设和挂饰；雪屋和圣诞树的用品去雪屋商店买。雪王币两边共用同一个钱包，买完立刻到账。</p>';
@@ -2558,19 +2558,18 @@
     }
   }
 
-  // 与 index.html 里的 <link rel="prefetch" href="./game.html?v=..."> 保持同一 URL：
-  // 部署脚本会把 ?v= 统一重写，所以两边始终一致、预取才能命中 HTTP 缓存；hash 不参与缓存。
+  // V1.10：雪屋是首页（./ = index.html）。部署脚本会把 ?v= 统一重写，预取 URL 与首页脚本、样式地址保持一致，才能命中 HTTP 缓存；hash 不参与缓存。
   function gameEntryUrl() {
     var sc = document.body.getAttribute('data-scene') || 'night';
     var stamp = gameBuildStamp();
-    return './game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : '?t=' + Date.now()) + '#scene=' + encodeURIComponent(sc);
+    return './' + (stamp ? '?v=' + encodeURIComponent(stamp) : '?t=' + Date.now()) + '#scene=' + encodeURIComponent(sc);
   }
 
   function goGamePage() {
     window.location.href = gameEntryUrl();
   }
 
-  // game.html 专用、主站没加载过的脚本（game.html 里引用不带 ?v=，预取 URL 也必须不带才能命中缓存）
+  // 雪屋首页专用、留言处没加载过的脚本（V1.10 起首页脚本也带 ?v=，预取时拼同一个 stamp）
   var GAME_PREFETCH_SCRIPTS = [
     './js/scene-art.js',
     './js/hat-art.js',
@@ -2605,28 +2604,29 @@
     if (navigator.onLine === false) return;
     gameWarmStarted = true;
 
-    // 1) game.html 本身：index.html 里通常已有静态 <link rel=prefetch>，没有才在这里补一个
+    // 1) 雪屋首页（./ = index.html）本身：页面里已有静态 <link rel=prefetch> 的话不重复补
     var hasGameLink = false;
     var links = document.querySelectorAll('link[rel="prefetch"]');
     for (var i = 0; i < links.length; i++) {
-      if (/game\.html/i.test(links[i].getAttribute('href') || '')) { hasGameLink = true; break; }
+      if (/game\.html|\?v=/.test(links[i].getAttribute('href') || '')) { hasGameLink = true; break; }
     }
     if (!hasGameLink) {
       var stamp = gameBuildStamp();
-      prefetchAsset('./game.html' + (stamp ? '?v=' + encodeURIComponent(stamp) : ''), 'document');
+      prefetchAsset('./' + (stamp ? '?v=' + encodeURIComponent(stamp) : ''), 'document');
     }
 
-    // 2) game 专用脚本：主站已经加载过的不重复预取
+    // 2) 雪屋专用脚本：留言处已经加载过的不重复预取
     var loaded = {};
     var scripts = document.querySelectorAll('script[src]');
     for (var j = 0; j < scripts.length; j++) {
       var src = (scripts[j].getAttribute('src') || '').replace(/^\.\//, '').split('?')[0].split('#')[0];
       loaded[src] = true;
     }
+    var pStamp = gameBuildStamp();
     for (var k = 0; k < GAME_PREFETCH_SCRIPTS.length; k++) {
       var u = GAME_PREFETCH_SCRIPTS[k];
       if (loaded[u.replace(/^\.\//, '')]) continue;
-      prefetchAsset(u, 'script');
+      prefetchAsset(u + (pStamp ? '?v=' + encodeURIComponent(pStamp) : ''), 'script');
     }
   }
 
