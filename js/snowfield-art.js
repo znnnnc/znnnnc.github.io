@@ -111,7 +111,7 @@
     ctx.restore();
   }
 
-  function drawSnowman(canvas, cfg) {
+  function drawSnowman(canvas, cfg, pose) {
     if (!canvas || !canvas.getContext) return;
     var c = norm(cfg);
     var ctx = canvas.getContext('2d');
@@ -305,7 +305,12 @@
     // ── 眼睛（头中心 60,38；眼睛 y=35） ────────────────────────────────────
     var ey = 35;
     ctx.strokeStyle = '#22303c'; ctx.fillStyle = '#22303c'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-    if (c.e === 0) {
+    if (pose && pose.blink && c.e !== 4) {
+      // V1.8.7：眨眼（雪人灵性动画调用；墨镜眼不画闭眼）
+      [-7, 7].forEach(function (dx) {
+        ctx.beginPath(); ctx.arc(60 + dx, ey + 1.4, 3.2, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+      });
+    } else if (c.e === 0) {
       [-7, 7].forEach(function (dx) {
         ctx.fillStyle = 'rgba(100,140,180,.25)';
         ctx.beginPath(); ctx.arc(60 + dx, ey + 0.8, 2.6, 0, Math.PI * 2); ctx.fill();

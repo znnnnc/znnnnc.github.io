@@ -690,7 +690,7 @@
   }
   function ensureLazy(name) {
     if (lazyLoading[name]) return lazyLoading[name];
-    var chain = name === 'qrcode' ? ['qrcode', 'qrcodeUtf8'] : [name];
+    var chain = name === 'qrcode' ? ['qrcode', 'qrcodeUtf8'] : (name === 'snowfield' ? ['snowfield', 'snowlively'] : [name]);
     var p = Promise.resolve();
     chain.forEach(function (n) { p = p.then(function () { return loadScriptOnce(n); }); });
     if (name === 'tutorial') p = p.then(loadTutorialCss);
@@ -718,7 +718,7 @@
       var s = SF_SLOTS[i];
       var st = 'left:' + s.l + '%;bottom:' + s.b + '%;width:' + s.w + '%';
       if (it.t === 'snowman') {
-        html += '<span class="sf sf-man" data-sfi="' + i + '" style="' + st + '"><canvas width="240" height="320"></canvas>' +
+        html += '<span class="sf sf-man" data-sl-snow="1" data-sfi="' + i + '" style="' + st + '"><canvas width="240" height="320"></canvas>' +
           (it.n ? '<em class="sf-name">' + esc(it.n) + '</em>' : '') + '</span>';
       } else if (window.SNOWFIELD_ART && SNOWFIELD_ART.PROP_MAP && SNOWFIELD_ART.PROP_MAP[it.t]) {
         html += '<span class="sf sf-prop sf-prop-' + esc(it.t) + '" data-sfi="' + i + '" style="' + st + '">' + SNOWFIELD_ART.PROP_MAP[it.t].svg + '</span>';
@@ -743,8 +743,12 @@
       var cv = el.querySelector('canvas');
       var idx = Number(el.getAttribute('data-sfi'));
       if (!cv || !sf[idx] || sf[idx].t !== 'snowman') return;
+      el._slCfg = sf[idx].c || {};
       try { SNOWFIELD_ART.drawSnowman(cv, sf[idx].c || {}); } catch (e) {}
     });
+    // V1.8.7：雪地里的雪人动起来（呼吸 / 眨眼 / 蹦跳 / 点一下有反应）
+    var sfWrap = document.querySelector('.snowfield');
+    if (sfWrap && window.SnowLively) { try { SnowLively.mount(sfWrap); } catch (e) {} }
   }
 
   function gameStateRaw() {

@@ -878,7 +878,7 @@
 <div id="app">
   <header class="hud">
     <button id="backBtn" class="nav-back" type="button" aria-label="出去">‹</button>
-    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.6</span></div>
+    <div class="brand">圣诞奇妙夜<span class="ver">V1.8.7</span></div>
   </header>
   <div class="subhud">
     <div class="coin"><b id="coin">0</b><span>雪王币</span></div>
@@ -1114,6 +1114,7 @@
 <script src="./js/ornaments-art.js"></script>
 <script src="./js/snowfield-art.js"></script>
 <script src="./js/snowman-gallery.js"></script>
+<script src="./js/snow-lively.js"></script>
 <script src="./js/pets-v16.js"></script>
 <script src="./js/pets-lively.js"></script>
 <script src="./js/tutorial.js"></script>
@@ -3748,6 +3749,8 @@
     list.forEach(function (it, i) {
       var d = document.createElement('div');
       d.className = 'yard-snow';
+      d.setAttribute('data-sl-snow', '1');
+      d._slCfg = it.c || {};
       d.style.left = pos[i].l;
       d.style.bottom = pos[i].b + 'px';
       var cv = document.createElement('canvas');
@@ -3757,6 +3760,8 @@
       wrap.appendChild(d);
       try { SNOWFIELD_ART.drawSnowman(cv, it.c || {}); } catch (e) {}
     });
+    // V1.8.7：院子里的雪人动起来
+    if (window.SnowLively) { try { SnowLively.mount(wrap); } catch (e) {} }
   }
 
   function snowQuit() {
@@ -3934,6 +3939,8 @@
       card.setAttribute('data-id', it.id);
 
       var box = document.createElement('div'); box.className = 'sg-canvas';
+      box.setAttribute('data-sl-snow', '1');
+      box._slCfg = it.c || {};
       var cv = document.createElement('canvas');
       cv.width = 150; cv.height = 200;
       cv.style.width = '100%'; cv.style.maxWidth = '150px'; cv.style.height = 'auto';
@@ -3974,6 +3981,8 @@
       card.appendChild(btns);
       grid.appendChild(card);
     });
+    // V1.8.7：展览馆里的雪人也像商店小动物一样有动画
+    if (window.SnowLively) { try { SnowLively.mount(grid); } catch (e) {} }
   }
 
   function openGallery() {
