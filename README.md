@@ -1,34 +1,32 @@
-# 圣诞树留言
+# 圣诞奇妙夜 · 圣诞树留言（网页版 V1.9.1）
 
 🌲 **线上地址：<https://znnnnc.github.io>**
 
-种一棵属于自己的圣诞树，邀请朋友来挂礼物、留句话。平安夜八点，一起拆开。
+现在打开网站**默认是「雪屋」（小游戏首页）**；想要种树、留言、挂饰、拆信，点右侧金色「📬 留言箱」进入**留言处**（`tree.html`）。两个页面共用同源存档和雪王币。
 
+> ⭐ **给接手的人：先读工作区根目录的 `交接文档.md`**（全局现状、架构、密钥位置、发布流程、测试方法、小程序进度、待打磨清单）。本 README 是总说明 + 每版条目；逐版细节在 `更新日志.md`。
+>
 > 仓库只是源码和静态页面，不用仓库页面本身当入口，直接开上面的网址。
-> 后台（控制台）是内部工具，不给用户看，网页上也别出现"后台"两个字。
+> 控制台（`admin.html`）是内部工具，不给用户看，网页上也别出现「后台」两个字。
 
 ---
 
-> 小程序方向的设计框架见 `小程序设计.md`（《圣诞奇妙夜》）。
+> 小程序方向的设计框架见 `小程序设计.md`（《圣诞奇妙夜》/「雪屋奇妙夜」）；备案文案见 `备案填写文案.md`。
 
-## 一、现在长什么样
+## 一、现在长什么样（V1.9.1）
 
-- 种树：名字 + 树名 + 树顶装饰，生成链接分享给朋友
-- 留言：文字（200 字）+ 配图（≤1.6MB）+ 挂饰 + 公开 / 仅主人可见 + 匿名
-- 树页：5 层松树，树上挂真实留言对应的挂饰，平安夜 20:00 前锁内容
-- **挂饰改成手绘卡通插画**（SVG 贴纸风）：26 种（含圣诞猫、苹果、薄荷糖、姜饼心、圣诞老人、驯鹿、雪人、圣诞树…），
-  每个挂饰下面显示留言人名字的小牌子（匿名的显示「匿名朋友」）
-- 树顶加了粉色「爱心」
-- 装饰：
-  - 树顶 11 种（红帽 / 薄荷 / 莓果 / 王冠 / 星星 / 光环 / 雪花 / 尖顶 / 蝴蝶结 / 爱心 / 不戴）
-  - 树形 3 种、树色 4 种、彩带 5 种
-  - 背景 5 套（星夜 / 温馨小屋 / 雪原 / 极光 / 圣诞小镇），其中有些带火星、流星、挂袜等细节
-  - 挂饰 26 种（手绘卡通 SVG 插画）
-- 音乐：8 首真实圣诞颂歌（Kevin MacLeod / incompetech.com，CC BY 4.0），放完自动下一首；
-  还要支持「我的歌单」——选本地音频文件（mp3/m4a/wav…，存浏览器 IndexedDB，不上传）或粘贴音频直链
-- 分享：二维码、保存卡片（跟页面同一份 SVG，不会走样）
-- 设置：改名、删除自己的树（需输入「删除」确认）
-- 控制台（admin.html）：数据看板、所有留言、树管理（改任何一棵树的装修、删任何一棵树）、快照与恢复
+- **首页 `index.html` = 「圣诞奇妙夜」雪屋**（原来的 `game.html`）：
+  - 养树：浇水（10 次/天）、施肥（30 雪王币）、成长升级到 100 级、重生（阶级 < 20，+10%/级）
+  - 小游戏：接礼物（简单 ×2 / 普通 ×3 / 困难 ×4）、圣诞记忆翻牌（6 / 8 / 10 对）、堆雪人 DIY（14 类部件；雪人展览馆 ≤10、院子 ≤3）
+  - 系统：每日任务、每日签到（V1.8.4 改版：7 天 7 种不同礼物/加成，第 7 天「连签之星」限定雪地摆件）、幸运大转盘、背包（30→80 格）、10 只宠物 + 10 类加成、雪人展览馆、5 套场景、成就、声音面板、震动开关、新手教程
+  - 右侧竖排入口最上面是**金色 📬 留言箱** → `tree.html`；左上没有返回键
+- **留言处 `tree.html`（V1.9 之前叫 `index.html`）**：没树时直接是种树页（名字 / 树名 / 11 种帽子 / 实时预览 / 「种下它」）；有树时是单栏主人页（树 + 树顶装饰 / 设置 / 装扮 / 背景 / 雪地 / 挂饰 / 小铺 / 分享 8 个 chip + 金色「📬 留言箱」弹层：倒计时、开启时间、留言统计、邀请、分享、平安夜的信）；访客页可留言 / 挂饰 / 雪地互动。顶部「‹ 退出」回雪屋；底部有加载进度条。访客与主人页都显示「🕒 最后上线」
+  - 留言：文字（200 字）+ 配图（≤1.6MB）+ 挂饰 + 公开 / 仅主人可见 + 匿名；平安夜 20:00 前锁内容；所有人（含树主人）只看到「匿名朋友」，仅控制台可见真名
+  - 装饰：树顶 11 种；树形 3、树色 4、彩带 5；背景 5 套；挂饰 26 种手绘卡通 SVG（`ornaments-art.js`）+ 6 限定挂饰；雪地摆设 7 种（`snowfield-art.js` 的 `PROPS`，含连签之星）；雪人会自己散步 / 蹦跳 / 眨眼 / 冒气泡（`snow-lively.js`）
+  - 音乐：8 首 Kevin MacLeod（incompetech.com）CC BY 4.0，v5 引擎（每首独立 Audio + blob 预热）；支持我的歌单（本地文件存 IndexedDB / 直链）
+  - 分享二维码、保存卡片；设置面板（改名、删除自己的树、管理员入口）
+- **`game.html`**：旧链接跳转页（`./` 或 `#/` → `tree.html`）
+- **控制台 `admin.html`**：数据看板、所有留言、树管理（改任意树装修 / 删树）、快照与恢复、接口调试
 
 ---
 
@@ -36,20 +34,25 @@
 
 ```
 web/
-  public/          网站源码（index.html=雪屋首页 / tree.html=圣诞树留言处 / game.html=旧链接跳转页 / css / js / admin.html / robots.txt）
+  public/          网站源码（index.html=雪屋首页 / tree.html=圣诞树留言处 / game.html=旧链接跳转页 / admin.html / css / js / audio / robots.txt）
   build-static.mjs 把 public 复制成 dist，并生成 404.html 和 .nojekyll
-  server.js        本地演示用的 Node 服务器（线上不用）
-  data/            本地演示数据（线上数据在 Supabase）
-  dist/            构建产物（已 gitignore，部署脚本会生成）
-supabase/functions/tree/index.ts   线上唯一的后端（Supabase Edge Function）
+  server.js / data/  本地演示用的 Node 服务器与数据（线上不用）
+  dist/            构建产物（部署脚本会生成）
+supabase/
+  functions/tree/index.ts   线上唯一的后端（Supabase Edge Function，v43）
+  functions/site/index.ts   早期尝试（未使用，别当线上）
+  schema.sql        trees / messages / visits 建表
 scripts/
-  deploy.mjs       一键构建 + 发布网站到 GitHub Pages
+  deploy.mjs       一键构建 + 发布网站到 GitHub Pages（带版本号会自动存档）
+  save-major.mjs / rollback.mjs / preview-deploy.mjs
   update-function.py  推送云函数
   snapshot.py      立刻给数据库打一份快照
+  wechat-mcp.mjs   微信开发者工具 MCP 小脚本
 _preview/
-  tokens.local.json  本地密钥（不上传、别外发）
-miniprogram/ cloudfunctions/       早期的小程序版本，留着不维护
-启动网页版.cmd      本地起服务看效果
+  tokens.local.json  本地密钥（不上传、别外发、别删）
+backup/            每个上线版本的静态快照（v1.0 … v1.9.1，含 zip 和 info）
+miniprogram/ cloudfunctions/       早期的小程序原型（未维护，别直接用）
+更新日志.md（也在仓库根）· 小程序设计.md / 备案填写文案.md / 交接文档.md（工作区根，本机文档）
 ```
 
 线上服务：
@@ -68,8 +71,8 @@ miniprogram/ cloudfunctions/       早期的小程序版本，留着不维护
 平时该跑的只有这三个：
 
 ```powershell
-# 1) 改完代码，发网站（会自动换版本号 → 构建 → 原子提交 → 等 Pages 构建）
-node scripts/deploy.mjs
+# 1) 改完代码，发网站（会自动换版本号 → 构建 → 原子提交 → 等 Pages 构建 → 自动 tag+backup）
+node scripts/deploy.mjs v1.9.2
 
 # 2) 改了云函数才需要跑
 python scripts/update-function.py
@@ -80,8 +83,9 @@ python scripts/snapshot.py
 
 说明：
 
-- `deploy.mjs` 会先把 `web/public/index.html` 里的 `?v=xxxx` 换成新戳，
+- `deploy.mjs` 会先把 `web/public/index.html` 和 `tree.html` 里的 `?v=xxxx` 换成新戳，
   这样手机浏览器和微信不会拿旧的 JS/CSS 缓存（之前"改了没生效"就是这个坑）。
+- 发版前**手动**改版本文字：`index.html` / `tree.html` 的 `.ver`（如 V1.9.1）和 `tutorial.js` 的 `VERSION`；deploy 只换 `?v=` 戳、不改版本文字。
 - 部署是**一次性原子提交**（Git Trees API 一个 commit 推全部文件），
   不会出现"提交了一半被 Pages 抓起"的半新半旧版本（之前白屏就是这么来的）。
 - GitHub Pages 构建偶尔会排队很久，脚本会一直等到 `built`。如果报错就过一会儿再跑一次。
@@ -116,6 +120,7 @@ python scripts/snapshot.py
   **CC BY 4.0**：使用时必须保留署名。面板底部已经写了署名，别删。
 - 用户自己导入的歌单只存在他自己的浏览器里（IndexedDB / localStorage），不上传服务器。
 - 以前 WebAudio 现场合成的三首（"自己写的"）已经删掉，不要恢复。
+- **别把 v5 音乐引擎改回单个 `<audio>` 换 src，也别改回 WebAudio 全量缓冲**：微信里会只有一首能放 / 一直卡在加载。v5 = 每首一个 Audio 对象 + `warmAll()` blob 预热（详见 `交接文档.md` §4 和 `更新日志.md` 的音乐条目）。
 
 ## 管理员入口
 
@@ -151,10 +156,10 @@ python scripts/snapshot.py
 
 ---
 
-## 《圣诞奇妙夜》网页版
+## 《圣诞奇妙夜》雪屋（现在的 `index.html`；V1.9 之前叫 `game.html`）
 
-- `web/public/game.html`：单文件小游戏（样式 / 逻辑内联），共用 `js/` 里的 scene-art.js、hat-art.js、tree-art.js、ornaments-art.js、snowfield-art.js、music.js、**sfx.js、sound-ui.js、pets-v16.js、snowman-gallery.js、tutorial.js**（V1.6 新增）
-- 主站（`web/public/index.html` + `js/app.js` + `css/app.css`）V1.6 新增模块：`js/sfx.js`、`js/sound-ui.js`、`js/tutorial.js` + `css/tutorial.css`（统一声音面板与新手教程，两页共用）；`js/pets-v16.js`（`window.PET_PACK` 10 只宠物数据/立绘）、`js/snowman-gallery.js`（`window.SnowGallery` 雪人展览馆）、`js/snowfield-art.js`（14 类雪人部件绘制，接口向后兼容）
+- `web/public/index.html`：雪屋首页（单文件内联 CSS / JS，V1.9 起 = 原 `game.html`），共用 `js/` 里的 scene-art.js、hat-art.js、tree-art.js、ornaments-art.js、snowfield-art.js、music.js、**sfx.js、sound-ui.js、pets-v16.js、pets-lively.js、snowman-gallery.js、snow-lively.js、tutorial.js** 等
+- 留言处（`web/public/tree.html` + `js/app.js` + `css/app.css`，V1.9 之前是 `index.html`）V1.6 新增模块：`js/sfx.js`、`js/sound-ui.js`、`js/tutorial.js` + `css/tutorial.css`（统一声音面板与新手教程，两页共用）；`js/pets-v16.js`（`window.PET_PACK` 10 只宠物数据/立绘）、`js/snowman-gallery.js`（`window.SnowGallery` 雪人展览馆）、`js/snowfield-art.js`（14 类雪人部件绘制，接口向后兼容）
 - 游戏存档在 localStorage 的 `xmas_v11_state`（雪王币、雪人雪屋 `snowlist`、摆设 `props`、限定挂饰 `limitedOrns`、**雪人展览馆 `snowgallery`（≤10，`[{id,n,c,at}]`）** 等）；主站和游戏同源，主站读它来判断限定挂饰是否解锁
 - 图标 / 声音：`xmas_sfx_muted`（音效开关，V1.6 起统一面板写入；旧 `sfxOn` 只迁移一次）、`xmas_music_muted_v3`、`xmas_music_volume_v1`；教程首访标记 `xmas_tutorial_seen_v16:home` / `:game`；主站雪屋拖动位置 `xmas_hut_pos_v16`
 - 内测发布：`node scripts/preview-deploy.mjs v16` → `https://znnnnc.github.io/preview/v16/`（只发子目录，不动主站根目录）；上一版 `preview/v15/`
