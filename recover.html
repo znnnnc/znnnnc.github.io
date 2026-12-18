@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>圣诞奇妙夜 · 存档恢复</title>
+<style>
+  html,body{margin:0;padding:0;background:#0b1a2b;color:#eaf3fb;font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:440px;margin:0 auto;padding:20px 16px 40px;}
+  h1{font-size:20px;margin:6px 0 14px;text-align:center;}
+  .card{background:#122740;border:1px solid #23486e;border-radius:14px;padding:14px;margin-bottom:12px;}
+  .k{color:#9fc2e0;}
+  .v{font-weight:700;}
+  .diff{color:#ffd479;}
+  button{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:13px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer;}
+  #go{background:#e9b13a;color:#20160a;}
+  #go[disabled]{opacity:.5;}
+  #dl,#open{background:#1d3a5a;color:#dcecfb;}
+  pre{white-space:pre-wrap;word-break:break-all;background:#0a1624;border-radius:10px;padding:10px;font-size:12px;max-height:160px;overflow:auto;}
+  .tip{font-size:12px;color:#8fb0cd;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎄 圣诞奇妙夜 · 存档恢复</h1>
+  <div class="card" id="curBox">正在读取当前存档…</div>
+  <div class="card hidden" id="snapBox"></div>
+  <button id="go" type="button">一键恢复我的存档</button>
+  <button id="dl" type="button">先导出当前存档（备份到剪贴板）</button>
+  <button id="open" type="button" class="hidden">恢复好了，回主页</button>
+  <pre id="log" class="hidden"></pre>
+  <p class="tip">恢复只会写回本机浏览器的存档（xmas_v11_state），不会动云端数据；写入前会先把当前存档另存一份。</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'xmas_v11_state';
+  var BAK = 'xmas_v11_state_pre_recover';
+  // 老板 12-19 03:02 手机截图里能确认的数据 + 云端树 be7eac… 上的雪地 3 只雪人
+  var RESTORE = {
+    coins: 1000010574,
+    tier: 17,
+    treeLevel: 100,
+    treeGrowth: 0,
+    pets: ['snowman', 'deer', 'penguin', 'bunny', 'gingerbread', 'fox', 'hedgehog', 'owl', 'snowleopard', 'snowelf'],
+    snowgallery: [
+      { id: 'g_rec_1', n: '小雪人', c: { a: 2, b: 1, e: 4, h: 6, m: 3, n: 1, s: 5, x: 1 }, at: 1797510000000 },
+      { id: 'g_rec_2', n: '小雪人', c: { a: 0, b: 2, e: 3, h: 5, m: 0, n: 2, s: 2, x: 3 }, at: 1797510001000 },
+      { id: 'g_rec_3', n: '小小', c: { a: 0, b: 3, e: 4, h: 6, m: 0, n: 2, s: 1, x: 1 }, at: 1797510002000 }
+    ]
+  };
+
+  function readState() {
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function buildRestored(cur) {
+    var out = {};
+    var k;
+    if (cur && typeof cur === 'object') for (k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) out[k] = cur[k];
+    for (k in RESTORE) if (Object.prototype.hasOwnProperty.call(RESTORE, k)) out[k] = RESTORE[k];
+    out.snowlist = RESTORE.snowgallery.slice();
+    return out;
+  }
+  function summary(s) {
+    if (!s) return '（当前没有本地存档）';
+    return '雪王币：' + (typeof s.coins === 'number' ? s.coins : '—') +
+      ' · 等级：Lv.' + (s.treeLevel || 1) + ' · 阶级：' + (s.tier || 0) +
+      ' · 宠物：' + ((s.pets || []).length) + ' 只 · 雪人展馆：' + ((s.snowgallery || []).length) + '/10';
+  }
+  function show(id, html) { var el = document.getElementById(id); el.innerHTML = html; el.classList.remove('hidden'); }
+
+  var cur = readState();
+  show('curBox', '<div class="k">当前本机存档</div><div class="v" id="curText"></div>');
+  document.getElementById('curText').textContent = summary(cur);
+  show('snapBox', '<div class="k">将恢复为</div><div class="v diff">' + summary(buildRestored(cur)).replace(/雪王币：\d+/, '雪王币：1000010574') + '</div>' +
+    '<div class="tip">含：雪王币 1000010574、阶级 17、Lv.100、宠物 10 只、云端雪地 3 只雪人放进展览馆和院子</div>');
+
+  document.getElementById('go').onclick = function () {
+    try {
+      var before = localStorage.getItem(KEY);
+      if (before) localStorage.setItem(BAK, before);
+      var next = buildRestored(readState());
+      localStorage.setItem(KEY, JSON.stringify(next));
+      var log = document.getElementById('log');
+      log.classList.remove('hidden');
+      log.textContent = '已恢复 ✓\n恢复后：' + summary(next) + '\n备份键：' + (before ? BAK : '（之前无存档）');
+      document.getElementById('curText').textContent = summary(next);
+      document.getElementById('open').classList.remove('hidden');
+      document.getElementById('go').disabled = true;
+    } catch (e) {
+      alert('恢复失败：' + e.message + '（可能是微信浏览器禁用了本地存储，请把页面截图发给主管）');
+    }
+  };
+  document.getElementById('dl').onclick = function () {
+    var raw = '';
+    try { raw = localStorage.getItem(KEY) || ''; } catch (e) {}
+    var log = document.getElementById('log');
+    log.classList.remove('hidden');
+    log.textContent = raw || '（当前没有本地存档可导出）';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(function () { log.textContent = '已复制到剪贴板 ✓\n' + raw; }, function () {});
+    } catch (e) {}
+  };
+  document.getElementById('open').onclick = function () { location.href = './index.html'; };
+})();
+</script>
+</body>
+</html>
