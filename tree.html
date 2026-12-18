@@ -4995,7 +4995,7 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
     }
     if (key === 'classic' || key === 'mint' || key === 'berry') {
       var c = HATCOL[key] || HATCOL.classic;
-      var tipX = cx + 8, tipY = 36, hw = 25, base = by + 4;
+      var tipX = cx + 8, tipY = 66, hw = 30, base = by + 34;
       out += poly([[cx - hw, base], [tipX, tipY], [cx + 2, base]], { fill: shade(c.b, 0.18) });
       out += poly([[cx + 2, base], [tipX, tipY], [cx + hw, base]], { fill: c.b2 });
       out += poly([[cx - hw * 0.55, base], [tipX - 2, tipY + 9], [cx - 2, base]], { fill: shade(c.b, 0.34), opacity: '.75' });
@@ -5173,7 +5173,10 @@ body.v11-fx-ember .v11-fx .v11-embers { display: block; position: absolute; inse
   function topThumb(k) {
     var t = buildTop(k);
     if (!t) t = '<circle cx="215" cy="80" r="10" fill="none" stroke="#9aa7b4" stroke-width="4" stroke-dasharray="4 5"/>';
-    return '<svg viewBox="170 24 90 104" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + t + '</svg>';
+    var vb = '170 24 90 104';
+    if (k === 'classic' || k === 'mint' || k === 'berry') vb = '172 52 86 118';
+    else if (k === 'bow') vb = '164 184 102 104';
+    return '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + t + '</svg>';
   }
 
   window.StyleCTree = {
@@ -12547,8 +12550,36 @@ window.CLOUD = Object.assign({
     try {
       if (window.StyleCTree) treeInner = window.StyleCTree.build({ style: (tree && tree.treeStyle) || 'normal', color: (tree && tree.treeColor) || 'pine', garland: (tree && tree.garland) || 'gold', top: (tree && tree.hat) || 'classic', uid: 'tcard' });
     } catch (e) {}
-    var bgFull = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 600" preserveAspectRatio="xMidYMid slice" width="' + W + '" height="' + H + '">' + bgInner + '</svg>';
-    var treeSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="92 30 246 548" width="318" height="708">' + treeInner + '</svg>';
+    var cardSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+      '<svg x="0" y="0" width="' + W + '" height="' + H + '" viewBox="0 0 430 600" preserveAspectRatio="xMidYMid slice">' + bgInner + '</svg>' +
+      '<svg x="' + ((W - 318) / 2) + '" y="330" width="318" height="708" viewBox="92 30 246 548" preserveAspectRatio="xMidYMid meet">' + treeInner + '</svg>' +
+      '</svg>';
+    function loadCardSvg(svg) {
+      return new Promise(function (resolve) {
+        var tries = [];
+        try { tries.push(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))); } catch (e) {}
+        tries.push('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+        var i = 0;
+        function next() {
+          if (i >= tries.length) return resolve(null);
+          var src = tries[i++], im = new Image(), fin = false, t = 0;
+          function fail() { if (fin) return; fin = true; clearTimeout(t); next(); }
+          t = setTimeout(fail, 3500);
+          im.onload = function () { if (fin) return; fin = true; clearTimeout(t); resolve(im); };
+          im.onerror = fail;
+          im.src = src;
+        }
+        next();
+      });
+    }
+    function artImg(svg) {
+      return new Promise(function (resolve) {
+        var fin = false;
+        function done(v) { if (fin) return; fin = true; resolve(v); }
+        setTimeout(function () { done(null); }, 2500);
+        svgToImage(svg).then(function (im) { done(im); }).catch(function () { done(null); });
+      });
+    }
 
     function rr(x, y, w, h, r) {
       ctx.beginPath();
@@ -12560,18 +12591,16 @@ window.CLOUD = Object.assign({
       if ((window.ORNAMENT_ART || {})[k]) artUsed[k] = true;
     });
     var jobs = Object.keys(artUsed).map(function (k) {
-      return svgToImage(window.ORNAMENT_ART[k]).then(function (im) { return { key: k, img: im }; }).catch(function () { return null; });
+      return artImg(window.ORNAMENT_ART[k]).then(function (im) { return { key: k, img: im }; }).catch(function () { return null; });
     });
 
     Promise.all([
-      svgToImage(bgFull).catch(function () { return null; }),
-      svgToImage(treeSvg).catch(function () { return null; }),
+      loadCardSvg(cardSvg),
       Promise.all(jobs)
     ]).then(function (res) {
-      var bgImg = res[0], treeImg = res[1], arts = {};
-      (res[2] || []).forEach(function (r) { if (r && r.img) arts[r.key] = r.img; });
+      var bgImg = res[0], arts = {};
+      (res[1] || []).forEach(function (r) { if (r && r.img) arts[r.key] = r.img; });
       try { if (bgImg) ctx.drawImage(bgImg, 0, 0, W, H); } catch (e) {}
-      try { if (treeImg) ctx.drawImage(treeImg, (W - 318) / 2, 330, 318, 708); } catch (e) {}
       var artKeys = Object.keys(arts);
       for (var ai = 0; ai < artKeys.length; ai++) {
         var ax = 88 + (ai % 9) * 104, ay = 720 + Math.floor(ai / 9) * 92;
@@ -13661,7 +13690,7 @@ window.CLOUD = Object.assign({
 
 </script>
   <!-- 按需加载：教程 / 二维码 / 声音面板 / 雪地美术。地址由部署脚本统一改 ?v= -->
-  <script type="application/json" id="lazyScripts">{"tutorial":"./js/tutorial.js?v=mxtclp1j","tutorialCss":"./css/tutorial.css?v=mxtclp1j","qrcode":"./js/qrcode.js?v=mxtclp1j","qrcodeUtf8":"./js/qrcode-utf8.js?v=mxtclp1j","soundui":"./js/sound-ui.js?v=mxtclp1j","snowfield":"./js/snowfield-art.js?v=mxtclp1j","snowlively":"./js/snow-lively.js?v=mxtclp1j"}</script>
+  <script type="application/json" id="lazyScripts">{"tutorial":"./js/tutorial.js?v=mxtdkvzq","tutorialCss":"./css/tutorial.css?v=mxtdkvzq","qrcode":"./js/qrcode.js?v=mxtdkvzq","qrcodeUtf8":"./js/qrcode-utf8.js?v=mxtdkvzq","soundui":"./js/sound-ui.js?v=mxtdkvzq","snowfield":"./js/snowfield-art.js?v=mxtdkvzq","snowlively":"./js/snow-lively.js?v=mxtdkvzq"}</script>
   <script>
     // 网络慢或脚本没加载出来时，给一个能点的兜底
     window.setTimeout(function () {

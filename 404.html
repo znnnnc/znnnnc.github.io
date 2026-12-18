@@ -2834,7 +2834,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if (key === 'classic' || key === 'mint' || key === 'berry') {
       var c = HATCOL[key] || HATCOL.classic;
-      var tipX = cx + 8, tipY = 36, hw = 25, base = by + 4;
+      var tipX = cx + 8, tipY = 66, hw = 30, base = by + 34;
       out += poly([[cx - hw, base], [tipX, tipY], [cx + 2, base]], { fill: shade(c.b, 0.18) });
       out += poly([[cx + 2, base], [tipX, tipY], [cx + hw, base]], { fill: c.b2 });
       out += poly([[cx - hw * 0.55, base], [tipX - 2, tipY + 9], [cx - 2, base]], { fill: shade(c.b, 0.34), opacity: '.75' });
@@ -3012,7 +3012,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function topThumb(k) {
     var t = buildTop(k);
     if (!t) t = '<circle cx="215" cy="80" r="10" fill="none" stroke="#9aa7b4" stroke-width="4" stroke-dasharray="4 5"/>';
-    return '<svg viewBox="170 24 90 104" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + t + '</svg>';
+    var vb = '170 24 90 104';
+    if (k === 'classic' || k === 'mint' || k === 'berry') vb = '172 52 86 118';
+    else if (k === 'bow') vb = '164 184 102 104';
+    return '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + t + '</svg>';
   }
 
   window.StyleCTree = {
@@ -16037,20 +16040,22 @@ function diySync() {
     var key = (S && S.scene) || 'night';
     var bgSvg = (window.__SCENE_BG && (window.__SCENE_BG[key] || window.__SCENE_BG.night)) || '';
     var bgInner = String(bgSvg).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-    var bgFull = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 600" preserveAspectRatio="xMidYMid slice" width="' + W + '" height="' + H + '">' + bgInner + '</svg>';
     var treeInner = '';
     try {
       if (window.StyleCTree) treeInner = window.StyleCTree.build({ style: S.treeStyle || 'normal', color: S.treeColor || 'pine', garland: S.treeGarland || 'gold', top: S.treeTop || 'star', uid: 'card' });
     } catch (e) { /* ignore */ }
-    var treeSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="92 30 246 548" width="318" height="708">' + treeInner + '</svg>';
+    var cardSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+      '<svg x="0" y="0" width="' + W + '" height="' + H + '" viewBox="0 0 430 600" preserveAspectRatio="xMidYMid slice">' + bgInner + '</svg>' +
+      '<svg x="' + ((W - 318) / 2) + '" y="330" width="318" height="708" viewBox="92 30 246 548" preserveAspectRatio="xMidYMid meet">' + treeInner + '</svg>' +
+      '</svg>';
 
     function roundRect(x, y, w, h, r) {
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
     }
-    var loaded = { bg: false, tree: false }, done = false;
+    var done = false;
     function rest() {
-      if (done || !loaded.bg || !loaded.tree) return;
+      if (done) return;
       done = true;
       ctx.textAlign = 'center';
       /* 顶部标题底 */
@@ -16087,14 +16092,23 @@ function diySync() {
       } catch (e) { /* ignore */ }
       try { cb(cv.toDataURL('image/png')); } catch (e) { cb(''); }
     }
-    var im1 = new Image();
-    im1.onload = function () { try { ctx.drawImage(im1, 0, 0, W, H); } catch (e) {} loaded.bg = true; rest(); };
-    im1.onerror = function () { loaded.bg = true; rest(); };
-    im1.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bgFull);
-    var im2 = new Image();
-    im2.onload = function () { try { ctx.drawImage(im2, (W - 318) / 2, 330, 318, 708); } catch (e) {} loaded.tree = true; rest(); };
-    im2.onerror = function () { loaded.tree = true; rest(); };
-    im2.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(treeSvg);
+    function drawCard(im) { try { ctx.drawImage(im, 0, 0, W, H); } catch (e) {} }
+    function loadSvg(svg, onOk, onFail) {
+      var im = new Image(), t = 0, fin = false;
+      function fail() { if (fin) return; fin = true; clearTimeout(t); if (onFail) onFail(); }
+      t = setTimeout(fail, 3500);
+      im.onload = function () { if (fin) return; fin = true; clearTimeout(t); onOk(im); };
+      im.onerror = fail;
+      im.src = svg;
+    }
+    function loadDataFallback() {
+      loadSvg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cardSvg), function (im) { drawCard(im); rest(); }, rest);
+    }
+    try {
+      var blobUrl = URL.createObjectURL(new Blob([cardSvg], { type: 'image/svg+xml;charset=utf-8' }));
+      loadSvg(blobUrl, function (im) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} drawCard(im); rest(); }, function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} loadDataFallback(); });
+    } catch (e) { loadDataFallback(); }
+    setTimeout(rest, 8000);
   }
 
 function shareGame() {
