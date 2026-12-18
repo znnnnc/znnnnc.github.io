@@ -16,6 +16,7 @@
   button{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:13px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer;}
   #go{background:#e9b13a;color:#20160a;}
   #go[disabled]{opacity:.5;}
+  #go2{background:#c35a2c;color:#fff;}
   #dl,#open{background:#1d3a5a;color:#dcecfb;}
   pre{white-space:pre-wrap;word-break:break-all;background:#0a1624;border-radius:10px;padding:10px;font-size:12px;max-height:160px;overflow:auto;}
   .tip{font-size:12px;color:#8fb0cd;}
@@ -28,16 +29,18 @@
   <div class="card" id="curBox">正在读取当前存档…</div>
   <div class="card hidden" id="snapBox"></div>
   <button id="go" type="button" class="hidden">一键恢复我的存档</button>
+  <button id="go2" type="button" class="hidden">备份后覆盖恢复</button>
   <button id="dl" type="button">先导出当前存档（备份到剪贴板）</button>
   <button id="open" type="button" class="hidden">回主页</button>
   <pre id="log" class="hidden"></pre>
-  <p class="tip">本页只在检测到本机存档是空档/新号时才会写入；写入内容只保存在这台手机浏览器里，不会动云端数据，写入前会先把当前存档另存一份（xmas_v11_state_pre_recover）。</p>
+  <p class="tip">恢复内容只写入这台手机浏览器（xmas_v11_state），不会动云端数据。写入前会自动备份当前存档：已有的最早备份不会被覆盖，本次写入前的存档另存为 xmas_v11_state_pre_recover_latest。</p>
 </div>
 <script>
 (function () {
   'use strict';
   var KEY = 'xmas_v11_state';
   var BAK = 'xmas_v11_state_pre_recover';
+  var BAK_LATEST = 'xmas_v11_state_pre_recover_latest';
   // 由 12-19 03:02 手机截图与云端树 be7eac… 核对得出
   var RESTORE = {
     coins: 1000010574,
@@ -76,39 +79,53 @@
       ' · 宠物：' + ((s.pets || []).length) + ' 只 · 雪人展馆：' + ((s.snowgallery || []).length) + '/10';
   }
   function show(id, html) { var el = document.getElementById(id); el.innerHTML = html; el.classList.remove('hidden'); }
+  function doRestore(needConfirm) {
+    var now = readState();
+    if (needConfirm) {
+      var msg = '当前本机存档：\n' + summary(now) + '\n\n将先完整备份当前存档，再覆盖为恢复存档（雪王币 1000010574、阶级 17、Lv.100、宠物 10 只、展馆 3 只）。\n确认继续吗？';
+      if (typeof confirm !== 'function' || !confirm(msg)) return;
+    }
+    try {
+      var before = localStorage.getItem(KEY);
+      if (before) {
+        if (!localStorage.getItem(BAK)) localStorage.setItem(BAK, before);
+        localStorage.setItem(BAK_LATEST, before);
+      }
+      var next = buildRestored(readState());
+      localStorage.setItem(KEY, JSON.stringify(next));
+      var log = document.getElementById('log');
+      log.classList.remove('hidden');
+      log.textContent = '已恢复 ✓\n恢复后：' + summary(next) + '\n备份：' + (before ? BAK + (localStorage.getItem(BAK) === before ? '' : '（已保留最早备份）') + ' 与 ' + BAK_LATEST : '（之前无存档）');
+      document.getElementById('curText').textContent = summary(next);
+      document.getElementById('open').classList.remove('hidden');
+      var g1 = document.getElementById('go'), g2 = document.getElementById('go2');
+      g1.disabled = true; g2.disabled = true;
+      g1.textContent = '已恢复'; g2.textContent = '已恢复';
+      return true;
+    } catch (e) {
+      alert('恢复失败：' + e.message + '（可能是微信浏览器禁用了本地存储，请把页面截图发给主管）');
+      return false;
+    }
+  }
 
   var cur = readState();
   var wiped = looksWiped(cur);
   show('curBox', '<div class="k">当前本机存档</div><div class="v" id="curText"></div>');
   document.getElementById('curText').textContent = summary(cur);
+  show('snapBox', '<div class="k">将恢复为</div><div class="v diff">' + summary(buildRestored(cur)).replace(/雪王币：\d+/, '雪王币：1000010574') + '</div>' +
+    '<div class="tip">含：雪王币 1000010574、阶级 17、Lv.100、宠物 10 只、云端雪地 3 只雪人放进展览馆和院子</div>');
 
   if (wiped) {
-    show('snapBox', '<div class="k">将恢复为</div><div class="v diff">' + summary(buildRestored(cur)).replace(/雪王币：\d+/, '雪王币：1000010574') + '</div>' +
-      '<div class="tip">含：雪王币 1000010574、阶级 17、Lv.100、宠物 10 只、云端雪地 3 只雪人放进展览馆和院子</div>');
     var go = document.getElementById('go');
     go.classList.remove('hidden');
-    go.onclick = function () {
-      if (!looksWiped(readState())) { document.getElementById('curText').textContent = '检测到存档已变化，请刷新页面'; return; }
-      try {
-        var before = localStorage.getItem(KEY);
-        if (before) localStorage.setItem(BAK, before);
-        var next = buildRestored(readState());
-        localStorage.setItem(KEY, JSON.stringify(next));
-        var log = document.getElementById('log');
-        log.classList.remove('hidden');
-        log.textContent = '已恢复 ✓\n恢复后：' + summary(next) + '\n备份键：' + (before ? BAK : '（之前无存档）');
-        document.getElementById('curText').textContent = summary(next);
-        document.getElementById('open').classList.remove('hidden');
-        go.disabled = true;
-        go.textContent = '已恢复';
-      } catch (e) {
-        alert('恢复失败：' + e.message + '（可能是微信浏览器禁用了本地存储，请把页面截图发给主管）');
-      }
-    };
+    go.onclick = function () { doRestore(false); };
   } else {
     var box = document.getElementById('snapBox');
     box.className = 'card warn';
-    box.innerHTML = '<div class="v">检测到本机已有存档，未做任何改动</div><div class="tip">为保护现有数据，本页不会覆盖非空档存档；如确需恢复请联系主管处理。</div>';
+    box.innerHTML = '<div class="v">检测到本机已有存档（不是空档）</div><div class="tip">如果这份就是丢数据后重新长出来的新存档，可以点下面的「备份后覆盖恢复」：先完整备份当前存档，再覆盖为恢复存档，点的时候还会再确认一次。若不确定，先点「先导出当前存档」复制一份再操作。</div>';
+    var go2 = document.getElementById('go2');
+    go2.classList.remove('hidden');
+    go2.onclick = function () { doRestore(true); };
   }
 
   document.getElementById('dl').onclick = function () {
@@ -122,6 +139,7 @@
     } catch (e) {}
   };
   document.getElementById('open').onclick = function () { location.href = './index.html'; };
+  window.__recover = { readState: readState, looksWiped: looksWiped, buildRestored: buildRestored, summary: summary, doRestore: doRestore };
 })();
 </script>
 </body>
